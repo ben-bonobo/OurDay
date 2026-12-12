@@ -21,6 +21,8 @@ jobs:
       pages: ${{ steps.pages.outputs.on }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main             # always the newest data, also when an old run is re-run
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -38,7 +40,7 @@ jobs:
           git add public/data/ourday.enc state/session.enc 2>/dev/null || git add public/data/ourday.enc
           if git diff --cached --quiet; then echo "No changes."; exit 0; fi
           git commit -q -m "Nightly sync"
-          git pull -q --rebase origin main
+          git pull -q --rebase -X theirs origin main   # on a clash, keep this run's (newer) data
           git push -q origin HEAD:main
       - name: Is GitHub Pages on?
         id: pages
