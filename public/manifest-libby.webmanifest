@@ -1,0 +1,28 @@
+{
+ "name": "OurDay · ליבי",
+ "short_name": "ליבי",
+ "lang": "he",
+ "dir": "rtl",
+ "start_url": "./#libby",
+ "display": "standalone",
+ "background_color": "#F6F6F8",
+ "theme_color": "#5B45C2",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  }
+ ],
+ "id": "./?app=libby"
+}

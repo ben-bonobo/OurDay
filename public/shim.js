@@ -2,7 +2,17 @@
 // The nightly job publishes data/ourday.enc, encrypted with the dashboard password; it is decrypted
 // here in the browser. Check-offs and settings made on this device are kept on this device.
 (() => {
-  const KIDS = ["gil", "libby"], DATA = "data/ourday.enc", KEYC = "ourday.key", LOCAL = "ourday.local";
+  const KIDS = ["gil", "libby"], DATA = "data/ourday.enc", KEYC = "ourday.key", LOCAL = "ourday.local", KIDC = "ourday.kid";
+  // Install link from the share QR: #gil&k=<key>&s=<salt>. The key never leaves the fragment (not sent to any
+  // server); it is saved on this device and removed from the address bar at once.
+  (() => {
+    const [kid, ...rest] = location.hash.slice(1).split("&");
+    const q = new URLSearchParams(rest.join("&"));
+    if (!KIDS.includes(kid) || !q.get("k") || !q.get("s")) return;
+    const unurl = v => v.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - v.length % 4) % 4);
+    try { localStorage.setItem(KEYC, JSON.stringify({ salt: unurl(q.get("s")), k: unurl(q.get("k")) })); localStorage.setItem(KIDC, kid); } catch {}
+    history.replaceState(null, "", location.pathname + "#" + kid);
+  })();
   const kidView = KIDS.includes(location.hash.slice(1)) ? location.hash.slice(1) : null;
   const te = new TextEncoder(), td = new TextDecoder();
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -116,6 +126,62 @@
     me: async () => kidView ? { id: "kid-" + kidView, name: kidView } : { id: "owner", name: "Ben" }, id: async () => "owner",
   };
   const permissions = { state: async () => "granted", request: async () => "granted" };
+
+  // ---- install on a phone: service worker, install button, and (for Ben) the share QR ----
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  let deferred = null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; showInstall(); });
+  window.addEventListener("appinstalled", () => { deferred = null; document.getElementById("odInstall")?.remove(); });
+  const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const css = document.createElement("style");
+  css.textContent = `#odInstall{position:fixed;inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--raised,#fff);color:var(--hi,#141418);box-shadow:0 6px 24px rgba(0,0,0,.18);direction:rtl;font:15px Heebo,system-ui,sans-serif}
+#odInstall .t{flex:1}#odInstall button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:#5B45C2;color:#fff;font-weight:600}#odInstall .x{background:transparent;color:var(--mid,#666);padding:10px}
+#odShare{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(0,0,0,.45);direction:rtl;font:15px Heebo,system-ui,sans-serif}
+#odShare .p{width:min(420px,92vw);max-height:92vh;overflow:auto;background:var(--bg,#F6F6F8);color:var(--hi,#141418);border-radius:18px;padding:18px;display:grid;gap:14px}
+#odShare h2{margin:0;font-size:20px}#odShare .w{margin:0;color:var(--mid,#555);font-size:14px}#odShare .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#odShare .c{background:#fff;border-radius:14px;padding:10px;display:grid;gap:8px;justify-items:center;color:#141418}#odShare .c svg{width:100%;height:auto}
+#odShare button{font:inherit;border:0;border-radius:10px;padding:10px 12px;background:var(--raised,#e9e9ef);color:inherit}#odShare .close{background:#5B45C2;color:#fff;font-weight:600}`;
+  document.head.appendChild(css);
+  function showInstall() {
+    if (standalone() || document.getElementById("odInstall") || localStorage.getItem("ourday.noInstall")) return;
+    if (!deferred && !ios) return;
+    const d = document.createElement("div"); d.id = "odInstall";
+    d.innerHTML = deferred ? `<span class="t">להוסיף את OurDay למסך הבית?</span><button class="go">הוספה</button><button class="x" aria-label="סגירה">✕</button>`
+      : `<span class="t">כדי להוסיף למסך הבית: לוחצים על כפתור השיתוף ואז <b>הוספה למסך הבית</b></span><button class="x" aria-label="סגירה">✕</button>`;
+    document.body.appendChild(d);
+    d.querySelector(".go")?.addEventListener("click", async () => { d.remove(); deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; });
+    d.querySelector(".x").addEventListener("click", () => { d.remove(); try { localStorage.setItem("ourday.noInstall", "1"); } catch {} });
+  }
+  const toUrl = v => v.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  function kidLink(kid) {
+    const c = JSON.parse(localStorage.getItem(KEYC) || "null"); if (!c) return null;
+    return location.origin + location.pathname + "#" + kid + "&k=" + toUrl(c.k) + "&s=" + toUrl(c.salt);
+  }
+  async function openShare() {
+    if (!window.qrcode) await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "vendor/qrcode.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    const card = (kid, he) => { const url = kidLink(kid); const q = qrcode(0, "M"); q.addData(url); q.make();
+      return `<div class="c"><b>${he}</b>${q.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}<button data-u="${url}">העתקת קישור</button></div>`; };
+    const d = document.createElement("div"); d.id = "odShare";
+    d.innerHTML = `<div class="p" role="dialog" aria-label="התקנה בטלפון של הילדים"><h2>התקנה בטלפון של הילדים</h2>
+      <p class="w">סורקים במצלמה, הדף נפתח במסך של הילד בלי סיסמה, ואז מוסיפים למסך הבית.</p>
+      <p class="w"><b>הקוד פותח את הנתונים כמו סיסמה.</b> להראות רק לגיל וליבי, לא לצלם ולא לשלוח בקבוצות. אם הוא דלף, מחליפים את סיסמת הדשבורד ב-GitHub.</p>
+      <div class="row">${card("gil", "גיל")}${card("libby", "ליבי")}</div><button class="close">סגירה</button></div>`;
+    document.body.appendChild(d);
+    d.addEventListener("click", async e => {
+      const u = e.target.closest("button[data-u]"); if (u) { try { await navigator.clipboard.writeText(u.dataset.u); u.textContent = "הועתק"; } catch {} return; }
+      if (e.target === d || e.target.closest(".close")) d.remove();
+    });
+  }
+  ready.then(() => {
+    showInstall();
+    if (kidView) return;
+    const top = document.querySelector(".top"), theme = document.getElementById("themeBtn"); if (!top || !theme) return;
+    const b = document.createElement("button"); b.className = "ib"; b.id = "shareBtn"; b.setAttribute("aria-label", "התקנה בטלפון של הילדים"); b.title = "התקנה בטלפון של הילדים";
+    b.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>`;
+    b.addEventListener("click", () => openShare().catch(() => {}));
+    top.insertBefore(b, theme);
+  });
 
   window.claude = { use: async name => {
     await ready;
