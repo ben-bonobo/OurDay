@@ -44,6 +44,6 @@ await save(BUNDLE, await seal(bundle, dashPw, salt));
 if (out.session && creds) await save(SESSION, await seal(out.session, sessPw));
 
 const r = out.result as Record<string, unknown>;
-const why = r.status === "login" ? (!creds ? "login details missing" : "Mashov refused the login") : r.status === "ok" ? null : String(r.status);
+const why = r.status === "ok" ? null : !creds ? "login details missing" : String(r.note ?? r.status).slice(0, 120);
 // Only yes/no for each setting, never the values.
 console.log(JSON.stringify({ ok: r.ok ?? r.status === "ok", status: r.status ?? null, why, relogin: !!r.relogin, have: { MASHOV_USER: !!user, MASHOV_PASS: !!pass, MASHOV_SEMEL: !!semel }, at }));

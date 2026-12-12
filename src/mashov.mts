@@ -65,7 +65,7 @@ async function login(cr: Creds, year: number, dev: string) {
     IsBiometric: false, appName: "info.mashov.students", apiVersion: "4.20250101", appVersion: "4.20250101", appBuild: "4.20250101",
     deviceUuid: dev, devicePlatform: "chrome", deviceManufacturer: "win", deviceModel: "desktop", deviceVersion: "120" }, 30000);
   if (r.headers.get("reason") === "changepass") throw new Fail("login", "משו״ב דורש החלפת סיסמה.");
-  if (r.status === 401 || r.status === 403) throw new Fail("login", "פרטי ההתחברות נדחו.");
+  if (r.status === 401 || r.status === 403) throw new Fail("login", `פרטי ההתחברות נדחו (${r.status}).`);
   if (r.status !== 200) throw new Fail("error", `התחברות נכשלה (${r.status}).`);
   s.csrf = r.headers.get("x-csrf-token") || "";
   const j: any = await r.json();
