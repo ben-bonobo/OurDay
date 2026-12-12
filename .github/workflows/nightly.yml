@@ -1,0 +1,66 @@
+name: OurDay nightly sync
+
+on:
+  schedule:
+    - cron: "0 22 * * *"        # midnight in Israel (winter), 1 AM in summer; GitHub may start it a little late
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ourday
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      pages: ${{ steps.pages.outputs.on }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Sync from Mashov
+        env:
+          MASHOV_SEMEL: ${{ vars.MASHOV_SEMEL }}
+          MASHOV_USER: ${{ secrets.MASHOV_USER }}
+          MASHOV_PASS: ${{ secrets.MASHOV_PASS }}
+          DASH_PASSWORD: ${{ secrets.DASH_PASSWORD }}
+        run: node scripts/sync.mts
+      - name: Save the encrypted data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/ourday.enc state/session.enc 2>/dev/null || git add public/data/ourday.enc
+          if git diff --cached --quiet; then echo "No changes."; exit 0; fi
+          git commit -q -m "Nightly sync"
+          git pull -q --rebase origin main
+          git push -q origin HEAD:main
+      - name: Is GitHub Pages on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then echo "on=yes" >> "$GITHUB_OUTPUT"; else echo "on=no" >> "$GITHUB_OUTPUT"; echo "Pages is off, so nothing is published."; fi
+      - if: steps.pages.outputs.on == 'yes'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: sync
+    if: needs.sync.outputs.pages == 'yes'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

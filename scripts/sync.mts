@@ -1,0 +1,47 @@
+// Nightly OurDay sync for GitHub Actions. Reads the Mashov login and the dashboard password from
+// environment variables (repo secrets), never prints them, and writes only encrypted files:
+//   public/data/ourday.enc  dashboard data, unlocked in the browser with the dashboard password
+//   state/session.enc       Mashov session (cookies, device id), locked with the Mashov login
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { runSync, type Creds } from "../src/mashov.mts";
+import { seal, open, type Box } from "../src/crypto.mts";
+
+const BUNDLE = "public/data/ourday.enc", SESSION = "state/session.enc", SEED = "scripts/seed.json"; // optional, never committed
+const env = (k: string) => (process.env[k] || "").trim();
+const readJson = async (p: string) => { try { return JSON.parse(await readFile(p, "utf8")); } catch { return null; } };
+const save = async (p: string, box: Box) => { await mkdir(p.slice(0, p.lastIndexOf("/")), { recursive: true }); await writeFile(p, JSON.stringify(box) + "\n"); };
+
+const dashPw = env("DASH_PASSWORD");
+if (!dashPw) { console.log("Stopped: the DASH_PASSWORD secret is not set."); process.exit(1); }
+const user = env("MASHOV_USER"), pass = env("MASHOV_PASS"), semel = Number(env("MASHOV_SEMEL") || 0);
+const creds: Creds | null = user && pass && semel ? { semel, username: user, password: pass } : null;
+const sessPw = creds ? `ourday-session\n${creds.username}\n${creds.password}` : "";
+
+type Bundle = { v: 1; docs: Record<string, any>; collections: Record<string, Record<string, any>>; meta: Record<string, any> };
+let bundle: Bundle | null = null, salt: string | undefined;
+const oldBox: Box | null = await readJson(BUNDLE);
+if (oldBox) {
+  try { bundle = await open(oldBox, dashPw); salt = oldBox.salt; }
+  catch { console.log("The dashboard password changed, so the saved check-offs could not be read. Starting fresh."); }
+}
+if (!bundle) {
+  const seed = await readJson(SEED);
+  bundle = { v: 1, docs: { ...(seed?.docs || {}) }, collections: { done: {}, inboxRead: {}, ...(seed?.collections || {}) }, meta: {} };
+  if (seed) console.log("Started from the seed file.");
+}
+
+let session = {};
+const sessBox: Box | null = creds ? await readJson(SESSION) : null;
+if (sessBox) { try { session = await open(sessBox, sessPw); } catch { /* login changed: log in fresh */ } }
+
+const out = await runSync({ creds, snap: bundle.docs["snap/current"] ?? null, inbox: bundle.docs["inbox/current"] ?? null, session });
+if (out.snap) bundle.docs["snap/current"] = out.snap;
+if (out.inbox) bundle.docs["inbox/current"] = out.inbox;
+const at = new Date().toISOString();
+bundle.meta = { ...bundle.meta, configured: !!creds, lastResult: { ...out.result, at } };
+
+await save(BUNDLE, await seal(bundle, dashPw, salt));
+if (out.session && creds) await save(SESSION, await seal(out.session, sessPw));
+
+const r = out.result as Record<string, unknown>;
+console.log(JSON.stringify({ ok: r.ok ?? r.status === "ok", status: r.status ?? null, relogin: !!r.relogin, at }));
