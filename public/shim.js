@@ -3,25 +3,24 @@
 // here in the browser. Check-offs and settings made on this device are kept on this device.
 (() => {
   const KIDS = ["gil", "libby"], DATA = "data/ourday.enc", KEYC = "ourday.key", LOCAL = "ourday.local", KIDC = "ourday.kid";
-  // Install link from the share QR: #gil&k=<key>&s=<salt>. The key never leaves the fragment (not sent to any
-  // server); it is saved on this device and removed from the address bar at once.
-  (() => {
-    const [kid, ...rest] = location.hash.slice(1).split("&");
-    const q = new URLSearchParams(rest.join("&"));
-    if (!KIDS.includes(kid) || !q.get("k") || !q.get("s")) return;
-    const unurl = v => v.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - v.length % 4) % 4);
-    try { localStorage.setItem(KEYC, JSON.stringify({ salt: unurl(q.get("s")), k: unurl(q.get("k")) })); localStorage.setItem(KIDC, kid); } catch {}
-    history.replaceState(null, "", location.pathname + "#" + kid);
-  })();
-  const kidView = KIDS.includes(location.hash.slice(1)) ? location.hash.slice(1) : null;
+  // Scrub invitation fragments before any asynchronous work. A child never
+  // needs a family key. Old family QR codes must be replaced by a new invite.
+  const [route, ...params] = location.hash.slice(1).split("&");
+  const kidView = KIDS.includes(route) ? route : null;
+  let invite = new URLSearchParams(params.join("&")).get("i");
+  if (kidView && params.length) history.replaceState(null, "", location.pathname + "#" + kidView);
+  window.addEventListener("hashchange", () => location.reload());
+  const keySlot = kidView ? KEYC + "." + kidView : KEYC;
+  const localSlot = kidView ? LOCAL + "." + kidView : LOCAL;
+  if (kidView && localStorage.getItem(KIDC)) localStorage.removeItem(KEYC);
   const te = new TextEncoder(), td = new TextDecoder();
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const tob64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
 
   let bundle = { docs: {}, collections: {}, meta: {} }, boxRaw = "", aesKey = null;
-  const local = (() => { try { return JSON.parse(localStorage.getItem(LOCAL)) || {}; } catch { return {}; } })();
+  const local = (() => { try { return JSON.parse(localStorage.getItem(localSlot)) || {}; } catch { return {}; } })();
   local.docs ||= {}; local.cols ||= {};
-  const saveLocal = () => { try { localStorage.setItem(LOCAL, JSON.stringify(local)); } catch {} };
+  const saveLocal = () => { try { localStorage.setItem(localSlot, JSON.stringify(local)); } catch {} };
 
   async function derive(pw, box) {
     const base = await crypto.subtle.importKey("raw", te.encode(pw), "PBKDF2", false, ["deriveKey"]);
@@ -34,7 +33,7 @@
     return JSON.parse(td.decode(pt));
   }
   async function cachedKey(box) {
-    try { const c = JSON.parse(localStorage.getItem(KEYC)); if (c && c.salt === box.salt)
+    try { const c = JSON.parse(localStorage.getItem(keySlot)); if (c && c.salt === box.salt)
       return await crypto.subtle.importKey("raw", b64(c.k), { name: "AES-GCM" }, false, ["decrypt"]); } catch {}
     return null;
   }
@@ -53,6 +52,24 @@
       try { got = await fetchBox(); } catch { await msg("אין חיבור כרגע. מנסה שוב…", 4000); continue; }
       if (!got) { await msg("עוד אין נתונים. הסנכרון הראשון עדיין לא רץ.", 30000); continue; }
       const { raw, box } = got;
+      if (kidView) {
+        try {
+          const childBox = box.views?.[kidView];
+          if (!childBox) throw new Error("Missing child");
+          const key = invite ? await derive(invite, childBox) : await cachedKey(childBox);
+          if (!key) throw new Error("Missing invitation");
+          bundle = await decrypt(childBox, key);
+          if (invite) {
+            localStorage.setItem(keySlot, JSON.stringify({ salt: childBox.salt, k: tob64(await crypto.subtle.exportKey("raw", key)) }));
+            invite = null;
+          }
+          if (!localStorage.getItem(KEYC)) localStorage.setItem(KIDC, kidView);
+          aesKey = key; boxRaw = raw; return;
+        } catch {
+          gate("<p>צריך קישור אישי חדש מההורים. פתחו את הקישור בדפדפן או סרקו את הקוד החדש.</p>");
+          return new Promise(() => {});
+        }
+      }
       let key = aesKey || await cachedKey(box);
       if (key) { try { bundle = await decrypt(box, key); aesKey = key; boxRaw = raw; return; } catch { localStorage.removeItem(KEYC); aesKey = null; } }
       const pw = await askPassword(wrong);
@@ -96,13 +113,16 @@
   const emitAll = () => subs.forEach(s => { try { emit(s); } catch {} });
   async function refresh() {
     try { const got = await fetchBox(); if (!got || got.raw === boxRaw) return;
-      const k = aesKey || await cachedKey(got.box); if (!k) { location.reload(); return; }
-      bundle = await decrypt(got.box, k); boxRaw = got.raw; emitAll();
+      if (!aesKey) return;
+      const k = aesKey;
+      try { bundle = await decrypt(kidView ? got.box.views[kidView] : got.box, k); }
+      catch { location.reload(); return; }
+      boxRaw = got.raw; emitAll();
     } catch {}
   }
   setInterval(() => { if (!document.hidden) refresh(); }, 10 * 60e3);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
-  window.addEventListener("storage", e => { if (e.key === LOCAL) { try { Object.assign(local, JSON.parse(e.newValue) || {}); } catch {} emitAll(); } });
+  window.addEventListener("storage", e => { if (e.key === localSlot) { try { Object.assign(local, JSON.parse(e.newValue) || {}); } catch {} emitAll(); } });
 
   const listen = (kind, path, cb) => { const s = { kind, path, cb, last: null }; subs.add(s); setTimeout(() => emit(s), 0); return () => subs.delete(s); };
   const doc = p => ({
@@ -137,11 +157,12 @@
   const css = document.createElement("style");
   css.textContent = `#odInstall{position:fixed;inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--raised,#fff);color:var(--hi,#141418);box-shadow:0 6px 24px rgba(0,0,0,.18);direction:rtl;font:15px Heebo,system-ui,sans-serif}
 #odInstall .t{flex:1}#odInstall button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:#5B45C2;color:#fff;font-weight:600}#odInstall .x{background:transparent;color:var(--mid,#666);padding:10px}
-#odShare{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(0,0,0,.45);direction:rtl;font:15px Heebo,system-ui,sans-serif}
-#odShare .p{width:min(420px,92vw);max-height:92vh;overflow:auto;background:var(--bg,#F6F6F8);color:var(--hi,#141418);border-radius:18px;padding:18px;display:grid;gap:14px}
-#odShare h2{margin:0;font-size:20px}#odShare .w{margin:0;color:var(--mid,#555);font-size:14px}#odShare .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#odShare .c{background:#fff;border-radius:14px;padding:10px;display:grid;gap:8px;justify-items:center;color:#141418}#odShare .c svg{width:100%;height:auto}
-#odShare button{font:inherit;border:0;border-radius:10px;padding:10px 12px;background:var(--raised,#e9e9ef);color:inherit}#odShare .close{background:#5B45C2;color:#fff;font-weight:600}`;
+#odShare{border:0;padding:0;border-radius:18px;background:transparent;direction:rtl;font:15px Heebo,system-ui,sans-serif}
+#odShare::backdrop{background:rgba(0,0,0,.45)}
+#odShare .p{box-sizing:border-box;width:min(420px,92vw);max-height:92vh;overflow:auto;background:var(--bg,#F6F6F8);color:var(--hi,#141418);border-radius:18px;padding:18px;display:grid;gap:14px}
+#odShare h2{margin:0;font-size:20px}#odShare .w{margin:0;color:var(--mid,#555);font-size:14px}#odShare .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#odShare .c{background:#fff;border-radius:14px;padding:6px;display:grid;align-content:start;gap:8px;justify-items:center;color:#141418}#odShare .qr{width:100%}#odShare .c svg{width:100%;height:auto}
+#odShare button{font:inherit;border:0;border-radius:10px;padding:10px 12px;background:var(--raised,#e9e9ef);color:inherit}#odShare .c button{width:100%;padding:8px 2px;min-height:44px;background:#eeeafc;color:#42328e}#odShare .close,#odShare .c .send{background:#5B45C2;color:#fff;font-weight:600}`;
   document.head.appendChild(css);
   function showInstall() {
     if (standalone() || document.getElementById("odInstall") || localStorage.getItem("ourday.noInstall")) return;
@@ -153,33 +174,65 @@
     d.querySelector(".go")?.addEventListener("click", async () => { d.remove(); deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; });
     d.querySelector(".x").addEventListener("click", () => { d.remove(); try { localStorage.setItem("ourday.noInstall", "1"); } catch {} });
   }
-  const toUrl = v => v.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  function kidLink(kid) {
-    const c = JSON.parse(localStorage.getItem(KEYC) || "null"); if (!c) return null;
-    return location.origin + location.pathname + "#" + kid + "&k=" + toUrl(c.k) + "&s=" + toUrl(c.salt);
+  async function shareLink(button, url, name, feedback) {
+    if (button.classList.contains("send") && navigator.share) {
+      try { await navigator.share({ title: "OurDay · " + name, url }); return; }
+      catch (err) { if (err.name === "AbortError") return; }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      feedback.textContent = "הקישור של " + name + " הועתק. אפשר להדביק בצ׳אט פרטי.";
+    } catch {
+      window.prompt("העתיקו את הקישור של " + name, url);
+    }
   }
-  async function openShare() {
-    if (!window.qrcode) await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "vendor/qrcode.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-    const card = (kid, he) => { const url = kidLink(kid); const q = qrcode(0, "M"); q.addData(url); q.make();
-      return `<div class="c"><b>${he}</b>${q.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}<button data-u="${url}">העתקת קישור</button></div>`; };
-    const d = document.createElement("div"); d.id = "odShare";
-    d.innerHTML = `<div class="p" role="dialog" aria-label="התקנה בטלפון של הילדים"><h2>התקנה בטלפון של הילדים</h2>
-      <p class="w">סורקים במצלמה, הדף נפתח במסך של הילד בלי סיסמה, ואז מוסיפים למסך הבית.</p>
-      <p class="w"><b>הקוד פותח את הנתונים כמו סיסמה.</b> להראות רק לגיל וליבי, לא לצלם ולא לשלוח בקבוצות. אם הוא דלף, מחליפים את סיסמת הדשבורד ב-GitHub.</p>
-      <div class="row">${card("gil", "גיל")}${card("libby", "ליבי")}</div><button class="close">סגירה</button></div>`;
-    document.body.appendChild(d);
-    d.addEventListener("click", async e => {
-      const u = e.target.closest("button[data-u]"); if (u) { try { await navigator.clipboard.writeText(u.dataset.u); u.textContent = "הועתק"; } catch {} return; }
-      if (e.target === d || e.target.closest(".close")) d.remove();
-    });
+
+  function openShare() {
+    if (document.getElementById("odShare")) return;
+    const d = document.createElement("dialog"); d.id = "odShare";
+    d.setAttribute("aria-labelledby", "shareTitle");
+    d.innerHTML = `<div class="p"><h2 id="shareTitle">שיתוף עם הילדים</h2>
+      <p class="w">בחרו שם ושתפו בוואטסאפ בצ׳אט פרטי או סרקו את הקוד. כל קישור פותח את המערכת האישית בלי סיסמה.</p>
+      <div class="row"></div><p class="w" role="status">כל מי שמקבל את הקישור יכול לצפות במערכת. לא להעביר הלאה.</p>
+      <button class="close">סגירה</button></div>`;
+    for (const [id, name] of [["gil", "גיל"], ["libby", "ליבי"]]) {
+      const secret = bundle.meta.invites?.[id]?.secret;
+      const card = document.createElement("div"); card.className = "c";
+      card.innerHTML = `<b>${name}</b>`;
+      d.querySelector(".row").append(card);
+      if (!secret) { card.append("אין קישור זמין כרגע"); continue; }
+      const url = location.origin + location.pathname + "#" + id + "&i=" + secret;
+      card.insertAdjacentHTML("beforeend", `<div class="qr"></div>
+        <button class="send">שיתוף עם ${name}</button><button class="copy" aria-label="העתקת קישור עבור ${name}">העתקת קישור</button>`);
+      for (const b of card.querySelectorAll("button")) {
+        if (!navigator.share && b.classList.contains("send")) { b.remove(); continue; }
+        b.onclick = () => shareLink(b, url, name, d.querySelector('[role="status"]'));
+      }
+      const draw = () => {
+        const q = qrcode(0, "M"); q.addData(url); q.make();
+        card.querySelector(".qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
+      };
+      if (window.qrcode) draw();
+      else d.addEventListener("qrready", draw, { once: true });
+    }
+    d.querySelector(".close").onclick = () => d.close();
+    d.onclick = e => { if (e.target === d) d.close(); };
+    d.onclose = () => d.remove();
+    document.body.appendChild(d); d.showModal();
+    if (!window.qrcode) {
+      const script = document.createElement("script"); script.src = "vendor/qrcode.js";
+      script.onload = () => d.dispatchEvent(new Event("qrready"));
+      script.onerror = () => d.querySelectorAll(".qr").forEach(el => el.textContent = "הקוד לא זמין");
+      document.head.appendChild(script);
+    }
   }
   ready.then(() => {
     showInstall();
     if (kidView) return;
     const top = document.querySelector(".top"), theme = document.getElementById("themeBtn"); if (!top || !theme) return;
-    const b = document.createElement("button"); b.className = "ib"; b.id = "shareBtn"; b.setAttribute("aria-label", "התקנה בטלפון של הילדים"); b.title = "התקנה בטלפון של הילדים";
+    const b = document.createElement("button"); b.className = "ib"; b.id = "shareBtn"; b.setAttribute("aria-label", "שיתוף עם הילדים"); b.title = "שיתוף עם הילדים";
     b.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>`;
-    b.addEventListener("click", () => openShare().catch(() => {}));
+    b.addEventListener("click", openShare);
     top.insertBefore(b, theme);
   });
 

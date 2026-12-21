@@ -642,16 +642,16 @@ function renderHead(){
   const st = $("#st"), t = $("#stTxt"), sn = S.snap;
   if (!S.loaded) return;
   const bad = sn && (sn.status === "error" || sn.status === "login");
-  st.dataset.s = !sn ? "" : bad ? "bad" : sn.source !== "mashov" ? "warn" : (Date.now()-new Date(sn.updatedAt))/36e5 > 8 ? "warn" : "ok";
+  st.dataset.s = !sn ? "" : bad ? "bad" : sn.source !== "mashov" ? "warn" : (Date.now()-new Date(sn.updatedAt))/36e5 > 36 ? "warn" : "ok";
   t.textContent = !sn ? "אין נתונים" : bad ? "נכשל" : sn.source !== "mashov" ? "לא מחובר" : ago(sn.updatedAt);
   if (S.syncing) { st.dataset.s = ""; t.textContent = "מסנכרן…"; }
   st.title = sn?.updatedAt ? "עודכן " + new Date(sn.updatedAt).toLocaleString("he-IL",{timeZone:"Asia/Jerusalem"}) : "";
   const staleD = sn?.updatedAt ? Math.floor((Date.now()-new Date(sn.updatedAt))/864e5) : 0;
   $("#alert").hidden = !bad && staleD < 2;
-  if (!bad && staleD >= 2) { $("#alertT").textContent = `הנתונים מלפני ${staleD} ימים.`; $("#alertP").textContent = S.owner ? "לחיצה על כפתור הסנכרון תעדכן ממשו״ב." : "הנתונים מתעדכנים כשאבא פותח את האפליקציה."; }
+  if (!bad && staleD >= 2) { $("#alertT").textContent = `הנתונים מלפני ${staleD} ימים.`; $("#alertP").textContent = "הסנכרון עם משו״ב מתבצע בכל לילה. כדאי לבדוק את הריצה האחרונה ב־GitHub."; }
   if (bad) {
     $("#alertT").textContent = sn.status === "login" ? "משו״ב דחה את פרטי ההתחברות." : "הסנכרון לא הצליח.";
-    $("#alertP").textContent = (sn.status === "login" ? "בדוק את הפרטים בכפתור המפתח." : (sn.note || "")) + " מוצגים הנתונים האחרונים.";
+    $("#alertP").textContent = (sn.status === "login" ? "יש לעדכן את פרטי משו״ב ב־GitHub." : (sn.note || "")) + " מוצגים הנתונים האחרונים.";
   }
 }
 
