@@ -16,7 +16,9 @@ GitHub Actions (every night)            GitHub Pages
 - **Nothing readable is stored here.** The dashboard data is encrypted with a password before it is committed, and the page decrypts it in your browser. The Mashov session (cookies and device id) is kept in `state/session.enc`, encrypted with the Mashov login, so Mashov doesn't treat every night as a new device.
 - **The Mashov login never leaves GitHub's secret store.** The job reads it from repo secrets and never prints it.
 - **Check-offs** (homework done, messages read) are saved on each device.
-- **Kids' phones:** the phone button on the parent view shows a QR code per child. Scanning it opens that child's view already unlocked, and the page offers to add itself to the home screen. The QR works like the password: show it only to the kids, and change `DASH_PASSWORD` if it leaks.
+- **Kids' phones:** unlock the parent page, tap the phone, then share privately via the system share sheet, copy a link, or scan the QR. Open in the phone’s regular browser. Each link grants ongoing access to one child’s timetable and dated items. Anyone with the link can read that view. No parent inbox or sibling data is included.
+- **Migration:** the first sync with this version changes the parent salt. Sign in again with the same password and issue fresh child links. Old links may still unlock historical copies. To invalidate current invitations, change DASH_PASSWORD and run the sync again. Previously downloaded data cannot be recalled.
+- **Test:** run `node --test tests/family.test.mts` on Node 24.
 - **Updates:** a service worker loads the newest page and data on every open, and the last copy when offline.
 
 ## Files

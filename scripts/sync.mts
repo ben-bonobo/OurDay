@@ -5,6 +5,7 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { runSync, type Creds } from "../src/mashov.mts";
 import { seal, open, type Box } from "../src/crypto.mts";
+import { sealFamily } from "../src/family.mts";
 
 const BUNDLE = "public/data/ourday.enc", SESSION = "state/session.enc", SEED = "scripts/seed.json"; // optional, never committed
 const env = (k: string) => (process.env[k] || "").trim();
@@ -21,7 +22,7 @@ type Bundle = { v: 1; docs: Record<string, any>; collections: Record<string, Rec
 let bundle: Bundle | null = null, salt: string | undefined;
 const oldBox: Box | null = await readJson(BUNDLE);
 if (oldBox) {
-  try { bundle = await open(oldBox, dashPw); salt = oldBox.salt; }
+  try { bundle = await open(oldBox, dashPw); salt = bundle?.meta.invites ? oldBox.salt : undefined; // Retire legacy family QR keys on migration. }
   catch { console.log("The dashboard password changed, so the saved check-offs could not be read. Starting fresh."); }
 }
 if (!bundle) {
@@ -40,7 +41,7 @@ if (out.inbox) bundle.docs["inbox/current"] = out.inbox;
 const at = new Date().toISOString();
 bundle.meta = { ...bundle.meta, configured: !!creds, lastResult: { ...out.result, at } };
 
-await save(BUNDLE, await seal(bundle, dashPw, salt));
+await save(BUNDLE, await sealFamily(bundle, dashPw, salt));
 if (out.session && creds) await save(SESSION, await seal(out.session, sessPw));
 
 const r = out.result as Record<string, unknown>;

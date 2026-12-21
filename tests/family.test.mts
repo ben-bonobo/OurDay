@@ -1,0 +1,42 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { open } from "../src/crypto.mts";
+import { sealFamily } from "../src/family.mts";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+
+test("child links stay scoped across sync and reopen without a password", async () => {
+  const kids = ["gil", "libby"].map(id => ({ id, name: id, dated: [], tt: {} }));
+  const docs = { "snap/current": { kids, status: "ok" }, "inbox/current": { private: true } };
+  let box = await sealFamily({ docs, meta: {} }, "test");
+  const parent = await open(box, "test");
+  const next = await sealFamily(parent, "test", box.salt);
+  for (const { id } of kids) {
+    const secret = parent.meta.invites[id].secret;
+    assert.ok(!JSON.stringify(box).includes(secret));
+    await assert.rejects(open(box, secret));
+    await assert.rejects(open(box.views[id === "gil" ? "libby" : "gil"], secret));
+    const storage = new Map();
+    const localStorage = { removeItem: k => storage.delete(k), getItem: k => storage.get(k), setItem: (k,v) => storage.set(k,v) };
+    for (const first of [true, false]) {
+      const window = { addEventListener() {} };
+      const location = { hash: "#" + id + (first ? "&i=" + secret : ""), pathname: "/" };
+      const history = { replaceState(_a,_b,path) { location.hash = path.slice(1); } };
+      const document = { createElement: () => ({}), head: { appendChild() {} }, addEventListener() {}, getElementById() {} };
+      runInNewContext(readFileSync("public/shim.js", "utf8"), {
+        window, location, history, document, localStorage, navigator: { userAgent: "" },
+        matchMedia: () => ({}), setInterval() {}, crypto, atob, btoa, TextEncoder, TextDecoder, URLSearchParams,
+        fetch: async () => ({ ok: true, text: async () => JSON.stringify(first ? box : next) }),
+      });
+      const db = await window.claude.use("db");
+      assert.equal(location.hash, "#" + id);
+      assert.equal(storage.has("ourday.key"), false);
+      assert.equal(storage.get("ourday.kid"), id);
+      assert.equal((await db.doc("inbox/current").get()).exists, false);
+      const snap = (await db.doc("snap/current").get()).data();
+      assert.equal(snap.kids.length, 1);
+      assert.equal(snap.kids[0].id, id);
+      assert.equal(await (await window.claude.use("user")).isOwner(), false);
+    }
+  }
+});
