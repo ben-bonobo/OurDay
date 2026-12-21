@@ -22,7 +22,11 @@ type Bundle = { v: 1; docs: Record<string, any>; collections: Record<string, Rec
 let bundle: Bundle | null = null, salt: string | undefined;
 const oldBox: Box | null = await readJson(BUNDLE);
 if (oldBox) {
-  try { bundle = await open(oldBox, dashPw); salt = bundle?.meta.invites ? oldBox.salt : undefined; // Retire legacy family QR keys on migration. }
+  try {
+    bundle = await open(oldBox, dashPw);
+    // Retire legacy family QR keys on migration.
+    salt = bundle?.meta?.invites ? oldBox.salt : undefined;
+  }
   catch { console.log("The dashboard password changed, so the saved check-offs could not be read. Starting fresh."); }
 }
 if (!bundle) {
