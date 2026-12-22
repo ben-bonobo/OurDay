@@ -80,7 +80,7 @@
       } catch { wrong = true; }
     }
   })();
-  function gate(html) { const d = document.createElement("div"); d.id = "gate"; d.innerHTML = `<form><div class="g-t">OurDay</div>${html}</form>`; document.body.appendChild(d); return d; }
+  function gate(html) { const d = document.createElement("div"); d.id = "gate"; d.innerHTML = `<form><div class="g-t"><img src="icon-192.png?v=star1" width="80" height="80" alt="">OurDay</div>${html}</form>`; document.body.appendChild(d); return d; }
   function msg(text, ms) { const d = gate(`<p>${text}</p>`); return new Promise(res => setTimeout(() => { d.remove(); res(); }, ms)); }
   function askPassword(wrong) {
     return new Promise(res => {
@@ -148,7 +148,36 @@
   const permissions = { state: async () => "granted", request: async () => "granted" };
 
   // ---- install on a phone: service worker, install button, and (for Ben) the share QR ----
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) {
+    const sw = navigator.serviceWorker;
+    let controlled = !!sw.controller, pending = false, reloading = false;
+    function applyUpdate() {
+      if (!pending || reloading || document.hidden || !navigator.onLine || !aesKey ||
+          document.querySelector("#gate, dialog[open], #odShare, input:focus, textarea:focus")) return;
+      reloading = true;
+      location.reload();
+    }
+    sw.addEventListener("controllerchange", () => {
+      if (controlled) pending = true;
+      controlled = true;
+      applyUpdate();
+    });
+    ready.then(applyUpdate);
+    document.addEventListener("close", () => setTimeout(applyUpdate, 0), true);
+    document.addEventListener("focusout", () => setTimeout(applyUpdate, 0));
+    sw.register("sw.js", { updateViaCache: "none" }).then(reg => {
+      const check = () => {
+        if (document.hidden || !navigator.onLine) return;
+        applyUpdate();
+        if (!pending) reg.update().catch(() => {});
+      };
+      document.addEventListener("visibilitychange", check);
+      window.addEventListener("online", check);
+      window.addEventListener("pageshow", check);
+      setInterval(check, 15 * 60e3);
+      check();
+    }).catch(() => {});
+  }
   let deferred = null;
   window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; showInstall(); });
   window.addEventListener("appinstalled", () => { deferred = null; document.getElementById("odInstall")?.remove(); });

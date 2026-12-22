@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>OurDay</title>
-<script>(()=>{let k=location.hash.slice(1).split("&")[0];const K=["gil","libby"];if(!K.includes(k)){try{k=localStorage.getItem("ourday.kid")}catch{}if(K.includes(k)&&!location.hash)history.replaceState(null,"","#"+k)}const l=document.createElement("link");l.rel="manifest";l.href=K.includes(k)?"manifest-"+k+".webmanifest":"manifest.webmanifest";document.head.appendChild(l)})()</script><meta name="theme-color" content="#5B45C2"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
-<style>#connectBtn,#panel{display:none!important}#gate{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:var(--bg,#F6F6F8);font-family:Heebo,system-ui,sans-serif}#gate form{display:grid;gap:12px;width:min(320px,86vw);text-align:center;direction:rtl}#gate .g-t{font-size:28px;font-weight:700;color:var(--hi,#141418)}#gate input{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:1px solid var(--line,#E4E4EA);background:var(--surface,#fff);color:var(--hi,#141418)}#gate button{font:inherit;font-size:17px;font-weight:600;padding:12px;border:0;border-radius:12px;background:var(--accent,#5B45C2);color:#fff;cursor:pointer}#gate p{margin:0;color:var(--mid,#55555F)}#gate .g-e{color:#C2453A}</style>
+<script>(()=>{let k=location.hash.slice(1).split("&")[0];const K=["gil","libby"];if(!K.includes(k)){try{k=localStorage.getItem("ourday.kid")}catch{}if(K.includes(k)&&!location.hash)history.replaceState(null,"","#"+k)}const l=document.createElement("link");l.rel="manifest";l.href=K.includes(k)?"manifest-"+k+".webmanifest":"manifest.webmanifest";document.head.appendChild(l)})()</script><meta name="theme-color" content="#6040D5"><link rel="icon" href="icon.svg?v=star1"><link rel="apple-touch-icon" href="icon-192.png?v=star1">
+<style>#connectBtn,#panel{display:none!important}#gate{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:var(--bg,#F6F6F8);font-family:Heebo,system-ui,sans-serif}#gate form{display:grid;gap:12px;width:min(320px,86vw);text-align:center;direction:rtl}#gate .g-t img{display:block;margin:0 auto 10px;border-radius:24%}#gate .g-t{font-size:28px;font-weight:700;color:var(--hi,#141418)}#gate input{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:1px solid var(--line,#E4E4EA);background:var(--surface,#fff);color:var(--hi,#141418)}#gate button{font:inherit;font-size:17px;font-weight:600;padding:12px;border:0;border-radius:12px;background:var(--accent,#5B45C2);color:#fff;cursor:pointer}#gate p{margin:0;color:var(--mid,#55555F)}#gate .g-e{color:#C2453A}</style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap">
@@ -59,7 +59,7 @@ p,.txt{text-wrap:pretty}
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:14px 12px;display:grid;gap:12px}
 .top{display:flex;align-items:center;gap:4px}
 .top h1{margin:0;font:700 28px/1.15 var(--ui);margin-inline-end:auto;white-space:nowrap;display:flex;align-items:center;gap:10px}
-.mark{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,var(--gil-soft),var(--libby-soft));transform:rotate(-6deg)}
+.mark{width:40px;height:40px;border-radius:12px}
 .st{font-size:14px;color:var(--lo);display:flex;align-items:center;gap:6px;white-space:nowrap;margin-inline-end:4px}
 .st i{width:8px;height:8px;border-radius:50%;background:var(--lo);flex:none}
 .st[data-s=ok] i{background:var(--pos)}.st[data-s=warn] i{background:var(--warn)}.st[data-s=bad] i{background:var(--neg)}
@@ -388,7 +388,7 @@ a,.msg *{overflow-wrap:anywhere}
 <div class="col">
   <header class="bar">
     <div class="top">
-      <h1><span class="mark" aria-hidden="true">🎒</span><span class="nm" dir="ltr">OurDay</span></h1>
+      <h1><img class="mark" src="icon-192.png?v=star1" alt="" width="40" height="40"><span class="nm" dir="ltr">OurDay</span></h1>
       <span class="st" id="st"><i></i><span id="stTxt" class="t">טוען…</span></span>
       <button class="ib" id="themeBtn" aria-label="מצב לילה" title="מצב יום / לילה (D)"></button>
       <button class="ib" id="syncBtn" hidden aria-label="סנכרון עכשיו" title="סנכרון עכשיו (R)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>

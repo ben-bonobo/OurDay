@@ -1,15 +1,27 @@
-// OurDay service worker: always tries the network first, so a new version or new data shows on the
-// next open; falls back to the last copy when offline.
+// Never evict the last encrypted snapshot when a release arrives.
 const CACHE = "ourday-v1";
-const SHELL = ["./", "index.html", "shim.js", "manifest.webmanifest", "manifest-gil.webmanifest", "manifest-libby.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
-self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-self.addEventListener("fetch", e => {
-  const u = new URL(e.request.url);
-  if (e.request.method !== "GET" || u.origin !== location.origin) return;
-  const key = u.origin + u.pathname;                                   // ignore ?t= cache-busters
-  e.respondWith(fetch(e.request, { cache: "no-store" }).then(r => {
-    if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
-    return r;
-  }).catch(async () => (await caches.match(key)) || (await caches.match(u.pathname.endsWith("/") ? "./" : key)) || Response.error()));
+const SHELL = ["./", "index.html", "shim.js", "manifest.webmanifest", "manifest-gil.webmanifest",
+  "manifest-libby.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "vendor/qrcode.js"];
+self.addEventListener("install", event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(SHELL.map(path => new Request(new URL(path, self.registration.scope), { cache: "reload" })));
+    await self.skipWaiting();
+  })());
+});
+self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", event => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== "GET" || !url.href.startsWith(self.registration.scope)) return;
+  const key = url.origin + url.pathname;
+  const network = fetch(event.request, { cache: "no-store" });
+  event.waitUntil(network.then(async response => {
+    if (!response.ok) return;
+    const copy = response.clone();
+    await (await caches.open(CACHE)).put(key, copy);
+  }).catch(() => {}));
+  event.respondWith(network.then(async response => {
+    if (response.status < 500) return response;
+    return (await caches.match(key)) || response;
+  }, async () => (await caches.match(key)) || Response.error()));
 });
