@@ -1,10 +1,44 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html class="launch"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="theme-color" content="#6040D5"></head><body>
+<style>
+html.launch,html.launch body{background:#6040d5!important;overflow:hidden}
+#launch,#gate{position:fixed;inset:0;display:grid;place-items:center;background:#6040d5;color:white;z-index:97}
+#launch{transition:opacity .22s ease-out;pointer-events:auto}
+#launch.done{opacity:0;pointer-events:none}
+#launch .orbit{position:relative;width:clamp(120px,36vmin,180px);aspect-ratio:1}
+#launch svg{display:block;width:100%;height:100%;animation:odBounce 1.35s ease-in-out infinite;transform-origin:50% 85%}
+#launch .orbit::before,#launch .orbit::after{content:"";position:absolute;width:13%;aspect-ratio:1;background:white;clip-path:polygon(50% 0,63% 35%,100% 50%,63% 65%,50% 100%,37% 65%,0 50%,37% 35%);animation:odGlimmer 1.35s ease-in-out infinite}
+#launch .orbit::before{top:1%;left:5%}
+#launch .orbit::after{right:-6%;bottom:24%;width:9%;animation-delay:-.32s}
+@keyframes odBounce{0%,100%{transform:scale(1)}15%{transform:scale(1.07,.91) rotate(-5deg)}43%{transform:translateY(-14%) rotate(9deg) scale(.97,1.04)}72%{transform:scale(1.05,.95) rotate(-4deg)}}
+@keyframes odGlimmer{0%,20%,85%,100%{opacity:0;transform:scale(.3) rotate(-25deg)}48%{opacity:1;transform:scale(1.15) rotate(8deg)}}
+@media(prefers-reduced-motion:reduce){#launch svg,#launch .orbit::before,#launch .orbit::after{animation:none}#launch{transition:none}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="ourday-star">
+  <path fill="#ffdf09" d="M444 370C495 372 483 334 635 166C703 90 793 115 814 209L850 412C857 447 868 436 1026 490C1167 538 1215 640 963 768C798 968 846 1124 743 1134C682 1139 644 1081 517 993Q489 979 459 991C329 1041 208 1107 179 1020C158 956 226 856 272 726Q281 706 265 689C164 575 71 504 116 418C171 316 367 371 444 370Z"/>
+  <path fill="#ff7900" d="M963 768C798 968 846 1124 743 1134C694 1138 653 1094 591 1048C611 886 814 831 963 768Z"/>
+  <g fill="#3a0b6c">
+    <ellipse cx="488" cy="539" rx="57" ry="98" transform="rotate(8 488 539)"/>
+    <path d="M697 593C662 624 634 569 693 530C784 465 870 516 867 557Q858 591 824 571C787 546 732 556 697 593Z"/>
+    <path d="M385 721C370 674 425 657 445 692C511 795 676 801 751 657C766 630 820 642 807 683C743 896 450 905 385 721Z"/>
+  </g>
+</g></defs></svg>
+<div id="launch" role="status" aria-label="טוען את OurDay"><div class="orbit"><svg class="launch-logo" aria-hidden="true" viewBox="85 95 1084 1084"><use href="#ourday-star"/></svg></div></div>
+<script>
+function finishLaunch(){
+  const el=document.getElementById("launch");
+  if(!el || el.classList.contains("done")) return;
+  document.documentElement.classList.remove("launch");
+  document.querySelector(".col")?.removeAttribute("inert");
+  el.classList.add("done");
+  setTimeout(()=>el.remove(),250);
+}
+</script>
 <title>OurDay</title>
-<script>(()=>{let k=location.hash.slice(1).split("&")[0];const K=["gil","libby"];if(!K.includes(k)){try{k=localStorage.getItem("ourday.kid")}catch{}if(K.includes(k)&&!location.hash)history.replaceState(null,"","#"+k)}const l=document.createElement("link");l.rel="manifest";l.href=K.includes(k)?"manifest-"+k+".webmanifest":"manifest.webmanifest";document.head.appendChild(l)})()</script><meta name="theme-color" content="#6040D5"><link rel="icon" href="icon.svg?v=star1"><link rel="apple-touch-icon" href="icon-192.png?v=star1">
-<style>#connectBtn,#panel{display:none!important}#gate{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:var(--bg,#F6F6F8);font-family:Heebo,system-ui,sans-serif}#gate form{display:grid;gap:12px;width:min(320px,86vw);text-align:center;direction:rtl}#gate .g-t img{display:block;margin:0 auto 10px;border-radius:24%}#gate .g-t{font-size:28px;font-weight:700;color:var(--hi,#141418)}#gate input{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:1px solid var(--line,#E4E4EA);background:var(--surface,#fff);color:var(--hi,#141418)}#gate button{font:inherit;font-size:17px;font-weight:600;padding:12px;border:0;border-radius:12px;background:var(--accent,#5B45C2);color:#fff;cursor:pointer}#gate p{margin:0;color:var(--mid,#55555F)}#gate .g-e{color:#C2453A}</style>
+<script>(()=>{let k=location.hash.slice(1).split("&")[0];const K=["gil","libby"];if(!K.includes(k)){try{k=localStorage.getItem("ourday.kid")}catch{}if(K.includes(k)&&!location.hash)history.replaceState(null,"","#"+k)}const l=document.createElement("link");l.rel="manifest";l.href=K.includes(k)?"manifest-"+k+".webmanifest":"manifest.webmanifest";document.head.appendChild(l)})()</script><link rel="icon" href="icon.svg?v=star2"><link rel="apple-touch-icon" href="icon-192.png?v=star2">
+<style>#connectBtn,#panel{display:none!important}#gate{z-index:99;overflow:auto;font-family:Heebo,system-ui,sans-serif}#gate form{display:grid;gap:12px;width:min(320px,86vw);text-align:center;direction:rtl;padding-block:24px}#gate .g-t svg{display:block;margin:0 auto 10px;width:90px;height:90px}#gate .g-t{font-size:28px;font-weight:750;color:white}#gate input{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:0;background:white;color:#301055;min-width:0}#gate button{font:inherit;font-size:17px;font-weight:700;padding:12px;border:0;border-radius:12px;background:#ffdf09;color:#3a0b6c;cursor:pointer}#gate p{margin:0;color:white}#gate .g-e{color:#fff2a8}body:has(#gate) #launch{visibility:hidden}</style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: 620px column. Header (title · status · theme · sync · key) → tabs (מערכת / הודעות).
    מערכת: day strip → holiday note → pickup → one sheet per child (alerts, homework, lesson rows) → upcoming holidays. */
@@ -59,7 +93,7 @@ p,.txt{text-wrap:pretty}
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:14px 12px;display:grid;gap:12px}
 .top{display:flex;align-items:center;gap:4px}
 .top h1{margin:0;font:700 28px/1.15 var(--ui);margin-inline-end:auto;white-space:nowrap;display:flex;align-items:center;gap:10px}
-.mark{width:40px;height:40px;border-radius:12px}
+.mark{width:40px;height:40px;filter:drop-shadow(0 1px 1px #49207525)}
 .st{font-size:14px;color:var(--lo);display:flex;align-items:center;gap:6px;white-space:nowrap;margin-inline-end:4px}
 .st i{width:8px;height:8px;border-radius:50%;background:var(--lo);flex:none}
 .st[data-s=ok] i{background:var(--pos)}.st[data-s=warn] i{background:var(--warn)}.st[data-s=bad] i{background:var(--neg)}
@@ -374,7 +408,7 @@ a,.msg *{overflow-wrap:anywhere}
 .note{flex-wrap:wrap}.note > span:not(.ic):not(.act){min-width:0}.note .act{flex-wrap:wrap}
 @media (max-width:480px){
   .top h1{font-size:23px;gap:8px}
-  .mark{width:34px;height:34px;font-size:19px;border-radius:10px}
+  .mark{width:34px;height:34px}
   .top .ib{width:42px}
   .st{font-size:13px}
 }
@@ -385,10 +419,10 @@ a,.msg *{overflow-wrap:anywhere}
 }
 </style>
 
-<div class="col">
+<div class="col" inert>
   <header class="bar">
     <div class="top">
-      <h1><img class="mark" src="icon-192.png?v=star1" alt="" width="40" height="40"><span class="nm" dir="ltr">OurDay</span></h1>
+      <h1><svg class="mark" aria-hidden="true" viewBox="85 95 1084 1084"><use href="#ourday-star"/></svg><span class="nm" dir="ltr">OurDay</span></h1>
       <span class="st" id="st"><i></i><span id="stTxt" class="t">טוען…</span></span>
       <button class="ib" id="themeBtn" aria-label="מצב לילה" title="מצב יום / לילה (D)"></button>
       <button class="ib" id="syncBtn" hidden aria-label="סנכרון עכשיו" title="סנכרון עכשיו (R)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
@@ -815,7 +849,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-open
 $("#aiBtn").onclick = runAi;
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function render(){ renderHead(); renderTT(); renderInbox(); }
+function render(){ try { renderHead(); renderTT(); renderInbox(); } finally { if(S.loaded) finishLaunch(); } }
 
 function askWho(uid){
   const ov = document.createElement("div"); ov.className = "who";

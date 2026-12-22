@@ -80,7 +80,7 @@
       } catch { wrong = true; }
     }
   })();
-  function gate(html) { const d = document.createElement("div"); d.id = "gate"; d.innerHTML = `<form><div class="g-t"><img src="icon-192.png?v=star1" width="80" height="80" alt="">OurDay</div>${html}</form>`; document.body.appendChild(d); return d; }
+  function gate(html) { const d = document.createElement("div"); d.id = "gate"; d.innerHTML = `<form><div class="g-t"><svg class="gate-logo" aria-hidden="true" viewBox="85 95 1084 1084"><use href="#ourday-star"/></svg>OurDay</div>${html}</form>`; document.body.appendChild(d); return d; }
   function msg(text, ms) { const d = gate(`<p>${text}</p>`); return new Promise(res => setTimeout(() => { d.remove(); res(); }, ms)); }
   function askPassword(wrong) {
     return new Promise(res => {
