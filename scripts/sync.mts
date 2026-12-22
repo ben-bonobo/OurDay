@@ -52,6 +52,3 @@ const r = out.result as Record<string, unknown>;
 const why = r.ok ? null : !creds ? "login details missing" : String(r.note ?? r.status).slice(0, 120);
 // Only yes/no for each setting, never the values.
 console.log(JSON.stringify({ ok: r.ok ?? r.status === "ok", status: r.status ?? null, why, relogin: !!r.relogin, have: { MASHOV_USER: !!user, MASHOV_PASS: !!pass, MASHOV_SEMEL: !!semel }, at }));
-
-// Stamp only the uploaded Pages files. The nightly data commit excludes sw.js.
-if (process.env.GITHUB_ACTIONS === "true") await import("./stamp-release.mjs");
