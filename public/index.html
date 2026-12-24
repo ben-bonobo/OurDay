@@ -459,7 +459,7 @@ a,.msg *{overflow-wrap:anywhere}
     <div id="dayNotes"></div>
     <div class="dt" id="dt"></div>
     <div id="kids"><div class="sheet"><div class="sk" style="width:40%"></div><div class="sk"></div><div class="sk" style="width:70%"></div></div></div>
-    <h2 class="sec" id="holTitle" hidden>חופשות קרובות</h2>
+    <h2 class="sec" id="holTitle" hidden>תאריכים מיוחדים</h2>
     <ul class="hl" id="hol" hidden></ul>
   </section>
 
@@ -513,6 +513,17 @@ const tm = b => b.end ? `${b.est?"~":""}${b.end}` : "";
 const allKids = () => S.snap?.kids || [];
 const kidsShown = () => allKids().filter(k => S.lock ? k.id===S.lock : (S.kid==="*" || k.id===S.kid));
 const lessonsOf = (k, iso) => (k.tt?.[String(wd(iso)+1)]||[]).slice().sort((a,b)=>a.n-b.n);
+const birthdayNames = iso => (S.snap?.birthdays || []).filter(b => b.date === iso.slice(5)).map(b => b.name);
+function specialDates(sn, today) {
+  const dates = (sn.holidays || []).filter(h => (h.end || h.start) >= today).slice(0,4);
+  for (const b of sn.birthdays || []) {
+    let year = Number(today.slice(0,4));
+    if (b.date < today.slice(5)) year++;
+    if (b.date === "02-29") while (new Date(Date.UTC(year,1,29)).getUTCMonth() !== 1) year++;
+    dates.push({ start: year + "-" + b.date, birthday: true, name: "יום הולדת ל" + b.name });
+  }
+  return dates.sort((a,b) => a.start.localeCompare(b.start));
+}
 const holidayOn = iso => (S.snap?.holidays||[]).find(h => h.start <= iso && iso <= (h.end||h.start));
 const hasLessons = iso => allKids().some(k => lessonsOf(k,iso).length);
 const lastEnd = (k, iso) => toMin(bell(lessonsOf(k,iso).at(-1)?.n).end);
@@ -526,7 +537,7 @@ function weekStart(){
 }
 function stripDays(){
   const st = add(weekStart(), 7*(S.wk||0));
-  return Array.from({length:6}, (_,i) => { const iso = add(st,i); return { iso, hol:holidayOn(iso), has:hasLessons(iso) }; });
+  return Array.from({length:6}, (_,i) => { const iso = add(st,i); return { iso, hol:holidayOn(iso), birthdays:birthdayNames(iso), has:hasLessons(iso) }; });
 }
 function selDay(days){
   if (S.sel && days.some(x=>x.iso===S.sel)) return S.sel;
@@ -745,7 +756,7 @@ function renderTT(){
     ? `<bdi dir="ltr">${d0.getUTCDate()}–${d5.getUTCDate()}</bdi> ב${M[d5.getUTCMonth()]} ${d5.getUTCFullYear()}`
     : `${d0.getUTCDate()} ב${M[d0.getUTCMonth()]} עד ${d5.getUTCDate()} ב${M[d5.getUTCMonth()]}`;
   $("#wkNow").hidden = !S.wk;
-  $("#strip").innerHTML = days.map(x => `<button data-day="${x.iso}" class="${x.hol?"hol":""} ${x.iso<today?"past":""} ${x.iso===today?"tdy":""}" aria-pressed="${x.iso===iso}" ${!x.has&&!x.hol?"disabled":""} aria-label="${DAYS[wd(x.iso)]} ${dm(x.iso)}${x.hol?", "+esc(x.hol.name):""}${custody(x.iso)?", אצל "+CU[custody(x.iso)]:""}"><b>${x.hol?"🎉":DL[wd(x.iso)]}</b><time>${dm(x.iso)}</time>${custody(x.iso)?`<span class="cu" data-c="${custody(x.iso)}">${CU[custody(x.iso)]}</span>`:""}</button>`).join("");
+  $("#strip").innerHTML = days.map(x => `<button data-day="${x.iso}" class="${x.hol?"hol":""} ${x.iso<today?"past":""} ${x.iso===today?"tdy":""}" aria-pressed="${x.iso===iso}" ${!x.has&&!x.hol&&!x.birthdays.length?"disabled":""} aria-label="${DAYS[wd(x.iso)]} ${dm(x.iso)}${x.hol?", "+esc(x.hol.name):""}${x.birthdays.length?", יום הולדת ל"+esc(x.birthdays.join(" ול")):""}${custody(x.iso)?", אצל "+CU[custody(x.iso)]:""}"><b>${x.birthdays.length?"🎂":x.hol?"🎉":DL[wd(x.iso)]}</b><time>${dm(x.iso)}</time>${custody(x.iso)?`<span class="cu" data-c="${custody(x.iso)}">${CU[custody(x.iso)]}</span>`:""}</button>`).join("");
   if (S.parent) { const due = new Set(openItems().map(x => x.t.due)); document.querySelectorAll("#strip [data-day]").forEach(b => b.classList.toggle("pin", due.has(b.dataset.day))); }
   const n = diff(today,iso), rel = n===0 ? "היום" : n===1 ? "מחר" : n===-1 ? "אתמול" : n>0 ? `בעוד ${n} ימים` : `לפני ${-n} ימים`;
   $("#dt").innerHTML = `<h2>יום ${DAYS[wd(iso)]}</h2><time>${dm(iso)}</time><span class="rel">${rel}</span>`;
@@ -753,7 +764,14 @@ function renderTT(){
   // holiday between today and the selected day
   const skipped = (sn.holidays||[]).find(h => h.start > today && h.start < iso && !hol);
   const pins = S.parent ? openItems().filter(x => x.t.due === iso).map(x => `<div class="note" data-p="wait"><span class="ic" aria-hidden="true">📌</span><span class="txt"><b>${esc(x.t.gist || x.m.subject)}</b>${x.t.act ? " · " + esc(x.t.act) : ""}</span><span class="act"><button class="mini lnk" data-open="${esc(x.m.key)}">להודעה</button></span></div>`).join("") : "";
-  $("#dayNotes").innerHTML = custodyNote(iso) + pins + (hol ? `<div class="note" data-p="hol"><span class="ic" aria-hidden="true">🎉</span><span class="txt"><b>${esc(hol.name)}</b> · אין לימודים${hol.end&&hol.end!==hol.start?` עד ${dm(hol.end)}`:""}</span></div>`
+  // Keep today's celebration visible on Saturdays and after the school-day rollover.
+  const birthdayNotes = [...new Set([today,iso])].map(date => {
+    const names = birthdayNames(date);
+    if (!names.length) return "";
+    const greeting = date === today ? "היום יום הולדת ל" : "יום הולדת ל";
+    return `<div class="note" data-p="hol"><span class="ic" aria-hidden="true">🎂</span><span class="txt"><b>${greeting}${esc(names.join(" ול"))}!</b>${date===today?" מזל טוב 🥳":""}</span></div>`;
+  }).join("");
+  $("#dayNotes").innerHTML = birthdayNotes + custodyNote(iso) + pins + (hol ? `<div class="note" data-p="hol"><span class="ic" aria-hidden="true">🎉</span><span class="txt"><b>${esc(hol.name)}</b> · אין לימודים${hol.end&&hol.end!==hol.start?` עד ${dm(hol.end)}`:""}</span></div>`
     : (skipped ? `<div class="note" data-p="hol"><span class="ic" aria-hidden="true">🎉</span><span class="txt"><b>${esc(skipped.name)}</b> ב־${dm(skipped.start)} · אין לימודים</span></div>` : "") + pickup(iso));
   if (hol) { host.innerHTML = ""; }
   else host.innerHTML = kidsShown().map((k,i) => {
@@ -791,10 +809,9 @@ function renderTT(){
       ${packHtml}${hwHtml}${recHtml}${alHtml}
     </article>`;
   }).join("");
-  // upcoming holidays
-  const up = (sn.holidays||[]).filter(h => (h.end||h.start) >= today).slice(0,4);
+  const up = specialDates(sn,today);
   $("#holTitle").hidden = $("#hol").hidden = !up.length;
-  $("#hol").innerHTML = up.map(h => { const n = diff(today,h.start); return `<li><span class="he" aria-hidden="true">${/קיץ|סוף/.test(h.name)?"☀️":/חנוכה/.test(h.name)?"🕎":/פסח/.test(h.name)?"🍷":/פורים/.test(h.name)?"🎭":/בחירות/.test(h.name)?"🗳️":/סוכות/.test(h.name)?"🌿":/עצמאות/.test(h.name)?"🇮🇱":/שבועות/.test(h.name)?"🌾":"🎉"}</span><span class="nm">${esc(h.name)}</span>${n>0?`<span class="in">בעוד ${n} ימים</span>`:`<span class="in">עכשיו</span>`}<span class="dr" dir="ltr">${dm(h.start)}${h.end&&h.end!==h.start?`–${dm(h.end)}`:""}</span></li>`; }).join("");
+  $("#hol").innerHTML = up.map(h => { const n = diff(today,h.start); return `<li><span class="he" aria-hidden="true">${h.birthday?"🎂":/קיץ|סוף/.test(h.name)?"☀️":/חנוכה/.test(h.name)?"🕎":/פסח/.test(h.name)?"🍷":/פורים/.test(h.name)?"🎭":/בחירות/.test(h.name)?"🗳️":/סוכות/.test(h.name)?"🌿":/עצמאות/.test(h.name)?"🇮🇱":/שבועות/.test(h.name)?"🌾":"🎉"}</span><span class="nm">${esc(h.name)}</span><span class="in">${n>1?`בעוד ${n} ימים`:n===1?"מחר":h.birthday?"היום":"עכשיו"}</span><span class="dr" dir="ltr">${dm(h.start)}${h.end&&h.end!==h.start?`–${dm(h.end)}`:""}</span></li>`; }).join("");
 }
 
 function linkify(s){ return esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">קישור</a>'); }
