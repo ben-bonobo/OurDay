@@ -5,6 +5,7 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { runSync, type Creds } from "../src/mashov.mts";
 import { seal, open, type Box } from "../src/crypto.mts";
+import { createKeys, readBirthdays } from "../src/birthdays.mts";
 import { sealFamily } from "../src/family.mts";
 
 const BUNDLE = "public/data/ourday.enc", SESSION = "state/session.enc", SEED = "scripts/seed.json"; // optional, never committed
@@ -42,6 +43,22 @@ if (sessBox) { try { session = await open(sessBox, sessPw); } catch { /* login c
 const out = await runSync({ creds, snap: bundle.docs["snap/current"] ?? null, inbox: bundle.docs["inbox/current"] ?? null, session });
 if (out.snap) bundle.docs["snap/current"] = out.snap;
 if (out.inbox) bundle.docs["inbox/current"] = out.inbox;
+const keyFile = "state/family-key.json";
+const keys = await readJson(keyFile);
+const dates = await readFile("state/birthdays.enc", "utf8").catch(e => {
+  if (e.code !== "ENOENT") throw e;
+  return "";
+});
+if (!keys && !dates) {
+  await mkdir("state", { recursive: true });
+  await writeFile(keyFile, JSON.stringify(await createKeys(dashPw)) + "\n");
+} else if (dates && bundle.docs["snap/current"]) {
+  try {
+    bundle.docs["snap/current"].birthdays = await readBirthdays(keys, dashPw, dates);
+  } catch {
+    console.warn("::warning::Family dates could not be opened. Check the encrypted file and dashboard password.");
+  }
+}
 const at = new Date().toISOString();
 bundle.meta = { ...bundle.meta, configured: !!creds, lastResult: { ...out.result, at } };
 

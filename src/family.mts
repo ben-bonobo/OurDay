@@ -12,7 +12,7 @@ export async function sealFamily(bundle: { docs: Record<string, any>; meta: Reco
     if (!kid) { delete invites[id]; continue; }
     const { v, source, status, updatedAt, bells, holidays } = snap;
     const { name, cls, tt, dated } = kid;
-    const child = { v, source, status, updatedAt, bells, holidays, kids: [{ id, name, cls, tt, dated }] };
+    const child = { v, source, status, updatedAt, bells, holidays, birthdays: snap.birthdays, kids: [{ id, name, cls, tt, dated }] };
     const secret = invites[id]?.secret ?? randomBytes(32).toString("base64url");
     views[id] = await seal({ docs: { "snap/current": child }, collections: {}, meta: {} }, secret, invites[id]?.salt);
     invites[id] = { secret, salt: views[id].salt };
