@@ -20,12 +20,15 @@ Optional. In Telegram, message @BotFather, send `/newbot` and copy the token. Se
 
 ## Homework ticks
 
-Ticks move between devices through a free Cloudflare Worker that commits them to the `ticks` branch. One-time setup, about 10 minutes:
+Ticks move between devices through a free Cloudflare Worker (`ourday-ticks`) that commits them to the `ticks` branch. Its address is in `state/ticks-url.txt`; every sync puts it inside the encrypted data for each device.
 
-1. **Cloudflare:** sign up free at dash.cloudflare.com, open *Workers & Pages* once (it offers a `workers.dev` subdomain; accept it). Copy the **Account ID** from the Workers page. Then *My Profile → API Tokens → Create Token → Edit Cloudflare Workers* template → Create, and copy the token.
-2. **GitHub token for the Worker:** github.com → Settings → Developer settings → *Fine-grained personal access tokens* → Generate. Repository access: **Only select repositories → this repo**. Repository permissions: **Contents: Read and write** (nothing else). Pick the longest expiry you're comfortable with; when it expires, ticks stop syncing until you replace the secret and re-run the Worker workflow.
-3. **Repo secrets** (Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TICKS_GITHUB_TOKEN`.
-4. **Deploy:** Actions → *OurDay ticks Worker* → Run workflow. It uploads the Worker, turns on its `workers.dev` address, checks it answers, saves the address to `state/ticks-url.txt` and starts a sync, which puts the address inside the encrypted data for every device. Open the parent page once; its queued ticks go up, and kids' phones pick them up within 15 seconds.
+**This repo's Worker is deployed** (account of the repo owner, `https://ourday-ticks.ben-naaman.workers.dev/`). It needs one secret, set in the Cloudflare dashboard so no workflow ever handles it:
+
+1. **GitHub token:** github.com → Settings → Developer settings → Personal access tokens → *Fine-grained tokens* → Generate new token. Repository access: **Only select repositories → OurDay**. Repository permissions: **Contents: Read and write** (nothing else). Pick the longest expiry you're comfortable with; when it expires, ticks stop syncing until you set a new one.
+2. **Worker secret:** dash.cloudflare.com → *Workers & Pages* → **ourday-ticks** → *Settings* → *Variables and Secrets* → Add → Type **Secret**, name `GITHUB_TOKEN`, paste the token → Deploy.
+3. Open the parent page once. Ticks queued on each device go up; the first one creates the `ticks` branch.
+
+**Redeploying from GitHub** (after a change to `worker/ticks.mjs`, or on a fresh setup): add repo secrets `CLOUDFLARE_API_TOKEN` (Cloudflare → My Profile → API Tokens → *Edit Cloudflare Workers* template) and `CLOUDFLARE_ACCOUNT_ID`, then Actions → *OurDay ticks Worker* → Run workflow. It uploads the Worker, keeps the `GITHUB_TOKEN` secret set in the dashboard (or sets it from an optional `TICKS_GITHUB_TOKEN` repo secret), turns on the `workers.dev` address, checks it answers, saves the address and starts a sync. Without the Cloudflare secrets the workflow only leaves a notice.
 
 How it holds up:
 
