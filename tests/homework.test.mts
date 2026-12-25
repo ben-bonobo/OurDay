@@ -48,11 +48,11 @@ test("a run copies live ticks into git and leaves the service alone", async () =
   const p = client(svc.fetch, "gil", gil);
   p.change("hw1", true); await settled(p);
   const before = svc.writes;
-  const { backup, results } = await backupTicks({ backup: { v: 1, kids: {} }, tasks: { gil, libby }, valid: () => true, fetch: svc.fetch });
+  const { backup, results } = await backupTicks({ backup: { v: 1, kids: {} }, tasks: { gil, libby }, valid: () => true, url: "u", fetch: svc.fetch });
   assert.deepEqual(results, { gil: "saved", libby: "unchanged" });
   assert.equal(backup.kids.gil.hw1.done, true);
   assert.equal(svc.writes, before);
-  const again = await backupTicks({ backup, tasks: { gil, libby }, valid: () => true, fetch: svc.fetch });
+  const again = await backupTicks({ backup, tasks: { gil, libby }, valid: () => true, url: "u", fetch: svc.fetch });
   assert.deepEqual(again.results, { gil: "unchanged", libby: "unchanged" });
   assert.equal(backupChanged(backup, again.backup), false);
 });
@@ -60,7 +60,7 @@ test("a run copies live ticks into git and leaves the service alone", async () =
 test("an emptied service gets its ticks back from git, and devices see them", async () => {
   const svc = service(), gil = access();
   const stored = { v: 1 as const, kids: { gil: { hw1: { done: true, time: 10, uid: "a" }, hw2: { done: false, time: 20, uid: "b" } } } };
-  const { results } = await backupTicks({ backup: stored, tasks: { gil }, valid: () => true, fetch: svc.fetch });
+  const { results } = await backupTicks({ backup: stored, tasks: { gil }, valid: () => true, url: "u", fetch: svc.fetch });
   assert.equal(results.gil, "restored");
   const phone = client(svc.fetch, "gil", gil);
   await phone.sync();
@@ -73,7 +73,7 @@ test("a device that wrote first after a loss keeps its tick and gets the rest ba
   const phone = client(svc.fetch, "gil", gil);
   phone.change("hw3", true); await settled(phone);
   const stored = { v: 1 as const, kids: { gil: { hw1: { done: true, time: 10, uid: "a" }, hw3: { done: false, time: 1, uid: "z" } } } };
-  const { backup, results } = await backupTicks({ backup: stored, tasks: { gil }, valid: () => true, fetch: svc.fetch });
+  const { backup, results } = await backupTicks({ backup: stored, tasks: { gil }, valid: () => true, url: "u", fetch: svc.fetch });
   assert.equal(results.gil, "restored");
   assert.equal(backup.kids.gil.hw3.done, true);   // the newer device tick wins
   await phone.sync();
@@ -85,15 +85,15 @@ test("errors and clashes keep the git copy", async () => {
   const svc = service(), gil = access();
   const stored = { v: 1 as const, kids: { gil: { hw1: { done: true, time: 10, uid: "a" } } } };
   svc.online = false;
-  let run = await backupTicks({ backup: stored, tasks: { gil }, valid: () => true, fetch: svc.fetch });
+  let run = await backupTicks({ backup: stored, tasks: { gil }, valid: () => true, url: "u", fetch: svc.fetch });
   assert.deepEqual(run.results, { gil: "error" });
   assert.deepEqual(run.reasons, { gil: "network" });
   assert.deepEqual(run.backup.kids.gil, stored.kids.gil);
-  const denied = await backupTicks({ backup: stored, tasks: { gil }, valid: () => true, fetch: async () => new Response("no", { status: 403 }) });
+  const denied = await backupTicks({ backup: stored, tasks: { gil }, valid: () => true, url: "u", fetch: async () => new Response("no", { status: 403 }) });
   assert.deepEqual(denied.reasons, { gil: "http 403" });
   svc.online = true;
   svc.rows.set(gil.token, { revision: 1, payload: "not-a-valid-payload" });   // wrong key or garbage
-  run = await backupTicks({ backup: stored, tasks: { gil }, valid: () => true, fetch: svc.fetch });
+  run = await backupTicks({ backup: stored, tasks: { gil }, valid: () => true, url: "u", fetch: svc.fetch });
   assert.deepEqual(run.results, { gil: "error" });
   assert.deepEqual(run.reasons, { gil: "decrypt" });
   assert.deepEqual(run.backup.kids.gil, stored.kids.gil);
@@ -105,7 +105,7 @@ test("errors and clashes keep the git copy", async () => {
     if (body.payload && first) { first = false; svc.rows.set(gil.token, { revision: 1, payload: await sealPayload({ hw9: { done: true, time: 99 } }, "gil", gil) }); }
     return svc.fetch(u, o);
   };
-  run = await backupTicks({ backup: stored, tasks: { gil }, valid: () => true, fetch: racing as any });
+  run = await backupTicks({ backup: stored, tasks: { gil }, valid: () => true, url: "u", fetch: racing as any });
   assert.equal(run.results.gil, "conflict");
   assert.equal((await openPayload(svc.rows.get(gil.token)!.payload, "gil", gil)).hw9.done, true);
 });

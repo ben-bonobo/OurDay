@@ -1,10 +1,9 @@
-// Keeps a copy of the homework check marks in git. Devices sync ticks live through the task service
-// (encrypted per child, see public/tasks.js). Each workflow run reads every child's channel with the
+// Keeps a second copy of the homework check marks in git. Devices sync ticks live through the ticks
+// Worker (worker/ticks.mjs, which itself stores them on the ticks branch; encrypted per child, see public/tasks.js). Each workflow run reads every child's channel with the
 // access in the parent bundle, merges it into state/homework.enc (sealed with DASH_PASSWORD), and, if
 // git holds ticks the service lost, writes them back. Nothing readable is committed or logged.
 import { seal, open, type Box } from "./crypto.mts";
 
-export const TASKS_URL = "https://ourday-tasks-7p9v.ben-bonobo.chatgpt.site/v1/tasks";
 const KEEP_MS = 90 * 86400000;   // same rule as the devices: drop finished items after 90 days
 
 export type Entry = { done: boolean; time: number; uid?: string };
@@ -71,9 +70,9 @@ export type KidResult = "saved" | "unchanged" | "restored" | "conflict" | "error
 // One run: read each child's channel, fold it into the git copy, and give back ticks the service lost.
 export async function backupTicks(opts: {
   backup: Backup; tasks: Record<string, Access> | undefined; valid: (kid: string, id: string) => boolean;
-  fetch?: Fetch; url?: string; origin?: string; now?: number;
+  url: string; fetch?: Fetch; origin?: string; now?: number;
 }) {
-  const { tasks = {}, valid, fetch: fetchFn = fetch, url = TASKS_URL, origin = "https://localhost", now = Date.now() } = opts;
+  const { tasks = {}, valid, fetch: fetchFn = fetch, url, origin = "https://localhost", now = Date.now() } = opts;
   const kids: Record<string, State> = { ...opts.backup.kids };
   const results: Record<string, KidResult> = {}, reasons: Record<string, string> = {};
   for (const [kid, access] of Object.entries(tasks)) {

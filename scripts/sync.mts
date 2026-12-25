@@ -11,7 +11,7 @@ import { createKeys, readBirthdays } from "../src/birthdays.mts";
 import { sealFamily, rotateInvites } from "../src/family.mts";
 import { backupTicks, readBackup, sealBackup, backupChanged, type Backup } from "../src/homework.mts";
 
-const BUNDLE = "public/data/ourday.enc", SESSION = "state/session.enc", TICKS = "state/homework.enc", SEED = "scripts/seed.json"; // optional, never committed
+const BUNDLE = "public/data/ourday.enc", SESSION = "state/session.enc", TICKS = "state/homework.enc", TICKS_URL = "state/ticks-url.txt", SEED = "scripts/seed.json"; // optional, never committed
 const env = (k: string) => (process.env[k] || "").trim();
 const readJson = async (p: string) => { try { return JSON.parse(await readFile(p, "utf8")); } catch { return null; } };
 const save = async (p: string, box: Box) => { await mkdir(p.slice(0, p.lastIndexOf("/")), { recursive: true }); await writeFile(p, JSON.stringify(box) + "\n"); };
@@ -68,9 +68,14 @@ if (bundle.docs["snap/current"]) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(anchor) && new Date(anchor + "T12:00:00Z").getUTCDay() === 5) bundle.docs["snap/current"].custody = { anchor };
   else { delete bundle.docs["snap/current"].custody; if (anchor) console.warn("::warning::CUSTODY_ANCHOR must be a Friday as YYYY-MM-DD."); }
 }
-// Homework ticks: fold every child's live channel into the git copy, and put back ticks the service lost.
+// Homework ticks live on the ticks Worker (worker/ticks.mjs, deployed by .github/workflows/worker.yml, which
+// writes its address to state/ticks-url.txt). The address travels inside the encrypted data to every device.
+const ticksUrl = (env("TICKS_URL") || (await readFile(TICKS_URL, "utf8").catch(() => "")).trim());
+if (/^https:\/\/[^\s]+$/.test(ticksUrl)) bundle.meta.tasksUrl = ticksUrl; else delete bundle.meta.tasksUrl;
+// Fold every child's live channel into the git copy, and put back ticks the service lost.
 // Uses the access already published on Pages (this run's new links go live only after the deploy).
-{
+if (!bundle.meta.tasksUrl) console.log("Homework ticks: no ticks service yet (see docs/setup.md#homework-ticks)");
+else {
   const box: Box | null = await readJson(TICKS);
   let stored: Backup | null = null;
   try { stored = await readBackup(box, dashPw); }
@@ -79,11 +84,11 @@ if (bundle.docs["snap/current"]) {
     const kids = bundle.docs["snap/current"]?.kids ?? [];
     const valid = (kid: string, id: string) => !!kids.find((k: any) => k.id === kid)?.dated?.some((t: any) => t.kind === "hw" && t.key === id);
     const owner = (env("GITHUB_REPOSITORY_OWNER") || "ben-bonobo").toLowerCase();
-    const { backup, results, reasons } = await backupTicks({ backup: stored, tasks: bundle.meta.tasks, valid, origin: `https://${owner}.github.io` });
+    const { backup, results, reasons } = await backupTicks({ backup: stored, tasks: bundle.meta.tasks, valid, url: bundle.meta.tasksUrl, origin: `https://${owner}.github.io` });
     if (!box || backupChanged(stored, backup)) await save(TICKS, await sealBackup(backup, dashPw));
     // Only a word per child, never the ticks themselves (Actions logs are public).
     console.log("Homework ticks: " + (Object.entries(results).map(([k, v]) => k + " " + v).join(", ") || "no child links yet"));
-    if (Object.values(results).includes("error")) console.warn("::warning::Could not read homework ticks from the task service for: " + Object.keys(reasons).map(k => `${k} (${reasons[k]})`).join(", "));
+    if (Object.values(results).includes("error")) console.warn("::warning::Could not read homework ticks from the ticks Worker for: " + Object.keys(reasons).map(k => `${k} (${reasons[k]})`).join(", "));
   }
 }
 // Manual run with "rotate_link": issue a new link for that child, so the old one stops opening.

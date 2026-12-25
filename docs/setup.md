@@ -8,7 +8,7 @@
    - `MASHOV_SEMEL` — the school's Mashov code (the number you pick the school by when logging in)
    - `CUSTODY_ANCHOR` (optional) — a Friday, as `YYYY-MM-DD`, whose weekend is with Dad. Default `2026-11-27`. Change it when the alternation shifts; the next run updates every device.
 3. **Pages** — Settings → Pages → Build and deployment → Source: **GitHub Actions**.
-4. **First run** — Actions → *OurDay nightly sync* → Run workflow. After it finishes, open `https://<user>.github.io/<repo>/`.
+4. **First run** — Actions → *OurDay nightly sync* → Run workflow. After it finishes, open `https://<user>.github.io/<repo>/` (the repo name is case-sensitive here: this one is `/OurDay/`).
 
 ## Replacing a child's link
 
@@ -18,15 +18,31 @@ Actions → *OurDay nightly sync* → Run workflow → pick `rotate_link`: `gil`
 
 Optional. In Telegram, message @BotFather, send `/newbot` and copy the token. Send your new bot any message, then open `https://api.telegram.org/bot<token>/getUpdates` and copy `message.chat.id`. Add both as repo secrets: `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Test with Actions → *OurDay evening digest* → Run workflow. Delete the secrets to stop it.
 
-## Homework in git
+## Homework ticks
+
+Ticks move between devices through a free Cloudflare Worker that commits them to the `ticks` branch. One-time setup, about 10 minutes:
+
+1. **Cloudflare:** sign up free at dash.cloudflare.com, open *Workers & Pages* once (it offers a `workers.dev` subdomain; accept it). Copy the **Account ID** from the Workers page. Then *My Profile → API Tokens → Create Token → Edit Cloudflare Workers* template → Create, and copy the token.
+2. **GitHub token for the Worker:** github.com → Settings → Developer settings → *Fine-grained personal access tokens* → Generate. Repository access: **Only select repositories → this repo**. Repository permissions: **Contents: Read and write** (nothing else). Pick the longest expiry you're comfortable with; when it expires, ticks stop syncing until you replace the secret and re-run the Worker workflow.
+3. **Repo secrets** (Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TICKS_GITHUB_TOKEN`.
+4. **Deploy:** Actions → *OurDay ticks Worker* → Run workflow. It uploads the Worker, turns on its `workers.dev` address, checks it answers, saves the address to `state/ticks-url.txt` and starts a sync, which puts the address inside the encrypted data for every device. Open the parent page once; its queued ticks go up, and kids' phones pick them up within 15 seconds.
+
+How it holds up:
+
+- The Worker sees only a child's link token and ciphertext. It checks `sha256(token)` against `data/task-access.json` on Pages (refreshed each minute), so a rotated link stops working once the new list is published.
+- Each change is a commit on `ticks` (never `main`, so no sync or Pages run starts). Two devices writing at once are settled with the file's git sha: one wins, the other gets the current list, merges and retries, as before.
+- Polls are conditional GitHub reads, so an unchanged poll doesn't use up the token's hourly limit.
+- `TICKS_URL` (repo variable) overrides `state/ticks-url.txt` if you ever host the Worker elsewhere.
+
+## Second copy of the ticks
 
 Nothing to set up: the sync uses the child access already inside the encrypted data, the same as a phone.
 
-- Each run (night, afternoon, and every push to `main`) asks the task service for each child's ticks, using the links that are live on Pages. A new link from `rotate_link` is picked up on the run after it.
+- Each run (night, afternoon, and every push to `main`) asks the Worker for each child's ticks, using the links that are live on Pages. A new link from `rotate_link` is picked up on the run after it.
 - It merges them into `state/homework.enc` (AES-GCM, key from `DASH_PASSWORD`) with the devices' rule: the newest change per homework item wins, and items gone from Mashov drop out after 90 days. The file is committed with the nightly data, only when it changed.
-- If git has ticks the service lacks (D1 lost or emptied, or a fresh child link), the run writes them back. If a device writes at the same moment, the run backs off and tries on the next run.
-- If the service can't be reached or its data can't be opened, the copy in git stays as it was and the run shows a warning. This does not count as a failed sync.
-- Changing `DASH_PASSWORD` starts the dashboard and the task channels over, so the old copy can't be opened; the run warns and leaves the file alone.
+- If the copy has ticks the Worker lacks (a lost file, or a fresh child link), the run writes them back. If a device writes at the same moment, the run backs off and tries on the next run.
+- If the Worker can't be reached or its data can't be opened, the copy in git stays as it was and the run shows a warning. This does not count as a failed sync.
+- Changing `DASH_PASSWORD` starts the dashboard and the tick channels over, so the old copy can't be opened; the run warns and leaves the file alone.
 - The log shows one word per child and never the ticks (Actions logs are public). Reading the copy needs `DASH_PASSWORD`.
 
 ## Failure alerts
