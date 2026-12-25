@@ -39,12 +39,15 @@ How it holds up:
 
 ## Teacher chat
 
-Parent-only chat with teachers through Mashov mail (*הודעות* → *שיחות עם מורים*), served by a second Worker, `ourday-chat`, on the same Cloudflare account. It deploys by itself when `worker/chat.mjs` changes on `main` (Actions → *OurDay chat Worker*), using the same `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets, saves its address to `state/chat-url.txt` and starts a sync so parent devices get it.
+Parent-only chat with teachers through Mashov mail (*הודעות* → *שיחות עם מורים*), served by a second Worker, `ourday-chat`, on the same Cloudflare account.
 
-**Give it the Mashov login, once** (either way):
+**This repo's chat Worker is deployed** (`https://ourday-chat.ben-naaman.workers.dev/`, address in `state/chat-url.txt`; every sync puts it inside the encrypted parent data). It needs the Mashov login as three secrets, set once in the Cloudflare dashboard so no workflow handles them:
 
-- **From GitHub:** Actions → *OurDay chat Worker* → Run workflow → tick **copy_login** → Run. It copies `MASHOV_USER` and `MASHOV_PASS` from the repo secrets into the Worker's secrets. Later deploys keep them.
-- **Or by hand:** dash.cloudflare.com → *Workers & Pages* → **ourday-chat** → *Settings* → *Variables and Secrets* → Add → Type **Secret**: `MASHOV_USER`, then again for `MASHOV_PASS` → Deploy. (`MASHOV_SEMEL` comes from the repo variable.)
+1. dash.cloudflare.com → *Workers & Pages* → **ourday-chat** → *Settings* → *Variables and Secrets*.
+2. Add → Type **Secret** → `MASHOV_SEMEL` (the school code, same as the repo variable) → then `MASHOV_USER` and `MASHOV_PASS` (same as the repo secrets) → Deploy.
+3. Open *הודעות* → *שיחות עם מורים* on the parent page.
+
+**Redeploying from GitHub** (after a change to `worker/chat.mjs`): with repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set (see Homework ticks), Actions → *OurDay chat Worker* runs on every change to `main` and keeps the Worker's secrets. Running it by hand with **copy_login** ticked copies the three Mashov values from this repo into the Worker's secrets instead of step 2. Without the Cloudflare secrets it only leaves a notice.
 
 Until it has the login, the chat shows a line saying so and sends nothing.
 
