@@ -40,7 +40,7 @@ function finishLaunch(){
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: 620px column. Header (title · status · share · settings · theme) → top menu (כולם / each child / הודעות for parents).
+/* Layout: 620px column. Header (title · status · share · settings · theme) → top menu (הורים / each child / הודעות for parents).
    מערכת: day strip → holiday note → pickup → one sheet per child (alerts, homework, lesson rows) → upcoming tests, holidays, birthdays (one section each). */
 :root{
   --bg:#F6F6F8;--surface:#FFFFFF;--raised:#EFEFF3;--line:#E4E4EA;
@@ -631,7 +631,7 @@ function renderHead(){
   const seg = $("#kidSeg"), msgOn = showMsg();
   if (!msgOn) S.tab = "tt";
   const un = msgOn ? (S.inbox||[]).filter(m=>!S.seen[m.key]).length : 0;
-  seg.innerHTML = [{id:"*",name:"כולם"},...kids].map(k => `<button data-kid="${esc(k.id)}" ${k.id!=="*"?`data-k="${esc(k.id)}"`:""} aria-pressed="${S.tab==="tt"&&k.id===S.kid}">${k.id==="*"?"":`<span aria-hidden="true">${emo(k.id)}</span>`}${esc(k.name)}</button>`).join("")
+  seg.innerHTML = [{id:"*",name:"הורים"},...kids].map(k => `<button data-kid="${esc(k.id)}" ${k.id!=="*"?`data-k="${esc(k.id)}"`:""} aria-pressed="${S.tab==="tt"&&k.id===S.kid}">${k.id==="*"?"":`<span aria-hidden="true">${emo(k.id)}</span>`}${esc(k.name)}</button>`).join("")
     + (msgOn ? `<button data-msg aria-pressed="${S.tab==="msg"}"><span aria-hidden="true">💬</span>הודעות${un?`<span class="badge" aria-label="${un} חדשות">${un}</span>`:""}</button>` : "");
   seg.hidden = !!S.lock || (kids.length < 2 && !msgOn);
   $("#setBtn").hidden = !S.parent;
