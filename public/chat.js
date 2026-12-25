@@ -76,7 +76,7 @@
 @keyframes chPulse{to{opacity:.5}}
 @media (prefers-reduced-motion:reduce){#chat,#chat .row{animation:none}}`;
 
-  let cfg = null, view = null, threads = [], more = false, teachers = null, poll = 0;
+  let cfg = null, view = null, threads = [], more = false, next = { inbox: 0, sent: 0 }, teachers = null, poll = 0;
   const $ = s => document.querySelector(s);
 
   async function call(op, data = {}) {
@@ -119,18 +119,20 @@
   function badge() { const n = threads.filter(t => t.unread).length, c = $("#chatEntry .cn"); if (c) { c.hidden = !n; c.textContent = n; } }
 
   function shell(head, body, foot = "") {
+    if (undoTimer) { clearTimeout(undoTimer); undoTimer = 0; }   // leaving a composer cancels its queued send
     let el = $("#chat");
     if (!el) { el = document.createElement("div"); el.id = "chat"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); document.documentElement.style.overflow = "hidden"; }
     el.innerHTML = `<div class="ch">${head}</div><div class="cb">${body}</div>${foot ? `<div class="ft">${foot}</div>` : ""}`;
     return el;
   }
-  function close() { clearInterval(poll); $("#chat")?.remove(); document.documentElement.style.overflow = ""; view = null; $("#chatEntry")?.focus(); }
+  function close() { clearInterval(poll); if (undoTimer) { clearTimeout(undoTimer); undoTimer = 0; } $("#chat")?.remove(); document.documentElement.style.overflow = ""; view = null; $("#chatEntry")?.focus(); }
 
   async function open() { view = "list"; renderList(true); await loadThreads(); }
   async function loadThreads(append) {
     try {
-      const r = await call("threads", { skip: append ? threads.length : 0 });
-      threads = append ? [...threads, ...r.threads.filter(t => !threads.some(o => o.cid === t.cid))] : r.threads; more = r.more;
+      const r = await call("threads", append ? { inboxSkip: next.inbox, sentSkip: next.sent } : {});
+      threads = append ? [...threads, ...r.threads.filter(t => !threads.some(o => o.cid === t.cid))] : r.threads;
+      more = r.more; next = r.next || { inbox: threads.length, sent: threads.length };
       badge(); if (view === "list") renderList();
     } catch (e) { if (view === "list") renderList(false, errText(e.message)); }
   }
@@ -237,13 +239,15 @@
     el.querySelector("[data-send]").addEventListener("click", () => {
       const body = text.value.trim(); if (!body && !pending.length) return;
       if (!target.cid && !target.to) return showErr(el, "בחרו מורה.");
+      // Freeze what goes out now, so nothing typed or attached in another composer can join this send.
+      const files = pending.slice(), subject = el.querySelector("[data-subject]")?.value.trim() || "";
       showErr(el, ""); text.disabled = true; el.querySelector("[data-undo]").hidden = false;
-      undoTimer = setTimeout(() => go(el, target, body), UNDO_MS); ready(el);
+      undoTimer = setTimeout(() => go(el, target, body, files, subject), UNDO_MS); ready(el);
     });
   }
-  async function go(el, target, body) {
-    undoTimer = 0; el.querySelector("[data-undo]").hidden = true;
-    const files = pending.slice(), subject = el.querySelector("[data-subject]")?.value.trim() || "";
+  async function go(el, target, body, files, subject) {
+    undoTimer = 0;
+    el.querySelector("[data-undo]").hidden = true;
     const mine = { mine: true, text: body, files: files.map(f => ({ name: f.name })), state: "pending" };
     const msgs = el.querySelector(".msgs");
     if (msgs) { msgs.insertAdjacentHTML("beforeend", bubble(mine)); el.querySelector(".cb").scrollTop = 1e9; }
