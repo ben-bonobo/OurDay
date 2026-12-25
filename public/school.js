@@ -87,5 +87,50 @@
     return lines.map(fold).join("\r\n") + "\r\n";
   }
 
-  root.OurDaySchool = { custodyOn, findDate, upcomingTests, streak, toIcs, DEFAULT_ANCHOR };
+  // Equipment the teachers wrote in lesson plans ("ציוד: ...") plus sports clothes on PE days.
+  function packFor(lessons, plans) {
+    const out = [];
+    const put = t => { t = t.replace(/^[\s.,:;·\-–]+|[\s.,:;·\-–]+$/g, ""); if (t.length > 1 && t.length < 40 && !out.includes(t)) out.push(t); };
+    plans.forEach(p => { const m = /ציוד\s*:\s*([^·\n]+)/.exec(p.text); if (m) m[1].split(/[,+]|\s+ו(?=[א-ת])/).forEach(put); });
+    if (lessons.some(l => /גופני|ספורט/.test(l.subject))) put("בגדי ספורט ונעליים");
+    return out.slice(0, 10);
+  }
+
+  // Homework kind: "todo", "ifnot" (only if not finished in class) or "info" (a lesson recap, no checkbox).
+  const HW_DO = /להשלים|לסיים|להכין|לפתור|לקרוא|ללמוד|לחזור|להביא|לכתוב|לתרגל|לצייר|לענות|לשנן|להתכונן|למלא|יש ל|עליו ל|מי ש|עד עמ|שאלות|למבחן|לבוחן|משימ/;
+  const HW_RECAP = /^(עבדנו|למדנו|עברנו|המשך|קראנו|דיברנו|שוחחנו|צפינו|סיכמנו|התחלנו|אין)/;
+  function hwType(text) {
+    const t = (text || "").trim();
+    return HW_DO.test(t) ? (/מי שלא|מי שטרם/.test(t) ? "ifnot" : "todo") : HW_RECAP.test(t) ? "info" : "todo";
+  }
+
+  // Evening note for the next school day: who has them, end times, homework, what to pack, tests soon.
+  // Kept short on purpose: it leaves the encrypted bundle. Returns null when there is nothing to say.
+  const DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+  const dm = iso => `${+iso.slice(8)}.${+iso.slice(5, 7)}`;
+  function buildDigest(snap, today) {
+    if (!snap || !snap.kids || !snap.kids.length) return null;
+    let day = add(today, 1); if (wd(day) === 6) day = add(day, 1);
+    const rel = day === add(today, 1) ? "מחר" : "ביום ראשון", head = `OurDay · ${rel}, ${dm(day)}`;
+    const hol = (snap.holidays || []).find(h => h.start <= day && day <= (h.end || h.start));
+    if (hol) return `${head}\n${hol.name}: אין לימודים`;
+    const lessonsOf = k => (k.tt?.[String(wd(day) + 1)] || []).slice().sort((a, b) => a.n - b.n);
+    const bell = n => (snap.bells || []).find(b => b.n === n) || {};
+    const kids = snap.kids.filter(k => lessonsOf(k).length);
+    if (!kids.length) return null;
+    const lines = [head, `אצל ${custodyOn(day, snap.custody?.anchor) === "dad" ? "אבא" : "אמא"}`];
+    for (const k of kids) {
+      const items = (k.dated || []).filter(x => x.date === day), ls = lessonsOf(k);
+      const hw = items.filter(x => x.kind === "hw" && hwType(x.text) !== "info").length;
+      const pack = packFor(ls, items.filter(x => x.kind === "plan"));
+      const end = bell(ls.at(-1).n).end;
+      lines.push(`${k.name.split(" ")[0]}: ${end ? "עד " + end : ls.length + " שיעורים"}${hw ? ` · שיעורי בית ${hw}` : ""}${pack.length ? ` · לתיק: ${pack.join(", ")}` : ""}`);
+    }
+    for (const t of upcomingTests(kids, day, 3)) lines.push(`מבחן${t.subject ? " ב" + t.subject : ""} (${t.name.split(" ")[0]}) ${t.date === day ? rel : "ב־" + dm(t.date)}`);
+    const bd = (snap.birthdays || []).filter(b => b.date === day.slice(5)).map(b => b.name);
+    if (bd.length) lines.push(`יום הולדת ל${bd.join(" ול")} 🎂`);
+    return lines.join("\n");
+  }
+
+  root.OurDaySchool = { custodyOn, findDate, upcomingTests, streak, toIcs, packFor, hwType, buildDigest, DEFAULT_ANCHOR };
 })(typeof window !== "undefined" ? window : globalThis);

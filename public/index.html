@@ -556,21 +556,10 @@ const streakOf = k => OurDaySchool.streak(k.dated, S.done, nowIL().iso, isTodo);
 const streakHtml = k => { const n = streakOf(k); return n >= 2 ? `<span class="stars streak" title="${n} ימי לימודים ברצף עם כל שיעורי הבית">🔥 ${n}</span>` : `<span class="stars streak" hidden></span>`; };
 
 // ---- pack list: equipment the teachers wrote in the lesson plans ("ציוד: ...") plus sports day
-function packFor(lessons, plans){
-  const out = [];
-  const put = t => { t = t.replace(/^[\s.,:;·\-–]+|[\s.,:;·\-–]+$/g, ""); if (t.length > 1 && t.length < 40 && !out.includes(t)) out.push(t); };
-  plans.forEach(p => { const m = /ציוד\s*:\s*([^·\n]+)/.exec(p.text); if (m) m[1].split(/[,+]|\s+ו(?=[א-ת])/).forEach(put); });
-  if (lessons.some(l => /גופני|ספורט/.test(l.subject))) put("בגדי ספורט ונעליים");
-  return out.slice(0, 10);
-}
+const packFor = OurDaySchool.packFor;
 
 // ---- homework sorting: a task to do, a task only for whoever did not finish in class, or a lesson recap (no checkbox).
-const HW_DO = /להשלים|לסיים|להכין|לפתור|לקרוא|ללמוד|לחזור|להביא|לכתוב|לתרגל|לצייר|לענות|לשנן|להתכונן|למלא|יש ל|עליו ל|מי ש|עד עמ|שאלות|למבחן|לבוחן|משימ/;
-const HW_RECAP = /^(עבדנו|למדנו|עברנו|המשך|קראנו|דיברנו|שוחחנו|צפינו|סיכמנו|התחלנו|אין)/;
-function hwInfo(x){
-  const t = (x.text||"").trim(), doIt = HW_DO.test(t);
-  return { type: doIt ? (/מי שלא|מי שטרם/.test(t) ? "ifnot" : "todo") : HW_RECAP.test(t) ? "info" : "todo" };
-}
+const hwInfo = x => ({ type: OurDaySchool.hwType(x.text) });
 
 // ---- message triage by keyword rules (parent only).
 const TRI_ACT = /אישור הורים|לחתום|חתימ|למלא|תשלום|לשלם|להביא|נא ל|יש ל(הביא|מלא|שלוח|חתום|הגיע|אשר)|הרשמה|להירשם|לאשר|שאלון|טופס/;

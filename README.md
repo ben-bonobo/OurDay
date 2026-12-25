@@ -22,6 +22,7 @@ GitHub Actions (night + 3 PM)          GitHub Pages
 - **Upcoming tests:** tests and quizzes found in lesson plans, and in homework that names a date, show under *תאריכים מיוחדים*, as a note on that day and as a dot on the day strip, in the kids' views too.
 - **Calendar export:** the parent view's *הוספה ליומן* makes a calendar file with holidays, birthdays (yearly) and the next tests; on a phone it opens the share sheet, so you pick the calendar.
 - **Homework streak:** 🔥 N in each child's header counts school days in a row with every homework task ticked (from two days up).
+- **Evening digest (optional):** on evenings before a school day at 7 PM, `.github/workflows/digest.yml` sends one short Telegram message about the next day: who has the kids, each child's end time, homework count, what to pack, tests in the next days. It does nothing until the `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` secrets exist, and never prints the content (Actions logs are public). Note that the message leaves the encrypted bundle and is stored by Telegram. See [docs/setup.md](docs/setup.md#evening-digest).
 - **Migration:** the first sync with this version changes the parent salt. Sign in again with the same password and issue fresh child links. Old links may still unlock historical copies. To invalidate current invitations, change DASH_PASSWORD and run the sync again. Previously downloaded data cannot be recalled.
 - **Failure alerts:** every run ends by writing `status/last-sync.json` (time, event, run link, each job's result, Mashov's own result, `ok`) and, if the sync, Mashov (login rejected, outage) or the Pages deploy failed, opening or commenting on a GitHub issue labelled `sync-failure`. The next good run closes it. See [docs/setup.md](docs/setup.md#failure-alerts).
 - **Mashov errors:** a server error on the timetable, homework or holidays keeps the last good data and marks the sync as failed, so one bad night never publishes an empty day. Times use Israel time with summer time.
@@ -35,6 +36,7 @@ GitHub Actions (night + 3 PM)          GitHub Pages
 | `.github/workflows/nightly.yml` | Nightly and afternoon job: sync, commit the encrypted data, publish to Pages |
 | `.github/workflows/tests.yml` | Runs the tests on every pull request |
 | `scripts/sync.mts` | The sync entry point (Node 24, no dependencies) |
+| `scripts/digest.mts` | Evening digest: decrypts the data in the Actions run and sends the next-day note |
 | `scripts/sync-status.mjs` | Builds `status/last-sync.json` from the run's job results |
 | `status/last-sync.json` | Result of the latest run, readable without a GitHub login |
 | `src/mashov.mts` | Mashov client: timetable, homework, events, messages |
