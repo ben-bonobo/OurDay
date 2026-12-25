@@ -56,11 +56,15 @@ export const same = (a: State, b: State) => sorted(a) === sorted(b);
 async function call(fetchFn: Fetch, url: string, origin: string, body: object): Promise<Row & { conflict?: boolean }> {
   const r = await fetchFn(url, { method: "POST", headers: { "content-type": "text/plain;charset=UTF-8", origin },
     body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
-  if (!r.ok && r.status !== 409) throw Error("task service " + r.status);
-  const row = await r.json();
-  if (!Number.isSafeInteger(row.revision) || (row.revision && !row.payload)) throw Error("invalid reply");
+  if (!r.ok && r.status !== 409) throw new Why("http " + r.status);
+  const row = await r.json().catch(() => { throw new Why("reply not json"); });
+  if (!Number.isSafeInteger(row.revision) || (row.revision && !row.payload)) throw new Why("reply shape");
   return { revision: row.revision, payload: row.payload ?? null, conflict: r.status === 409 };
 }
+
+// A short, safe reason for a failed child (status code or stage), never data or tokens.
+class Why extends Error {}
+const reason = (e: unknown) => e instanceof Why ? e.message : (e as any)?.name === "TimeoutError" ? "timeout" : (e as any)?.name === "OperationError" ? "decrypt" : (e as any)?.name === "SyntaxError" ? "decrypt" : "network" + (/^[A-Z_]{3,40}$/.test((e as any)?.cause?.code ?? "") ? " " + (e as any).cause.code : "");
 
 export type KidResult = "saved" | "unchanged" | "restored" | "conflict" | "error";
 
@@ -71,7 +75,7 @@ export async function backupTicks(opts: {
 }) {
   const { tasks = {}, valid, fetch: fetchFn = fetch, url = TASKS_URL, origin = "https://localhost", now = Date.now() } = opts;
   const kids: Record<string, State> = { ...opts.backup.kids };
-  const results: Record<string, KidResult> = {};
+  const results: Record<string, KidResult> = {}, reasons: Record<string, string> = {};
   for (const [kid, access] of Object.entries(tasks)) {
     try {
       const row = await call(fetchFn, url, origin, { token: access.token });
@@ -87,11 +91,12 @@ export async function backupTicks(opts: {
       }
       kids[kid] = merged;
       results[kid] = result;
-    } catch {
+    } catch (e) {
       results[kid] = "error";   // keep the git copy as it was
+      reasons[kid] = reason(e);
     }
   }
-  return { backup: { v: 1 as const, kids }, results };
+  return { backup: { v: 1 as const, kids }, results, reasons };
 }
 
 export async function readBackup(box: Box | null, password: string): Promise<Backup> {

@@ -87,11 +87,15 @@ test("errors and clashes keep the git copy", async () => {
   svc.online = false;
   let run = await backupTicks({ backup: stored, tasks: { gil }, valid: () => true, fetch: svc.fetch });
   assert.deepEqual(run.results, { gil: "error" });
+  assert.deepEqual(run.reasons, { gil: "network" });
   assert.deepEqual(run.backup.kids.gil, stored.kids.gil);
+  const denied = await backupTicks({ backup: stored, tasks: { gil }, valid: () => true, fetch: async () => new Response("no", { status: 403 }) });
+  assert.deepEqual(denied.reasons, { gil: "http 403" });
   svc.online = true;
   svc.rows.set(gil.token, { revision: 1, payload: "not-a-valid-payload" });   // wrong key or garbage
   run = await backupTicks({ backup: stored, tasks: { gil }, valid: () => true, fetch: svc.fetch });
   assert.deepEqual(run.results, { gil: "error" });
+  assert.deepEqual(run.reasons, { gil: "decrypt" });
   assert.deepEqual(run.backup.kids.gil, stored.kids.gil);
   // A device writes between the run's read and write: the run backs off, nothing is overwritten.
   svc.rows.delete(gil.token);
