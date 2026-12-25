@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-const ctx = { TextEncoder, Date, encodeURIComponent };
+const ctx = { TextEncoder, Date, encodeURIComponent, URLSearchParams };
 runInNewContext(readFileSync("public/school.js", "utf8"), ctx);
 const { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs } = ctx.OurDaySchool;
 
@@ -71,6 +71,31 @@ test("calendar file has folded lines, escaped text and stable ids", () => {
     birthdays: [{ name: "סבתא", date: "02-29" }],
     tests: [{ kid: "gil", name: "גיל", date: "2026-12-28", subject: "מתמטיקה", text: "מבחן ".repeat(30) }],
   }, "2026-12-25", "20261225T060000Z"));
+});
+
+test("Google Calendar links fill Google's own add-event screen, one per date, with stable ids", () => {
+  const { calendarEvents, googleCalendarUrl } = ctx.OurDaySchool;
+  const data = {
+    holidays: [{ name: "חנוכה", start: "2026-12-27", end: "2027-01-01" }, { name: "עבר", start: "2026-01-01" }],
+    birthdays: [{ name: "ליבי", date: "03-10" }],
+    tests: [{ kid: "gil", name: "גיל", date: "2026-12-28", subject: "מתמטיקה", text: "שברים & עשרוניים" }],
+  };
+  const ev = calendarEvents(data, "2026-12-25");
+  assert.equal(ev.map(e => e.kind).join(), "hol,test,bday");              // by date, past holiday dropped
+  assert.equal(ev[0].end, "2027-01-02");                                           // end is exclusive
+  assert.equal(calendarEvents(data, "2026-12-25").map(e => e.id).join(), ev.map(e => e.id).join());
+  const hol = new URL(googleCalendarUrl(ev[0]));
+  assert.equal(hol.origin + hol.pathname, "https://calendar.google.com/calendar/render");
+  assert.equal(hol.searchParams.get("action"), "TEMPLATE");
+  assert.equal(hol.searchParams.get("text"), "חנוכה");
+  assert.equal(hol.searchParams.get("dates"), "20261227/20270102");
+  assert.equal(hol.searchParams.get("recur"), null);
+  const test = new URL(googleCalendarUrl(ev[1]));
+  assert.equal(test.searchParams.get("text"), "מבחן במתמטיקה · גיל");
+  assert.equal(test.searchParams.get("details"), "שברים & עשרוניים\n\nנוסף מ-OurDay");
+  const bday = new URL(googleCalendarUrl(ev[2]));
+  assert.equal(bday.searchParams.get("dates"), "20270310/20270311");
+  assert.equal(bday.searchParams.get("recur"), "RRULE:FREQ=YEARLY");
 });
 
 test("the evening digest covers the next school day and stays short", () => {

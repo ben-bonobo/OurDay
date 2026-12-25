@@ -1,6 +1,6 @@
 // OurDay on GitHub Pages: stands in for the Claude page APIs (db, user, mcp, sample, permissions).
 // The nightly job publishes data/ourday.enc, encrypted with the dashboard password; it is decrypted
-// here in the browser. Homework ticks and inbox read status sync through the ticks Worker (tasks.js); preferences remain local.
+// here in the browser. Homework ticks, inbox read status and dates added to Google Calendar sync through the ticks Worker (tasks.js); preferences remain local.
 (() => {
   const KIDS = ["gil", "libby"], DATA = "data/ourday.enc", KEYC = "ourday.key", LOCAL = "ourday.local", KIDC = "ourday.kid";
   // Scrub invitation fragments before any asynchronous work. A child never
@@ -134,7 +134,9 @@
       values.includes("offline")?"סנכרון המשימות לא זמין כרגע. ננסה שוב אוטומטית.":"";
     banner.hidden=!banner.textContent;
   }
+  const CAL="cal:";
   function taskChange(col,key,done){
+    if(col==="calAdded"){ taskClients.get("inbox")?.client.change(CAL+key,done); return; }
     for(const c of taskClients.values()) if(c.col===col && c.valid(key)) c.client.change(key,done);
   }
   function connectTasks(){
@@ -162,12 +164,17 @@
     // Inbox read status: parent devices only, through the same Worker, in its own encrypted channel.
     const inbox=bundle.meta.inbox;
     if(inbox && !kidView){
-      const valid=key=>(bundle.docs["inbox/current"]?.messages||[]).some(m=>m.key===key);
+      // The same channel also carries which dates were added to Google Calendar, as "cal:<event id>".
+      const isMsg=key=>(bundle.docs["inbox/current"]?.messages||[]).some(m=>m.key===key);
+      const valid=key=>key.startsWith(CAL) ? key.length>CAL.length : isMsg(key);
       const client=startTaskSync({url,kid:"inbox",access:inbox,storage:localStorage,
         legacy:readCol("inboxRead"),valid,status:s=>reportTasks("inbox",s),
         apply:state=>{
-          const col=local.cols.inboxRead ||= {};
-          for(const [key,v] of Object.entries(state)) if(valid(key)) col[key]=v.done?{at:new Date(v.time).toISOString()}:null;
+          const read=local.cols.inboxRead ||= {}, cal=local.cols.calAdded ||= {};
+          for(const [key,v] of Object.entries(state)){
+            const at=v.done?{at:new Date(v.time).toISOString()}:null;
+            if(key.startsWith(CAL)) cal[key.slice(CAL.length)]=at; else if(isMsg(key)) read[key]=at;
+          }
           saveLocal(); emitAll();
         }});
       taskClients.set("inbox",{client,valid,col:"inboxRead"});
@@ -188,7 +195,7 @@
     get: async () => snapOf(readDoc(p)),
     set: async data => { if (MASHOV.test(p)) return; local.docs[p] = data; saveLocal(); emitAll(); },
   });
-  const COLLS = ["done", "inboxRead"];
+  const COLLS = ["done", "inboxRead", "calAdded"];
   const collection = name => ({
     onSnapshot: cb => listen("col", name, cb),
     doc: id => COLLS.includes(name) ? {
