@@ -82,9 +82,11 @@ else {
   catch { console.warn("::warning::The saved homework ticks could not be opened (dashboard password changed?). Keeping the file as it is."); }
   if (stored) {
     const kids = bundle.docs["snap/current"]?.kids ?? [];
-    const valid = (kid: string, id: string) => !!kids.find((k: any) => k.id === kid)?.dated?.some((t: any) => t.kind === "hw" && t.key === id);
+    const messages: any[] = bundle.docs["inbox/current"]?.messages ?? [];
+    const valid = (kid: string, id: string) => kid === "inbox" ? messages.some(m => m.key === id)
+      : !!kids.find((k: any) => k.id === kid)?.dated?.some((t: any) => t.kind === "hw" && t.key === id);
     const owner = (env("GITHUB_REPOSITORY_OWNER") || "ben-bonobo").toLowerCase();
-    const { backup, results, reasons } = await backupTicks({ backup: stored, tasks: bundle.meta.tasks, valid, url: bundle.meta.tasksUrl, origin: `https://${owner}.github.io` });
+    const { backup, results, reasons } = await backupTicks({ backup: stored, tasks: { ...bundle.meta.tasks, ...(bundle.meta.inbox ? { inbox: bundle.meta.inbox } : {}) }, valid, url: bundle.meta.tasksUrl, origin: `https://${owner}.github.io` });
     if (!box || backupChanged(stored, backup)) await save(TICKS, await sealBackup(backup, dashPw));
     // Only a word per child, never the ticks themselves (Actions logs are public).
     console.log("Homework ticks: " + (Object.entries(results).map(([k, v]) => k + " " + v).join(", ") || "no child links yet"));
@@ -99,7 +101,7 @@ bundle.meta = { ...bundle.meta, configured: !!creds, lastResult: { ...out.result
 
 await save(BUNDLE, await sealFamily(bundle, dashPw, salt));
 // Only publish token digests. The per-child credentials remain in the encrypted boxes.
-const accessList = Object.values(bundle.meta.tasks as Record<string,{token:string}>)
+const accessList = [...Object.values(bundle.meta.tasks as Record<string,{token:string}>), ...(bundle.meta.inbox ? [bundle.meta.inbox] : [])]
   .map(a => createHash("sha256").update(a.token).digest("hex"));
 await writeFile("public/data/task-access.json", JSON.stringify(accessList));
 if (out.session && creds) await save(SESSION, await seal(out.session, sessPw));

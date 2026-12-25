@@ -1,6 +1,6 @@
 // OurDay on GitHub Pages: stands in for the Claude page APIs (db, user, mcp, sample, permissions).
 // The nightly job publishes data/ourday.enc, encrypted with the dashboard password; it is decrypted
-// here in the browser. Homework syncs independently. Inbox reads and preferences remain local.
+// here in the browser. Homework ticks and inbox read status sync through the ticks Worker (tasks.js); preferences remain local.
 (() => {
   const KIDS = ["gil", "libby"], DATA = "data/ourday.enc", KEYC = "ourday.key", LOCAL = "ourday.local", KIDC = "ourday.kid";
   // Scrub invitation fragments before any asynchronous work. A child never
@@ -134,8 +134,8 @@
       values.includes("offline")?"סנכרון המשימות לא זמין כרגע. ננסה שוב אוטומטית.":"";
     banner.hidden=!banner.textContent;
   }
-  function taskChange(key,done){
-    for(const {client,valid} of taskClients.values()) if(valid(key)) client.change(key,done);
+  function taskChange(col,key,done){
+    for(const c of taskClients.values()) if(c.col===col && c.valid(key)) c.client.change(key,done);
   }
   function connectTasks(){
     if(typeof startTaskSync!=="function") return;
@@ -156,7 +156,21 @@
           }
           saveLocal(); emitAll();
         }});
-      taskClients.set(id,{client,valid});
+      taskClients.set(id,{client,valid,col:"done"});
+      client.sync();
+    }
+    // Inbox read status: parent devices only, through the same Worker, in its own encrypted channel.
+    const inbox=bundle.meta.inbox;
+    if(inbox && !kidView){
+      const valid=key=>(bundle.docs["inbox/current"]?.messages||[]).some(m=>m.key===key);
+      const client=startTaskSync({url,kid:"inbox",access:inbox,storage:localStorage,
+        legacy:readCol("inboxRead"),valid,status:s=>reportTasks("inbox",s),
+        apply:state=>{
+          const col=local.cols.inboxRead ||= {};
+          for(const [key,v] of Object.entries(state)) if(valid(key)) col[key]=v.done?{at:new Date(v.time).toISOString()}:null;
+          saveLocal(); emitAll();
+        }});
+      taskClients.set("inbox",{client,valid,col:"inboxRead"});
       client.sync();
     }
   }
@@ -178,8 +192,8 @@
   const collection = name => ({
     onSnapshot: cb => listen("col", name, cb),
     doc: id => COLLS.includes(name) ? {
-      set: async data => { (local.cols[name] ||= {})[id] = data; saveLocal(); emitAll(); if(name==="done") taskChange(id,true); },
-      delete: async () => { (local.cols[name] ||= {})[id] = null; saveLocal(); emitAll(); if(name==="done") taskChange(id,false); },
+      set: async data => { (local.cols[name] ||= {})[id] = data; saveLocal(); emitAll(); if(COLLS.includes(name)) taskChange(name,id,true); },
+      delete: async () => { (local.cols[name] ||= {})[id] = null; saveLocal(); emitAll(); if(COLLS.includes(name)) taskChange(name,id,false); },
       get: async () => { const c = readCol(name); return snapOf({ exists: id in c, data: c[id] }); },
     } : doc(name + "/" + id),
   });

@@ -58,3 +58,19 @@ test("a rotated child link stops opening and the sibling keeps theirs", async ()
   await assert.rejects(open(next.views.gil, oldGil));
   await open(next.views.libby, libby);
 });
+
+test("inbox read status gets a parent-only channel that stays the same across syncs", async () => {
+  const kids = ["gil", "libby"].map(id => ({ id, name: id, dated: [], tt: {} }));
+  const box = await sealFamily({ docs: { "snap/current": { kids, status: "ok" } }, meta: {} }, "test");
+  const parent = await open(box, "test");
+  assert.match(parent.meta.inbox.token, /^[0-9a-f]{64}$/);
+  assert.ok(parent.meta.inbox.key);
+  assert.ok(!Object.values(parent.meta.tasks).some((a: any) => a.token === parent.meta.inbox.token));
+  for (const id of ["gil", "libby"]) {
+    const child = await open(box.views[id], parent.meta.invites[id].secret);
+    assert.equal(child.meta.inbox, undefined);
+    assert.ok(!JSON.stringify(child).includes(parent.meta.inbox.token));
+  }
+  const again = await open(await sealFamily(parent, "test", box.salt), "test");
+  assert.deepEqual(again.meta.inbox, parent.meta.inbox);
+});
