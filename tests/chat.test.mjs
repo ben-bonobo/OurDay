@@ -89,6 +89,10 @@ test('threads merge inbox and sent, newest first, with one login', async () => {
   assert.equal(r.body.threads[1].noReply, true);
   await w.call({ token: TOKEN, op: 'threads' });
   assert.equal(m.logins, 1);
+  assert.deepEqual(r.body.next, { inbox: 2, sent: 1 });           // each folder pages on its own
+  await w.call({ token: TOKEN, op: 'threads', inboxSkip: 2, sentSkip: 1 });
+  assert.ok(m.calls.some(c => c[1] === 'mail/inbox/conversations?skip=2&take=40'));
+  assert.ok(m.calls.some(c => c[1] === 'mail/sent/conversations?skip=1&take=40'));
 });
 
 test('a conversation comes back as plain text, quotes dropped, files listed', async () => {

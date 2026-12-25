@@ -210,13 +210,17 @@ export function makeHandler({ fetch: f = fetch, now = () => Date.now(), store: g
       if (!env.MASHOV_USER || !env.MASHOV_PASS || !env.MASHOV_SEMEL) throw new Stop(503, "no mashov login");
 
       if (op === "threads") {
-        const skip = Math.max(0, Math.min(500, Number(msg.skip) || 0));
-        const inbox = await json(env, st, "GET", `mail/inbox/conversations?skip=${skip}&take=40`);   // one after the other: one login at most
-        const sent = await json(env, st, "GET", `mail/sent/conversations?skip=${skip}&take=40`);
+        // Inbox and sent page separately: the merged list's length is no offset into either folder.
+        const at = v => Math.max(0, Math.min(2000, Number(v) || 0));
+        const page = { inbox: at(msg.inboxSkip ?? msg.skip), sent: at(msg.sentSkip ?? msg.skip) };
+        const inbox = await json(env, st, "GET", `mail/inbox/conversations?skip=${page.inbox}&take=40`);   // one after the other: one login at most
+        const sent = await json(env, st, "GET", `mail/sent/conversations?skip=${page.sent}&take=40`);
+        const ib = Array.isArray(inbox.j) ? inbox.j : [], sb = Array.isArray(sent.j) ? sent.j : [];
         const byId = new Map();
-        for (const c of [...(sent.j || []), ...(inbox.j || [])]) { const b = brief(c, inbox.me); const o = byId.get(b.cid);
+        for (const c of [...sb, ...ib]) { const b = brief(c, inbox.me); const o = byId.get(b.cid);
           byId.set(b.cid, { ...(!o || String(b.at) > String(o.at) ? b : o), unread: b.unread || !!o?.unread }); }
-        return out({ threads: [...byId.values()].sort((a, b) => String(b.at).localeCompare(String(a.at))), more: (inbox.j || []).length === 40 });
+        return out({ threads: [...byId.values()].sort((a, b) => String(b.at).localeCompare(String(a.at))),
+          more: ib.length === 40 || sb.length === 40, next: { inbox: page.inbox + ib.length, sent: page.sent + sb.length } });
       }
       if (op === "thread") {
         if (typeof msg.cid !== "string" || !msg.cid) throw new Stop(400, "bad cid");
