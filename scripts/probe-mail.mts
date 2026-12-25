@@ -16,14 +16,17 @@ async function webApp() {
   const base = "https://web.mashov.info/students/";
   const html = await fetch(base + "main").then(r => r.text());
   const srcs = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map(m => new URL(m[1], base).href);
-  const hits = new Set<string>();
-  for (const src of srcs) {
-    const js = await fetch(src).then(r => r.text()).catch(() => "");
-    for (const m of js.matchAll(/.{0,90}(?:mail\/|\/files|upload|attachments).{0,110}/g)) {
-      const s = m[0].replace(/\s+/g, " ");
-      if (/mail|upload|attach|files/i.test(s)) hits.add(s);
+  const hits = new Set<string>(); const seen = new Set<string>(srcs); const queue = [...srcs];
+  while (queue.length && seen.size < 400) {
+    const src = queue.shift()!;
+    const js = await fetch(src).then(r => r.ok ? r.text() : "").catch(() => "");
+    for (const m of js.matchAll(/["'`](?:\.\/)?([\w-]+(?:\.[\w-]+)*\.js)["'`]/g)) {      // lazy-loaded chunks
+      const u = new URL(m[1], src).href; if (!seen.has(u)) { seen.add(u); queue.push(u); }
     }
+    for (const m of js.matchAll(/.{0,140}MashovApiUrl\}mail.{0,160}/g)) hits.add(m[0].replace(/\s+/g, " "));
+    for (const m of js.matchAll(/.{0,160}FormData.{0,200}/g)) if (/mail|attach|file/i.test(m[0])) hits.add(m[0].replace(/\s+/g, " "));
   }
+  srcs.length = seen.size;
   console.log(`web app scripts: ${srcs.length}, mail-related snippets: ${hits.size}`);
   console.log("::group::Mashov web app mail code");
   for (const h of [...hits].slice(0, 400)) console.log(h);
@@ -76,12 +79,7 @@ async function account() {
       }
     }
   }
-  // 3. Does a second login (same device id) end the first session? The Worker would hold one of its own.
-  if (!fresh && kid) {
-    const second = await login({ semel, username: user, password: pass }, year, st.deviceUuid || crypto.randomUUID());
-    const a = (await s.req("GET", `students/${kid}/timetable`)).status, b = (await second.s.req("GET", `students/${kid}/timetable`)).status;
-    console.log("after a second login: first session", a, "· second session", b);
-  }
+  // Dec 25 run: a second login (same device id) left the first session working (200 / 200).
 }
 
 try { await webApp(); } catch (e) { console.log("web app read failed:", String((e as Error).message).slice(0, 120)); }
