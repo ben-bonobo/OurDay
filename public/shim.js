@@ -141,11 +141,13 @@
     if(typeof startTaskSync!=="function") return;
     for(const {client} of taskClients.values()) client.stop();
     taskClients.clear();taskStatus.clear();
+    const url=bundle.meta.tasksUrl;                  // the ticks Worker, set by the deploy workflow
+    if(!/^https:\/\/[^\s]+$/.test(url||"")) return;   // no service yet: ticks stay on this device
     for(const kid of bundle.docs["snap/current"]?.kids||[]){
       const id=kid.id, access=bundle.meta.tasks?.[id];
       if(!access || (kidView && kidView!==id)) continue;
       const valid=key=>kid.dated?.some(t=>t.kind==="hw"&&t.key===key);
-      const client=startTaskSync({url:"https://ourday-tasks-7p9v.ben-bonobo.chatgpt.site/v1/tasks",kid:id,access,storage:localStorage,
+      const client=startTaskSync({url,kid:id,access,storage:localStorage,
         legacy:readCol("done"),valid,status:s=>reportTasks(id,s),
         apply:state=>{
           const col=local.cols.done ||= {};

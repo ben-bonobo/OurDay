@@ -27,7 +27,7 @@ export async function sealFamily(bundle: { docs: Record<string, any>; meta: Reco
       token: createHmac("sha256", secret).update("ourday/task-auth/v1").digest("hex"),
       key: createHmac("sha256", secret).update("ourday/task-data/v1").digest("base64"),
     };
-    views[id] = await seal({ docs: { "snap/current": child }, collections: {}, meta: { tasks: { [id]: access } } }, secret, invites[id]?.salt);
+    views[id] = await seal({ docs: { "snap/current": child }, collections: {}, meta: { tasks: { [id]: access }, ...(bundle.meta.tasksUrl ? { tasksUrl: bundle.meta.tasksUrl } : {}) } }, secret, invites[id]?.salt);
     invites[id] = { secret, salt: views[id].salt };
   }
   return { ...await seal(bundle, password, salt), views };
