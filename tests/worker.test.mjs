@@ -104,3 +104,22 @@ test('the nightly copy reads and restores through the Worker', async () => {
   const again = await backupTicks({ backup: run.backup, tasks: { gil }, valid: () => true, url: 'https://ticks.test/', fetch: worker(gh) });
   assert.deepEqual(again.results, { gil: 'unchanged' });
 });
+
+test('inbox read marks sync between parent devices through the same Worker', async () => {
+  const inbox = access();
+  const gh = github({ digests: [sha(inbox.token)] });
+  const start = new Function('fetch', readFileSync('public/tasks.js', 'utf8') + ';return startTaskSync')(worker(gh));
+  const device = legacy => { const storage = Object.create({ getItem(k) { return this[k]; }, setItem(k, v) { this[k] = v; }, removeItem(k) { delete this[k]; } });
+    const d = {}; return Object.assign(d, start({ access: inbox, kid: 'inbox', storage, legacy, valid: k => k.startsWith('msg'), apply: s => d.state = s, status: s => d.status = s })); };
+  const phone = device({ msg1: { at: '2026-12-24T10:00:00Z' } });   // read before this sync existed
+  const laptop = device({});
+  await phone.sync();
+  for (let i = 0; i < 300 && phone.status !== 'ok'; i++) await new Promise(r => setTimeout(r, 5));
+  await laptop.sync();
+  assert.equal(laptop.state.msg1.done, true);
+  laptop.change('msg1', false);
+  for (let i = 0; i < 300 && laptop.status !== 'ok'; i++) await new Promise(r => setTimeout(r, 5));
+  await phone.sync();
+  assert.equal(phone.state.msg1.done, false);
+  assert.ok(![...gh.files.values()][0].text.includes('msg1'));
+});

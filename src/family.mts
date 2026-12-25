@@ -30,5 +30,11 @@ export async function sealFamily(bundle: { docs: Record<string, any>; meta: Reco
     views[id] = await seal({ docs: { "snap/current": child }, collections: {}, meta: { tasks: { [id]: access }, ...(bundle.meta.tasksUrl ? { tasksUrl: bundle.meta.tasksUrl } : {}) } }, secret, invites[id]?.salt);
     invites[id] = { secret, salt: views[id].salt };
   }
+  // Inbox read status channel: parent devices only. Its secret lives only in the parent payload.
+  bundle.meta.inboxSecret ??= randomBytes(32).toString("base64url");
+  bundle.meta.inbox = {
+    token: createHmac("sha256", bundle.meta.inboxSecret).update("ourday/inbox-auth/v1").digest("hex"),
+    key: createHmac("sha256", bundle.meta.inboxSecret).update("ourday/inbox-data/v1").digest("base64"),
+  };
   return { ...await seal(bundle, password, salt), views };
 }
