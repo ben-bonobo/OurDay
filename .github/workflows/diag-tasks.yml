@@ -1,0 +1,20 @@
+name: diag task service (temporary)
+on:
+  push:
+    branches: ["claude/diag-tasks-*"]
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          S=https://ourday-tasks-7p9v.ben-bonobo.chatgpt.site
+          junk=0000000000000000000000000000000000000000000000000000000000000000
+          echo "root: $(curl -s -o /tmp/r -w '%{http_code}' $S/)"; head -c 200 /tmp/r | tr -dc '[:print:]\n'; echo
+          for o in "" "https://ben-bonobo.github.io"; do
+            echo "POST junk origin=[$o]: $(curl -s -o /tmp/p -w '%{http_code}' -X POST ${o:+-H "Origin: $o"} -H 'content-type: text/plain;charset=UTF-8' --data "{\"token\":\"$junk\"}" $S/v1/tasks)"; head -c 200 /tmp/p | tr -dc '[:print:]\n'; echo
+          done
+          echo "GET v1/tasks: $(curl -s -o /tmp/g -w '%{http_code}' $S/v1/tasks)"; head -c 200 /tmp/g | tr -dc '[:print:]\n'; echo
+          echo "pages access list: $(curl -s -w ' %{http_code}' https://ben-bonobo.github.io/ourday/data/task-access.json | head -c 40)"
