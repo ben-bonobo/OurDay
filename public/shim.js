@@ -1,6 +1,6 @@
 // OurDay on GitHub Pages: stands in for the Claude page APIs (db, user, mcp, sample, permissions).
 // The nightly job publishes data/ourday.enc, encrypted with the dashboard password; it is decrypted
-// here in the browser. Check-offs and settings made on this device are kept on this device.
+// here in the browser. Homework syncs independently. Inbox reads and preferences remain local.
 (() => {
   const KIDS = ["gil", "libby"], DATA = "data/ourday.enc", KEYC = "ourday.key", LOCAL = "ourday.local", KIDC = "ourday.kid";
   // Scrub invitation fragments before any asynchronous work. A child never
@@ -117,12 +117,54 @@
       const k = aesKey;
       try { bundle = await decrypt(kidView ? got.box.views[kidView] : got.box, k); }
       catch { location.reload(); return; }
-      boxRaw = got.raw; emitAll();
+      boxRaw = got.raw; emitAll(); connectTasks();
     } catch {}
   }
   setInterval(() => { if (!document.hidden) refresh(); }, 10 * 60e3);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
   window.addEventListener("storage", e => { if (e.key === localSlot) { try { Object.assign(local, JSON.parse(e.newValue) || {}); } catch {} emitAll(); } });
+
+  const taskClients = new Map(), taskStatus = new Map();
+  function reportTasks(id,state){
+    taskStatus.set(id,state);
+    const banner=document.getElementById("taskStatus");
+    if(!banner) return;
+    const values=[...taskStatus.values()];
+    banner.textContent=values.includes("pending")?"השינויים נשמרו במכשיר וממתינים לסנכרון":
+      values.includes("offline")?"סנכרון המשימות לא זמין כרגע. ננסה שוב אוטומטית.":"";
+    banner.hidden=!banner.textContent;
+  }
+  function taskChange(key,done){
+    for(const {client,valid} of taskClients.values()) if(valid(key)) client.change(key,done);
+  }
+  function connectTasks(){
+    if(typeof startTaskSync!=="function") return;
+    for(const {client} of taskClients.values()) client.stop();
+    taskClients.clear();taskStatus.clear();
+    for(const kid of bundle.docs["snap/current"]?.kids||[]){
+      const id=kid.id, access=bundle.meta.tasks?.[id];
+      if(!access || (kidView && kidView!==id)) continue;
+      const valid=key=>kid.dated?.some(t=>t.kind==="hw"&&t.key===key);
+      const client=startTaskSync({url:"https://ourday-tasks-7p9v.ben-bonobo.chatgpt.site/v1/tasks",kid:id,access,storage:localStorage,
+        legacy:readCol("done"),valid,status:s=>reportTasks(id,s),
+        apply:state=>{
+          const col=local.cols.done ||= {};
+          for(const [key,v] of Object.entries(state)){
+            if(valid(key)) col[key]=v.done?{kid:id,at:new Date(v.time).toISOString()}:null;
+          }
+          saveLocal(); emitAll();
+        }});
+      taskClients.set(id,{client,valid});
+      client.sync();
+    }
+  }
+  ready.then(connectTasks);
+  function pullTasks(){
+    if(!document.hidden) for(const {client} of taskClients.values()) client.sync();
+  }
+  setInterval(pullTasks,15000);
+  window.addEventListener("online",pullTasks);
+  document.addEventListener("visibilitychange",pullTasks);
 
   const listen = (kind, path, cb) => { const s = { kind, path, cb, last: null }; subs.add(s); setTimeout(() => emit(s), 0); return () => subs.delete(s); };
   const doc = p => ({
@@ -134,8 +176,8 @@
   const collection = name => ({
     onSnapshot: cb => listen("col", name, cb),
     doc: id => COLLS.includes(name) ? {
-      set: async data => { (local.cols[name] ||= {})[id] = data; saveLocal(); emitAll(); },
-      delete: async () => { (local.cols[name] ||= {})[id] = null; saveLocal(); emitAll(); },
+      set: async data => { (local.cols[name] ||= {})[id] = data; saveLocal(); emitAll(); if(name==="done") taskChange(id,true); },
+      delete: async () => { (local.cols[name] ||= {})[id] = null; saveLocal(); emitAll(); if(name==="done") taskChange(id,false); },
       get: async () => { const c = readCol(name); return snapOf({ exists: id in c, data: c[id] }); },
     } : doc(name + "/" + id),
   });

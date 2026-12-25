@@ -456,6 +456,7 @@ a,.msg *{overflow-wrap:anywhere}
       <input type="date" id="pick" aria-label="קפיצה לתאריך" tabindex="-1">
     </div>
     <div class="strip" id="strip" role="group" aria-label="יום"></div>
+    <div id="taskStatus" role="status" hidden style="color:var(--mid);font-size:14px;padding-block:6px"></div>
     <div id="dayNotes"></div>
     <div class="dt" id="dt"></div>
     <div id="kids"><div class="sheet"><div class="sk" style="width:40%"></div><div class="sk"></div><div class="sk" style="width:70%"></div></div></div>
@@ -480,6 +481,7 @@ a,.msg *{overflow-wrap:anywhere}
 <div class="hero" id="hero" aria-hidden="true"><span class="e" id="heroE">🏆</span><span id="heroT"></span></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="tasks.js"></script>
 <script src="shim.js"></script>
 <script>
 const KID_NAME = [[/gil|גיל/i,"gil"],[/libby|libi|ליבי/i,"libby"]];
@@ -792,7 +794,7 @@ function renderTT(){
     }).join("");
     const nDone = hw.filter(x => S.done[x.key]).length, all = hw.length && nDone === hw.length;
     const hwHtml = hw.length ? `
-      <div class="hwh"><span aria-hidden="true">📝</span><b>שיעורי בית</b>${mins?`<span class="est t">≈ ${mins} דק׳</span>`:""}<span class="cnt">${nDone}/${hw.length}</span></div>
+      <div class="hwh"><span aria-hidden="true">📝</span><b>שיעורי בית</b><span class="est t" ${mins?"":"hidden"}>≈ ${mins} דק׳</span><span class="cnt">${nDone}/${hw.length}</span></div>
       <div class="prog ${all?"full":""}" aria-hidden="true" style="--p:${Math.round(nDone/hw.length*100)}%"><i></i><span class="goal">${all?"🏆":"🏁"}</span><span class="rider">${emo(k.id)}</span></div>
       ${all ? `<div class="yay" data-yay="${esc(k.id)}|${iso}"><span class="big" aria-hidden="true">🏆</span><span>כל המשימות בוצעו!</span></div>` : ""}
       <ul class="hw">${hw.map(x => `<li class="${S.done[x.key]?"done":""}" data-key="${esc(x.key)}">
@@ -900,6 +902,15 @@ function patchKid(kid, iso, gained){
   const lis = [...card.querySelectorAll(".hw li")]; if (!lis.length) return;
   lis.forEach(li => { const on = !!S.done[li.dataset.key]; li.classList.toggle("done", on); li.querySelector(".ck").setAttribute("aria-checked", on); });
   const n = lis.filter(li => S.done[li.dataset.key]).length, all = n === lis.length, pct = Math.round(n/lis.length*100);
+  const est=card.querySelector(".hwh .est");
+  if(est){
+    const items=allKids().find(k=>k.id===kid)?.dated||[];
+    const mins=lis.reduce((sum,li)=>{
+      const item=items.find(x=>x.key===li.dataset.key);
+      return sum+(item&&!S.done[item.key] ? hwInfo(item).min||0 : 0);
+    },0);
+    est.hidden=!mins; est.textContent="≈ "+mins+" דק׳";
+  }
   const cnt = card.querySelector(".hwh .cnt"); if (cnt) { cnt.textContent = `${n}/${lis.length}`; if (gained !== undefined) { cnt.classList.remove("bump"); void cnt.offsetWidth; cnt.classList.add("bump"); } }
   const prog = card.querySelector(".prog");
   if (prog) { prog.style.setProperty("--p", pct + "%"); prog.classList.toggle("full", all);
@@ -911,7 +922,7 @@ function patchKid(kid, iso, gained){
   if (gained) { const step = n / lis.length; tone(520 + step*520, 0, .09); tone(780 + step*620, .06, .12); }
 }
 function patchAll(){ document.querySelectorAll(".sheet.kid").forEach(c => patchKid(c.dataset.k, c.dataset.day)); }
-// Viewers can't write shared data: their ticks live on their own device.
+// Local fallback for environments without the shared collection.
 function saveLocalDone(){ ls.set("done", Object.fromEntries(Object.entries(S.done).filter(([,v]) => v && v.local !== false).map(([k,v]) => [k, {...v, local:true}]))); }
 function allDoneFor(kid, iso){
   const k = allKids().find(x=>x.id===kid); if (!k) return false;

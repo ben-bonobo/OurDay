@@ -2,6 +2,7 @@
 // environment variables (repo secrets), never prints them, and writes only encrypted files:
 //   public/data/ourday.enc  dashboard data, unlocked in the browser with the dashboard password
 //   state/session.enc       Mashov session (cookies, device id), locked with the Mashov login
+import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { runSync, type Creds } from "../src/mashov.mts";
 import { seal, open, type Box } from "../src/crypto.mts";
@@ -63,6 +64,10 @@ const at = new Date().toISOString();
 bundle.meta = { ...bundle.meta, configured: !!creds, lastResult: { ...out.result, at } };
 
 await save(BUNDLE, await sealFamily(bundle, dashPw, salt));
+// Only publish token digests. The per-child credentials remain in the encrypted boxes.
+const accessList = Object.values(bundle.meta.tasks as Record<string,{token:string}>)
+  .map(a => createHash("sha256").update(a.token).digest("hex"));
+await writeFile("public/data/task-access.json", JSON.stringify(accessList));
 if (out.session && creds) await save(SESSION, await seal(out.session, sessPw));
 
 const r = out.result as Record<string, unknown>;
