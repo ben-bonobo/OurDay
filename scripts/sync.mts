@@ -2,14 +2,16 @@
 // environment variables (repo secrets), never prints them, and writes only encrypted files:
 //   public/data/ourday.enc  dashboard data, unlocked in the browser with the dashboard password
 //   state/session.enc       Mashov session (cookies, device id), locked with the Mashov login
+//   state/homework.enc      copy of the homework ticks, locked with the dashboard password
 import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir, appendFile } from "node:fs/promises";
 import { runSync, type Creds } from "../src/mashov.mts";
 import { seal, open, type Box } from "../src/crypto.mts";
 import { createKeys, readBirthdays } from "../src/birthdays.mts";
 import { sealFamily, rotateInvites } from "../src/family.mts";
+import { backupTicks, readBackup, sealBackup, backupChanged, type Backup } from "../src/homework.mts";
 
-const BUNDLE = "public/data/ourday.enc", SESSION = "state/session.enc", SEED = "scripts/seed.json"; // optional, never committed
+const BUNDLE = "public/data/ourday.enc", SESSION = "state/session.enc", TICKS = "state/homework.enc", SEED = "scripts/seed.json"; // optional, never committed
 const env = (k: string) => (process.env[k] || "").trim();
 const readJson = async (p: string) => { try { return JSON.parse(await readFile(p, "utf8")); } catch { return null; } };
 const save = async (p: string, box: Box) => { await mkdir(p.slice(0, p.lastIndexOf("/")), { recursive: true }); await writeFile(p, JSON.stringify(box) + "\n"); };
@@ -65,6 +67,24 @@ const anchor = env("CUSTODY_ANCHOR");
 if (bundle.docs["snap/current"]) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(anchor) && new Date(anchor + "T12:00:00Z").getUTCDay() === 5) bundle.docs["snap/current"].custody = { anchor };
   else { delete bundle.docs["snap/current"].custody; if (anchor) console.warn("::warning::CUSTODY_ANCHOR must be a Friday as YYYY-MM-DD."); }
+}
+// Homework ticks: fold every child's live channel into the git copy, and put back ticks the service lost.
+// Uses the access already published on Pages (this run's new links go live only after the deploy).
+{
+  const box: Box | null = await readJson(TICKS);
+  let stored: Backup | null = null;
+  try { stored = await readBackup(box, dashPw); }
+  catch { console.warn("::warning::The saved homework ticks could not be opened (dashboard password changed?). Keeping the file as it is."); }
+  if (stored) {
+    const kids = bundle.docs["snap/current"]?.kids ?? [];
+    const valid = (kid: string, id: string) => !!kids.find((k: any) => k.id === kid)?.dated?.some((t: any) => t.kind === "hw" && t.key === id);
+    const owner = (env("GITHUB_REPOSITORY_OWNER") || "ben-bonobo").toLowerCase();
+    const { backup, results } = await backupTicks({ backup: stored, tasks: bundle.meta.tasks, valid, origin: `https://${owner}.github.io` });
+    if (!box || backupChanged(stored, backup)) await save(TICKS, await sealBackup(backup, dashPw));
+    // Only a word per child, never the ticks themselves (Actions logs are public).
+    console.log("Homework ticks: " + (Object.entries(results).map(([k, v]) => k + " " + v).join(", ") || "no child links yet"));
+    if (Object.values(results).includes("error")) console.warn("::warning::Could not read homework ticks from the task service for: " + Object.keys(results).filter(k => results[k] === "error").join(", "));
+  }
 }
 // Manual run with "rotate_link": issue a new link for that child, so the old one stops opening.
 const rotated = rotateInvites(bundle.meta, env("ROTATE_LINK"));
