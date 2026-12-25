@@ -5,6 +5,12 @@ on:
     - cron: "0 22 * * *"        # midnight in Israel (winter), 1 AM in summer; GitHub may start it a little late
     - cron: "0 13 * * 0-5"      # Sun–Fri afternoon (3 PM winter, 4 PM summer): homework posted after class shows the same day
   workflow_dispatch:
+    inputs:
+      rotate_link:
+        description: "Issue a new link for one child (the old link stops opening)"
+        type: choice
+        default: none
+        options: [none, gil, libby, both]
   push:
     branches: [main]
     paths-ignore: ["status/**"]   # the status commit below must never start another run
@@ -36,6 +42,8 @@ jobs:
           MASHOV_USER: ${{ secrets.MASHOV_USER }}
           MASHOV_PASS: ${{ secrets.MASHOV_PASS }}
           DASH_PASSWORD: ${{ secrets.DASH_PASSWORD }}
+          CUSTODY_ANCHOR: ${{ vars.CUSTODY_ANCHOR }}
+          ROTATE_LINK: ${{ inputs.rotate_link || 'none' }}
         run: node scripts/sync.mts
       - name: Save the encrypted data
         run: |

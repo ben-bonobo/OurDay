@@ -7,7 +7,7 @@ import { readFile, writeFile, mkdir, appendFile } from "node:fs/promises";
 import { runSync, type Creds } from "../src/mashov.mts";
 import { seal, open, type Box } from "../src/crypto.mts";
 import { createKeys, readBirthdays } from "../src/birthdays.mts";
-import { sealFamily } from "../src/family.mts";
+import { sealFamily, rotateInvites } from "../src/family.mts";
 
 const BUNDLE = "public/data/ourday.enc", SESSION = "state/session.enc", SEED = "scripts/seed.json"; // optional, never committed
 const env = (k: string) => (process.env[k] || "").trim();
@@ -60,6 +60,15 @@ if (!keys && !dates) {
     console.warn("::warning::Family dates could not be opened. Check the encrypted file and dashboard password.");
   }
 }
+// Custody anchor (a Friday whose weekend is with Dad), from the CUSTODY_ANCHOR repo variable, shared with every device.
+const anchor = env("CUSTODY_ANCHOR");
+if (bundle.docs["snap/current"]) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(anchor) && new Date(anchor + "T12:00:00Z").getUTCDay() === 5) bundle.docs["snap/current"].custody = { anchor };
+  else { delete bundle.docs["snap/current"].custody; if (anchor) console.warn("::warning::CUSTODY_ANCHOR must be a Friday as YYYY-MM-DD."); }
+}
+// Manual run with "rotate_link": issue a new link for that child, so the old one stops opening.
+const rotated = rotateInvites(bundle.meta, env("ROTATE_LINK"));
+if (rotated.length) console.log("New link for: " + rotated.join(", "));
 const at = new Date().toISOString();
 bundle.meta = { ...bundle.meta, configured: !!creds, lastResult: { ...out.result, at } };
 

@@ -40,3 +40,21 @@ test("child links stay scoped across sync and reopen without a password", async 
     }
   }
 });
+
+test("a rotated child link stops opening and the sibling keeps theirs", async () => {
+  const { rotateInvites } = await import("../src/family.mts");
+  const kids = ["gil", "libby"].map(id => ({ id, name: id, dated: [], tt: {} }));
+  const docs = { "snap/current": { kids, status: "ok", custody: { anchor: "2026-11-27" } } };
+  const box = await sealFamily({ docs, meta: {} }, "test");
+  const parent = await open(box, "test");
+  const oldGil = parent.meta.invites.gil.secret, libby = parent.meta.invites.libby.secret;
+  assert.equal((await open(box.views.gil, oldGil)).docs["snap/current"].custody.anchor, "2026-11-27");
+  assert.deepEqual(rotateInvites(parent.meta, "gil"), ["gil"]);
+  assert.deepEqual(rotateInvites(parent.meta, "none"), []);
+  const next = await sealFamily(parent, "test", box.salt);
+  const again = await open(next, "test");
+  assert.notEqual(again.meta.invites.gil.secret, oldGil);
+  assert.equal(again.meta.invites.libby.secret, libby);
+  await assert.rejects(open(next.views.gil, oldGil));
+  await open(next.views.libby, libby);
+});
