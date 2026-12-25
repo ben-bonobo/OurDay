@@ -1,6 +1,6 @@
 // Deploys worker/chat.mjs (the parent teacher chat) to Cloudflare with the REST API and writes its address to
 // state/chat-url.txt. Run by .github/workflows/chat-worker.yml. Prints no secret values.
-// The Mashov login reaches the Worker only when the workflow is run by hand with "copy_login" ticked
+// The Mashov login (MASHOV_SEMEL, MASHOV_USER, MASHOV_PASS, all as secrets) reaches the Worker only when the workflow is run by hand with "copy_login" ticked
 // (or when it is pasted in the Cloudflare dashboard); otherwise the Worker keeps the secrets it already has.
 import { readFile, writeFile, appendFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -34,9 +34,9 @@ const bindings = [
   { type: "plain_text", name: "ALLOWED_ORIGIN", text: pages.origin },
   { type: "plain_text", name: "ACCESS_URL", text: new URL("data/chat-access.json", pages).href },
   { type: "plain_text", name: "DEVICE_UUID", text: deviceUuid },
-  ...(env("MASHOV_SEMEL") ? [{ type: "plain_text", name: "MASHOV_SEMEL", text: env("MASHOV_SEMEL") }] : []),
   ...(kv ? [{ type: "kv_namespace", name: "CHAT_KV", namespace_id: kv }] : []),
-  ...(copy ? [{ type: "secret_text", name: "MASHOV_USER", text: env("MASHOV_USER") }, { type: "secret_text", name: "MASHOV_PASS", text: env("MASHOV_PASS") }] : []),
+  ...(copy ? [{ type: "secret_text", name: "MASHOV_USER", text: env("MASHOV_USER") }, { type: "secret_text", name: "MASHOV_PASS", text: env("MASHOV_PASS") },
+    ...(env("MASHOV_SEMEL") ? [{ type: "secret_text", name: "MASHOV_SEMEL", text: env("MASHOV_SEMEL") }] : [])] : []),
 ];
 const form = new FormData();
 form.append("metadata", new Blob([JSON.stringify({ main_module: "chat.mjs", compatibility_date: "2025-01-01", bindings, keep_bindings: ["secret_text"], observability: { enabled: true } })], { type: "application/json" }));
