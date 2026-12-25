@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths-ignore: ["status/**"]   # the status commit below must never start another run
 
 concurrency:
   group: ourday
@@ -69,3 +70,68 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+
+  report:
+    needs: [sync, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: write
+    env:
+      SYNC_RESULT: ${{ needs.sync.result }}
+      DEPLOY_RESULT: ${{ needs.deploy.result }}
+      PAGES_ON: ${{ needs.sync.outputs.pages }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Write status/last-sync.json
+        id: status
+        run: node scripts/sync-status.mjs
+      - name: Open, update or close the sync-failure issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OK: ${{ steps.status.outputs.ok }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          repo="$GITHUB_REPOSITORY"
+          open=$(gh api "repos/$repo/issues?labels=sync-failure&state=open&per_page=1" --jq '.[0].number // empty')
+          if [ "$OK" = "true" ]; then
+            if [ -n "$open" ]; then
+              gh api "repos/$repo/issues/$open/comments" -f body="Recovered: [this run]($RUN_URL) succeeded." >/dev/null
+              gh api -X PATCH "repos/$repo/issues/$open" -f state=closed -f state_reason=completed >/dev/null
+            fi
+            exit 0
+          fi
+          failed=""
+          [ "$SYNC_RESULT" = "success" ] || failed="sync ($SYNC_RESULT)"
+          if [ "$DEPLOY_RESULT" != "success" ] && ! { [ "$DEPLOY_RESULT" = "skipped" ] && [ "$PAGES_ON" = "no" ]; }; then
+            failed="${failed:+$failed, }deploy ($DEPLOY_RESULT)"
+          fi
+          body="@$OWNER the OurDay $GITHUB_EVENT_NAME run failed: ${failed:-status report}. [Run log]($RUN_URL)"
+          if [ -n "$open" ]; then
+            gh api "repos/$repo/issues/$open/comments" -f body="$body" >/dev/null
+          else
+            gh api "repos/$repo/labels" -f name=sync-failure -f color=d73a4a -f description="Nightly sync or Pages deploy failed" >/dev/null 2>&1 || true
+            gh api "repos/$repo/issues" -f title="OurDay sync failed" -f body="$body" -f "labels[]=sync-failure" >/dev/null
+          fi
+      - name: Save the status
+        if: always()
+        run: |
+          [ -f status/last-sync.json ] || exit 1
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add status/last-sync.json
+          git commit -q -m "Record sync status [skip ci]"
+          for try in 1 2 3; do
+            git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

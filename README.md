@@ -18,7 +18,8 @@ GitHub Actions (every night)            GitHub Pages
 - **Homework** syncs both ways using encrypted per-child snapshots. Open each device once to import existing check marks. Changes are queued locally while offline. The app checks every 15 seconds while visible, and on reconnect and resume. Inbox read status stays on each device. The service runs on ChatGPT Sites with D1. The Pages build publishes only credential digests in data/task-access.json. Resetting the dashboard password rotates child access and starts new task channels.
 - **Kids' phones:** unlock the parent page, tap the phone, then share privately via the system share sheet, copy a link, or scan the QR. Open in the phone’s regular browser. Each link grants ongoing access to one child’s timetable and dated items. Anyone with the link can read that view. No parent inbox or sibling data is included.
 - **Migration:** the first sync with this version changes the parent salt. Sign in again with the same password and issue fresh child links. Old links may still unlock historical copies. To invalidate current invitations, change DASH_PASSWORD and run the sync again. Previously downloaded data cannot be recalled.
-- **Test:** run `node --test tests/family.test.mts` on Node 24.
+- **Failure alerts:** every run ends by writing `status/last-sync.json` (time, event, run link, each job's result, `ok`) and, if the sync or the Pages deploy failed, opening or commenting on a GitHub issue labelled `sync-failure`. The next good run closes it. See [docs/setup.md](docs/setup.md#failure-alerts).
+- **Test:** run `node --test tests/*.test.*` on Node 24.
 - **Updates:** a service worker loads the newest page and data on every open, and the last copy when offline.
 
 ## Files
@@ -27,6 +28,8 @@ GitHub Actions (every night)            GitHub Pages
 |---|---|
 | `.github/workflows/nightly.yml` | Nightly job: sync, commit the encrypted data, publish to Pages |
 | `scripts/sync.mts` | The sync entry point (Node 24, no dependencies) |
+| `scripts/sync-status.mjs` | Builds `status/last-sync.json` from the run's job results |
+| `status/last-sync.json` | Result of the latest run, readable without a GitHub login |
 | `src/mashov.mts` | Mashov client: timetable, homework, events, messages |
 | `src/crypto.mts` | PBKDF2 + AES-GCM, same format as the page uses |
 | `public/` | The page, icons, app manifests (one per child), `shim.js` (data layer, password gate, install and share QR) and `sw.js` |
