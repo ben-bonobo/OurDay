@@ -74,7 +74,16 @@
 #chat .oc-undo button{margin-inline-start:auto;background:none;border:0;color:var(--accent);font:600 16px var(--ui);cursor:pointer;min-height:40px}
 #chat .oc-sk{height:72px;border-radius:14px;background:var(--surface);margin-bottom:8px;animation:chPulse 1.2s ease-in-out infinite alternate}
 @keyframes chPulse{to{opacity:.5}}
-@media (prefers-reduced-motion:reduce){#chat,#chat .oc-row{animation:none}}`;
+#chat .oc-tx{-webkit-user-select:text;user-select:text}
+#chatDim{position:fixed;inset:0;z-index:44;background:rgba(0,0,0,.35);animation:chFade .2s ease-out}
+@keyframes chFade{from{opacity:0}}
+@media (max-width:719px){#chatDim{display:none}}
+@media (min-width:720px){
+#chat{inset:auto;inset-block-end:24px;inset-inline-end:24px;width:420px;height:min(720px,calc(100dvh - 48px));padding:0;font-size:17px;border:1px solid var(--line);border-radius:16px;overflow:hidden;
+  box-shadow:0 16px 48px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04);transform-origin:bottom left;animation:chPop .24s cubic-bezier(.16,1,.3,1)}
+@keyframes chPop{from{transform:translateY(12px) scale(.98);opacity:0}}
+#chat .oc-ch{min-height:60px;padding:8px 10px}#chat .oc-row{min-height:64px}}
+@media (prefers-reduced-motion:reduce){#chat,#chat .oc-row,#chatDim{animation:none}}`;
 
   let cfg = null, view = null, threads = [], more = false, next = { inbox: 0, sent: 0 }, teachers = null, poll = 0;
   const $ = s => document.querySelector(s);
@@ -121,11 +130,15 @@
   function shell(head, body, foot = "") {
     if (undoTimer) { clearTimeout(undoTimer); undoTimer = 0; }   // leaving a composer cancels its queued send
     let el = $("#chat");
-    if (!el) { el = document.createElement("div"); el.id = "chat"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); document.documentElement.style.overflow = "hidden"; }
+    if (!el) {
+      const dim = document.createElement("div"); dim.id = "chatDim"; dim.addEventListener("click", () => close()); document.body.appendChild(dim);   // desktop: a click outside the window closes it
+      el = document.createElement("div"); el.id = "chat"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "שיחות עם מורים");
+      document.body.appendChild(el); document.documentElement.style.overflow = "hidden";
+    }
     el.innerHTML = `<div class="oc-ch">${head}</div><div class="oc-cb">${body}</div>${foot ? `<div class="oc-ft">${foot}</div>` : ""}`;
     return el;
   }
-  function close() { clearInterval(poll); if (undoTimer) { clearTimeout(undoTimer); undoTimer = 0; } $("#chat")?.remove(); document.documentElement.style.overflow = ""; view = null; $("#chatEntry")?.focus(); }
+  function close() { clearInterval(poll); if (undoTimer) { clearTimeout(undoTimer); undoTimer = 0; } $("#chat")?.remove(); $("#chatDim")?.remove(); document.documentElement.style.overflow = ""; view = null; $("#chatEntry")?.focus(); }
 
   async function open() { view = "list"; renderList(true); await loadThreads(); }
   async function loadThreads(append) {
@@ -144,7 +157,7 @@
     const body = loading ? '<div class="oc-sk"></div><div class="oc-sk"></div><div class="oc-sk"></div>'
       : err ? `<p class="oc-err" role="alert">${esc(err)}</p><button class="oc-more" data-retry>נסו שוב</button>`
       : (rows || '<p class="oc-muted">אין עדיין שיחות.</p>') + (more ? '<button class="oc-more" data-more>עוד שיחות</button>' : "");
-    const el = shell(`<button class="oc-ib" data-close aria-label="סגירה">${I.close}</button><div class="oc-tt"><b>שיחות עם מורים</b><small>נשלח ממשו״ב בשמך · רק בתצוגת הורה</small></div>`,
+    const el = shell(`<div class="oc-tt"><b>שיחות עם מורים</b><small>נשלח ממשו״ב בשמך · רק בתצוגת הורה</small></div><button class="oc-ib" data-close aria-label="סגירה">${I.close}</button>`,
       body, `<button class="oc-pri" data-new>${I.plus}הודעה חדשה</button>`);
     el.querySelector(".oc-cb").addEventListener("click", e => {
       const row = e.target.closest("[data-cid]"); if (row) return openThread(row.dataset.cid);
@@ -168,7 +181,7 @@
     await load();
     poll = setInterval(() => { if (!document.hidden && view === cid && !$("#chat textarea")?.value && !pending.length && !undoTimer) load(); }, 60_000);
   }
-  const head = (name, sub) => `<button class="oc-ib" data-back aria-label="חזרה">${I.back}</button><div class="oc-tt"><b>${esc(name)}</b><small>${esc(sub)}</small></div>`;
+  const head = (name, sub) => `<button class="oc-ib" data-back aria-label="חזרה">${I.back}</button><div class="oc-tt"><b>${esc(name)}</b><small>${esc(sub)}</small></div><button class="oc-ib" data-close aria-label="סגירה">${I.close}</button>`;
 
   function bubble(m) {
     const files = m.files.map(f => `<button class="oc-file" data-mid="${esc(m.mid)}" data-fid="${esc(f.fid)}" data-name="${esc(f.name)}">${I.down}<span>${esc(f.name)}</span></button>`).join("");
