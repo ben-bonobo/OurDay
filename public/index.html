@@ -890,7 +890,7 @@ $("#kids").addEventListener("click", async e => {
   li.classList.remove("pop","unpop","flash"); void li.offsetWidth;
   li.classList.add(was ? "unpop" : "pop"); if (!was) li.classList.add("flash");
   patchKid(kid, iso, !was);
-  if (!was) { sparkle(b); navigator.vibrate?.(12); if (allDoneFor(kid, iso) && !before) setTimeout(() => celebrate(kid, iso), 380); }
+  if (!was) { sparkle(b); haptic(12); if (allDoneFor(kid, iso) && !before) setTimeout(() => celebrate(kid, iso), 380); }
   else tone(330,0,.09,"sine",.05);
   if (!S.db || S.localDone) { saveLocalDone(); return; }
   try { const ref = S.db.collection("done").doc(key); if (was) await ref.delete(); else await ref.set(S.done[key]); }
@@ -936,6 +936,25 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let AC; function tone(f, t0, d, type="triangle", g=.07){ if (!soundOn()) return; try{ AC ||= new (window.AudioContext||window.webkitAudioContext)(); const o=AC.createOscillator(), v=AC.createGain(), t=AC.currentTime+t0;
   o.type=type; o.frequency.setValueAtTime(f,t); v.gain.setValueAtTime(.0001,t); v.gain.exponentialRampToValueAtTime(g,t+.01); v.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(v).connect(AC.destination); o.start(t); o.stop(t+d+.02);}catch{} }
 const blip = () => { tone(660,0,.08); tone(990,.05,.1); };
+// ---- touch feedback (phones only): a soft tick on taps, a haptic tap when switching topics ----
+const coarse = matchMedia("(pointer:coarse)");
+try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch {}   // iOS: sounds follow the silent switch
+const tick = () => { if (coarse.matches) tone(1500, 0, .028, "sine", .02); };
+function haptic(ms = 8){
+  if (!coarse.matches) return;
+  if (navigator.vibrate) { navigator.vibrate(ms); return; }
+  // iPhone has no Vibration API; since iOS 18, toggling a native switch gives a light tap. Elsewhere this does nothing.
+  try { const l = document.createElement("label"), i = document.createElement("input");
+    l.setAttribute("aria-hidden", "true"); l.style.display = "none"; i.type = "checkbox"; i.setAttribute("switch", ""); i.tabIndex = -1;
+    l.append(i); document.head.append(l); l.click(); l.remove(); } catch {}
+}
+document.addEventListener("click", e => {
+  if (!e.isTrusted || !coarse.matches) return;
+  const b = e.target.closest("button,summary"); if (!b || b.disabled) return;
+  if (b.closest(".ck,[data-spin],.hw li")) return;                  // homework ticks have their own sounds
+  if (b.closest("#kidSeg,#pvX,[data-as]")) haptic();
+  tick();
+}, true);
 const fanfare = () => [523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.09,.28,"triangle",.08));
 
 function celebrate(kid, iso){
@@ -977,7 +996,7 @@ $("#setLooks").onclick = () => { $("#setDlg").close(); openLooks(S.kid !== "*" ?
 $("#setMsg").onchange = e => { ls.set("showMsg", e.target.checked); renderHead(); toast(e.target.checked ? "ההודעות מופיעות בתפריט" : "ההודעות הוסתרו מהתפריט"); };
 $("#setClose").onclick = () => $("#setDlg").close();
 $("#setDlg").onclick = e => { if (e.target.id === "setDlg") $("#setDlg").close(); };
-function goWeek(n, sel){ S.wk = n; S.sel = sel || null; renderTT(); const k = $("#kids"); k.classList.remove("slide-l","slide-r"); void k.offsetWidth; k.classList.add(n > (goWeek.last??0) ? "slide-l" : "slide-r"); goWeek.last = n; navigator.vibrate?.(8); }
+function goWeek(n, sel){ S.wk = n; S.sel = sel || null; renderTT(); const k = $("#kids"); k.classList.remove("slide-l","slide-r"); void k.offsetWidth; k.classList.add(n > (goWeek.last??0) ? "slide-l" : "slide-r"); goWeek.last = n; haptic(); }
 $("#wkPrev").onclick = () => goWeek(S.wk-1);
 $("#wkNext").onclick = () => goWeek(S.wk+1);
 $("#wkNow").onclick = () => goWeek(0);
@@ -985,7 +1004,7 @@ $("#wkLbl").onclick = () => { const i = $("#pick"); i.value = selDay(stripDays()
 $("#pick").onchange = e => { const v = e.target.value; if (!v) return; let d = v; if (wd(d)===6) d = add(d,1); goWeek(Math.round(diff(weekStart(), add(d,-wd(d)))/7), d); };
 $("#strip").onclick = e => { const b = e.target.closest("[data-day]"); if (!b) return;
   const prev = selDay(stripDays()); S.sel = b.dataset.day; renderTT();
-  const k = $("#kids"); k.classList.remove("slide-l","slide-r"); void k.offsetWidth; k.classList.add(S.sel > prev ? "slide-l" : "slide-r"); navigator.vibrate?.(8); };
+  const k = $("#kids"); k.classList.remove("slide-l","slide-r"); void k.offsetWidth; k.classList.add(S.sel > prev ? "slide-l" : "slide-r"); haptic(); };
 $("#lookBtn").onclick = () => openLooks(S.kid !== "*" ? S.kid : undefined);
 $("#themeBtn").onclick = () => { S.theme = { auto:"light", light:"dark", dark:"auto" }[S.theme]; ls.set("theme2",S.theme); applyTheme(); toast({ auto:"אוטומטי: יום בבוקר, לילה מ־19:00", light:"מצב יום", dark:"מצב לילה" }[S.theme]); };
 document.addEventListener("keydown", e => {
