@@ -28,4 +28,5 @@ jobs:
           MASHOV_SEMEL: ${{ vars.MASHOV_SEMEL }}
           MASHOV_USER: ${{ secrets.MASHOV_USER }}
           MASHOV_PASS: ${{ secrets.MASHOV_PASS }}
+          PROBE_ACCOUNT: "0"          # the account part already ran on Dec 25
         run: node scripts/probe-mail.mts

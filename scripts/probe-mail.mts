@@ -24,6 +24,8 @@ async function webApp() {
       const u = new URL(m[1], src).href; if (!seen.has(u)) { seen.add(u); queue.push(u); }
     }
     for (const m of js.matchAll(/.{0,140}MashovApiUrl\}mail.{0,160}/g)) hits.add(m[0].replace(/\s+/g, " "));
+    for (const re of [/.{0,200}sendMail\(.{0,700}/g, /.{0,500}"\/draft".{0,200}/g, /.{0,300}["'`]mail\/messages["'`].{0,300}/g, /.{0,300}onDraftMessage.{0,500}/g, /.{0,200}MashovApiUrl\}mail\/messages`.{0,300}/g])
+      for (const m of js.matchAll(re)) hits.add(m[0].replace(/\s+/g, " "));
     for (const m of js.matchAll(/.{0,160}FormData.{0,200}/g)) if (/mail|attach|file/i.test(m[0])) hits.add(m[0].replace(/\s+/g, " "));
   }
   srcs.length = seen.size;
@@ -83,4 +85,4 @@ async function account() {
 }
 
 try { await webApp(); } catch (e) { console.log("web app read failed:", String((e as Error).message).slice(0, 120)); }
-try { await account(); } catch (e) { console.log("account probe failed:", String((e as Error).message).slice(0, 120)); }
+if (process.env.PROBE_ACCOUNT !== "0") try { await account(); } catch (e) { console.log("account probe failed:", String((e as Error).message).slice(0, 120)); }
