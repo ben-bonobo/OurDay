@@ -1,0 +1,31 @@
+name: OurDay mail probe (read-only)
+
+# One-off check for the teacher chat: which mail calls Mashov's web app makes, and what this parent account
+# can see. Prints only counts, status codes and field names. Sends nothing and saves nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["scripts/probe-mail.mts", ".github/workflows/mail-probe.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ourday             # never at the same time as the nightly sync, which shares the saved session
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - env:
+          MASHOV_SEMEL: ${{ vars.MASHOV_SEMEL }}
+          MASHOV_USER: ${{ secrets.MASHOV_USER }}
+          MASHOV_PASS: ${{ secrets.MASHOV_PASS }}
+        run: node scripts/probe-mail.mts
