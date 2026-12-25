@@ -23,9 +23,10 @@
 
   const css = `
 #chatEntry{display:flex;align-items:center;gap:12px;width:100%;margin-top:16px;padding:14px 16px;min-height:64px;background:var(--surface);border:1px solid var(--line);border-radius:16px;color:var(--hi);font:500 19px var(--ui);text-align:start;cursor:pointer}
-#chatEntry:hover{background:var(--raised)}#chatEntry .ci{color:var(--accent);display:grid}#chatEntry .cs{color:var(--lo);font:400 15px var(--ui);display:block}
+#chatEntry:hover{background:var(--raised)}#chatEntry .ci{color:var(--accent);display:grid}#chatEntry>span:nth-child(2){flex:1;min-width:0}#chatEntry .cs{color:var(--lo);font:400 15px var(--ui);display:block}
 #chatEntry .cn{margin-inline-start:auto;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--accent);color:#fff;font:600 14px/24px var(--ui);text-align:center}
 #chatEntry .chev{color:var(--lo);display:grid}
+#chat [hidden]{display:none!important}
 #chat{position:fixed;inset:0;z-index:45;background:var(--bg);color:var(--hi);display:flex;flex-direction:column;font:400 18px/1.45 var(--ui);direction:rtl;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);animation:chIn .26s cubic-bezier(.16,1,.3,1)}
 @keyframes chIn{from{transform:translateY(16px);opacity:0}}
 #chat .ch{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);min-height:64px}
@@ -50,7 +51,8 @@
 #chat .more{display:block;margin:4px auto 12px;padding:10px 18px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--mid);font:500 16px var(--ui);cursor:pointer}
 #chat .day{align-self:center;margin:8px 0;padding:2px 12px;border-radius:12px;background:var(--raised);color:var(--mid);font-size:13px}
 #chat .msgs{display:flex;flex-direction:column;gap:6px}
-#chat .bub{max-width:min(82%,560px);padding:10px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
+#chat .bub{max-width:min(82%,560px);padding:10px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);align-self:flex-start;overflow-wrap:anywhere}
+#chat .bub .tx{white-space:pre-wrap}
 #chat .bub.me{align-self:flex-end;background:var(--accent-soft);border-color:transparent}
 #chat .bub .who{display:block;font:600 14px var(--ui);color:var(--accent);margin-bottom:2px}
 #chat .bub .meta{display:flex;gap:6px;align-items:center;justify-content:flex-end;color:var(--lo);font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}
@@ -60,6 +62,7 @@
 #chat .file svg{color:var(--accent);flex:none;width:18px;height:18px}#chat .file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #chat .comp{display:flex;gap:8px;align-items:flex-end}
 #chat textarea,#chat input[type=text],#chat input[type=search]{flex:1;min-height:48px;max-height:160px;padding:12px 16px;border-radius:24px;border:1px solid var(--line);background:var(--surface);color:var(--hi);font:400 17px/1.4 var(--ui);resize:none;width:100%;box-sizing:border-box}
+#chat textarea:focus,#chat input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 #chat input[type=search]{border-radius:14px;margin-bottom:10px}
 #chat .send{width:48px;height:48px;border-radius:50%;background:var(--accent);color:#fff;border:0;display:grid;place-items:center;flex:none;cursor:pointer}
 #chat .send:disabled{opacity:.4;cursor:default}
@@ -108,7 +111,7 @@
     if (!cfg) { b?.remove(); return; }
     if (!b) {
       b = document.createElement("button"); b.id = "chatEntry"; b.type = "button";
-      b.innerHTML = `<span class="ci">${I.chat}</span><span>שיחות עם מורים<span class="cs">כתיבה, תשובות וקבצים, דרך משו״ב</span></span><span class="cn" hidden></span><span class="chev">${I.chev}</span>`;
+      b.innerHTML = `<span class="ci">${I.chat}</span><span>שיחות עם מורים<span class="cs">כתיבה וקבצים דרך משו״ב</span></span><span class="cn" hidden></span><span class="chev">${I.chev}</span>`;
       b.addEventListener("click", () => open());
       pane.prepend(b);
     }
@@ -167,7 +170,7 @@
 
   function bubble(m) {
     const files = m.files.map(f => `<button class="file" data-mid="${esc(m.mid)}" data-fid="${esc(f.fid)}" data-name="${esc(f.name)}">${I.down}<span>${esc(f.name)}</span></button>`).join("");
-    return `<div class="bub${m.mine ? " me" : ""}${m.state ? " " + m.state : ""}">${m.mine ? "" : `<span class="who">${esc(m.from)}</span>`}${esc(m.text)}${files}
+    return `<div class="bub${m.mine ? " me" : ""}${m.state ? " " + m.state : ""}">${m.mine ? "" : `<span class="who">${esc(m.from)}</span>`}<span class="tx">${esc(m.text)}</span>${files}
       <span class="meta">${m.state === "pending" ? "שולח…" : m.state === "fail" ? "לא נשלח" : esc(when(m.at, true))}${m.mine && !m.state ? I.check : ""}</span></div>`;
   }
   let current = null;
@@ -192,7 +195,7 @@
     <button class="send" data-send aria-label="שליחה" disabled>${I.send}</button>
     <input type="file" data-file accept="${ACCEPT}" multiple hidden></div>`;
   function chips(el) {
-    el.querySelector("[data-chips]").innerHTML = pending.map((f, i) => `<span class="chip"><span>${esc(f.name)} · ${(f.size / 1048576).toFixed(1)}MB</span><button type="button" data-rm="${i}" aria-label="הסרת ${esc(f.name)}">✕</button></span>`).join("");
+    el.querySelector("[data-chips]").innerHTML = pending.map((f, i) => `<span class="chip"><span>${esc(f.name)} · ${f.size < 1048576 ? Math.max(1, Math.round(f.size / 1024)) + "KB" : (f.size / 1048576).toFixed(1) + "MB"}</span><button type="button" data-rm="${i}" aria-label="הסרת ${esc(f.name)}">✕</button></span>`).join("");
     ready(el);
   }
   function ready(el) { const b = el.querySelector("[data-send]"); if (b) b.disabled = !!undoTimer || (!el.querySelector("[data-text]").value.trim() && !pending.length); }
