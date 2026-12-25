@@ -10,10 +10,12 @@ import { open } from "../src/crypto.mts";
 test("annual dates roll over separately from school holidays", () => {
   const html = readFileSync("public/index.html", "utf8");
   for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Script(code);
-  const specialDates = runInNewContext(html.slice(html.indexOf("function specialDates"), html.indexOf("const holidayOn")) + "\nspecialDates");
+  const ctx: any = { TextEncoder, Date, encodeURIComponent };
+  runInNewContext(readFileSync("public/school.js", "utf8"), ctx);
   const holidays = [{start:"2027-01-01",name:"holiday"}];
-  const dates = specialDates({holidays,birthdays:[{name:"A",date:"12-30"},{name:"B",date:"12-31"},{name:"C",date:"02-29"}]}, "2026-12-31");
-  assert.equal(dates.map(d => d.start).join(), "2026-12-31,2027-01-01,2027-12-30,2028-02-29");
+  const dates = ctx.OurDaySchool.upcomingDates({holidays,birthdays:[{name:"A",date:"12-30"},{name:"B",date:"12-31"},{name:"C",date:"02-29"}]}, "2026-12-31");
+  assert.equal(dates.holidays.map((d: any) => d.start).join(), "2027-01-01");
+  assert.equal(dates.birthdays.map((d: any) => d.start).join(), "2026-12-31,2027-12-30,2028-02-29");
   assert.equal(holidays.length,1);
 });
 

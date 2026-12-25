@@ -56,6 +56,24 @@
     return n;
   }
 
+  // Next yearly date (YYYY-MM-DD) of a MM-DD birthday, from today; 29.2 moves to the next leap year.
+  function nextBirthday(md, today) {
+    let y = +today.slice(0, 4); if (md < today.slice(5)) y++;
+    if (md === "02-29") while (new Date(Date.UTC(y, 1, 29)).getUTCMonth() !== 1) y++;
+    return `${y}-${md}`;
+  }
+
+  // Upcoming dates in three lists: tests, school holidays, family birthdays. Each sorted by date.
+  function upcomingDates({ holidays = [], birthdays = [] }, today, tests = [], many = false) {
+    return {
+      tests: tests.slice(0, 6).map(t => ({ start: t.date, kid: t.kid, name: `מבחן${t.subject ? " ב" + t.subject : ""}${many ? " · " + t.name : ""}` })),
+      holidays: holidays.filter(h => h.start && (h.end || h.start) >= today).sort((a, b) => a.start.localeCompare(b.start)).slice(0, 4)
+        .map(h => ({ start: h.start, end: h.end, name: h.name })),
+      birthdays: birthdays.map(b => ({ start: nextBirthday(b.date, today), name: "יום הולדת ל" + b.name }))
+        .sort((a, b) => a.start.localeCompare(b.start)),
+    };
+  }
+
   // iCalendar file: all-day events for school holidays, tests, and yearly birthdays.
   const esc = s => String(s).replace(/[\\;,]/g, c => "\\" + c).replace(/\r?\n/g, "\\n");
   const compact = iso => iso.replace(/-/g, "");
@@ -75,9 +93,7 @@
     for (const h of holidays) if (h.start && (h.end || h.start) >= today)
       lines.push(...ev(`hol-${compact(h.start)}`, h.start, add(h.end || h.start, 1), h.name));
     for (const b of birthdays) {
-      let y = +today.slice(0, 4); if (b.date < today.slice(5)) y++;
-      if (b.date === "02-29") while (new Date(Date.UTC(y, 1, 29)).getUTCMonth() !== 1) y++;
-      const start = `${y}-${b.date}`;
+      const start = nextBirthday(b.date, today);
       lines.push(...ev(`bday-${b.date}-${encodeURIComponent(b.name).replace(/%/g, "")}`, start, add(start, 1), "יום הולדת ל" + b.name, ["RRULE:FREQ=YEARLY"]));
     }
     for (const t of tests)
@@ -132,5 +148,5 @@
     return lines.join("\n");
   }
 
-  root.OurDaySchool = { custodyOn, findDate, upcomingTests, streak, toIcs, packFor, hwType, buildDigest, DEFAULT_ANCHOR };
+  root.OurDaySchool = { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs, packFor, hwType, buildDigest, DEFAULT_ANCHOR };
 })(typeof window !== "undefined" ? window : globalThis);
