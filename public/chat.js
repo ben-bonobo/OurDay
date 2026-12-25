@@ -188,7 +188,7 @@
   }
 
   // ---- composing (reply or new message) ----
-  let pending = [], undoTimer = 0;
+  let pending = [], undoTimer = 0, preparing = 0, gen = 0;   // preparing: photos still turning into JPEG; Send waits for them
   const composer = (subject) => `${subject ? '<input type="text" data-subject placeholder="נושא (לא חובה)" maxlength="120" style="margin-bottom:8px">' : ""}
     <p class="err" data-err role="alert" hidden></p><div class="undo" data-undo hidden><span>נשלח בעוד 5 שניות</span><button type="button" data-cancel>ביטול</button></div>
     <div class="chips" data-chips></div>
@@ -200,7 +200,7 @@
     el.querySelector("[data-chips]").innerHTML = pending.map((f, i) => `<span class="chip"><span><bdi>${esc(f.name)}</bdi> · ${f.size < 1048576 ? Math.max(1, Math.round(f.size / 1024)) + "KB" : (f.size / 1048576).toFixed(1) + "MB"}</span><button type="button" data-rm="${i}" aria-label="הסרת ${esc(f.name)}">✕</button></span>`).join("");
     ready(el);
   }
-  function ready(el) { const b = el.querySelector("[data-send]"); if (b) b.disabled = !!undoTimer || (!el.querySelector("[data-text]").value.trim() && !pending.length); }
+  function ready(el) { const b = el.querySelector("[data-send]"); if (b) b.disabled = !!undoTimer || preparing > 0 || (!el.querySelector("[data-text]").value.trim() && !pending.length); }
   // While a send is queued, nothing in it can change: text, subject, attach and remove are all locked.
   function lock(el, on) { el.querySelectorAll("[data-text],[data-subject],[data-attach],[data-rm]").forEach(x => x.disabled = on); ready(el); }
   function showErr(el, text) { const p = el.querySelector("[data-err]"); p.hidden = !text; p.textContent = text || ""; }
@@ -220,26 +220,27 @@
   }
 
   function wire(el, target) {
-    pending = []; undoTimer = 0;
+    pending = []; undoTimer = 0; preparing = 0; const mine = ++gen;   // a newer composer makes this one's late photos drop
     const text = el.querySelector("[data-text]"), file = el.querySelector("[data-file]");
     if (!text) return;
     text.addEventListener("input", () => { text.style.height = "auto"; text.style.height = Math.min(160, text.scrollHeight) + "px"; ready(el); });
     text.addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) el.querySelector("[data-send]").click(); });
     el.querySelector("[data-attach]").addEventListener("click", () => { if (!undoTimer) file.click(); });
     file.addEventListener("change", async () => {
-      showErr(el, "");
-      for (const f0 of [...file.files]) {
+      showErr(el, ""); const picked = [...file.files]; file.value = "";
+      preparing++; ready(el);
+      try { for (const f0 of picked) {
         if (pending.length >= MAX_FILES) { showErr(el, ERR["too many files"]); break; }
         const f = await prepare(f0);
+        if (mine !== gen) return;
         if (f.size > MAX_BYTES) { showErr(el, `${f0.name}: גדול מ־10MB.`); continue; }
         pending.push(f);
-      }
-      file.value = ""; chips(el);
+      } } finally { if (mine === gen) { preparing = Math.max(0, preparing - 1); chips(el); } }
     });
     el.querySelector("[data-chips]").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (b && !undoTimer) { pending.splice(+b.dataset.rm, 1); chips(el); } });
     el.querySelector("[data-cancel]").addEventListener("click", () => { clearTimeout(undoTimer); undoTimer = 0; el.querySelector("[data-undo]").hidden = true; lock(el, false); text.focus(); });
     el.querySelector("[data-send]").addEventListener("click", () => {
-      const body = text.value.trim(); if (!body && !pending.length) return;
+      const body = text.value.trim(); if (preparing || (!body && !pending.length)) return;
       if (!target.cid && !target.to) return showErr(el, "בחרו מורה.");
       // Freeze what goes out now, so nothing typed or attached in another composer can join this send.
       const files = pending.slice(), subject = el.querySelector("[data-subject]")?.value.trim() || "";
