@@ -1,0 +1,31 @@
+name: OurDay evening digest
+
+on:
+  schedule:
+    - cron: "0 17 * * 0-4,6"    # 7 PM Israel in winter (8 PM summer), on evenings before a school day (Sat for Sun … Thu for Fri)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ourday-digest
+  cancel-in-progress: true
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Send the digest
+        env:
+          DASH_PASSWORD: ${{ secrets.DASH_PASSWORD }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/digest.mts

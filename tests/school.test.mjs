@@ -72,3 +72,24 @@ test("calendar file has folded lines, escaped text and stable ids", () => {
     tests: [{ kid: "gil", name: "גיל", date: "2026-12-28", subject: "מתמטיקה", text: "מבחן ".repeat(30) }],
   }, "2026-12-25", "20261225T060000Z"));
 });
+
+test("the evening digest covers the next school day and stays short", () => {
+  const { buildDigest, hwType, packFor } = ctx.OurDaySchool;
+  assert.equal(hwType("עבדנו על פרק 3"), "info");
+  assert.equal(hwType("מי שלא סיים להשלים עמוד 4"), "ifnot");
+  assert.equal(packFor([{ subject: "חינוך גופני" }], [{ text: "ציוד: סרגל, מחוגה" }]).join("|"), "סרגל|מחוגה|בגדי ספורט ונעליים");
+  const snap = {
+    custody: { anchor: "2026-11-27" }, bells: [{ n: 1, start: "08:00", end: "08:45" }, { n: 2, start: "08:50", end: "09:35" }],
+    holidays: [{ name: "ט״ו בשבט", start: "2027-01-26", end: "2027-01-26" }], birthdays: [{ name: "סבתא", date: "12-27" }],
+    kids: [
+      { id: "gil", name: "גיל כהן", tt: { "1": [{ n: 1, subject: "מתמטיקה" }, { n: 2, subject: "חינוך גופני" }] }, dated: [
+        { kind: "hw", date: "2026-12-27", text: "לפתור עמוד 4" }, { kind: "hw", date: "2026-12-27", text: "עבדנו על שברים" },
+        { kind: "plan", date: "2026-12-28", subject: "מתמטיקה", text: "מבחן" }] },
+      { id: "libby", name: "ליבי", tt: {}, dated: [] },
+    ],
+  };
+  // Friday evening → Sunday
+  assert.equal(buildDigest(snap, "2026-12-25"), "OurDay · ביום ראשון, 27.12\nאצל אמא\nגיל: עד 09:35 · שיעורי בית 1 · לתיק: בגדי ספורט ונעליים\nמבחן במתמטיקה (גיל) ב־28.12\nיום הולדת לסבתא 🎂");
+  assert.equal(buildDigest(snap, "2027-01-25"), "OurDay · מחר, 26.1\nט״ו בשבט: אין לימודים");
+  assert.equal(buildDigest(snap, "2026-12-27"), null);   // Monday: nobody has lessons
+});

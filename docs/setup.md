@@ -14,6 +14,10 @@
 
 Actions → *OurDay nightly sync* → Run workflow → pick `rotate_link`: `gil`, `libby` or `both`. After the run and the Pages deploy, the old link shows "צריך קישור אישי חדש" and the share dialog has the new one. Homework ticks move to the new link the next time the parent page opens.
 
+## Evening digest
+
+Optional. In Telegram, message @BotFather, send `/newbot` and copy the token. Send your new bot any message, then open `https://api.telegram.org/bot<token>/getUpdates` and copy `message.chat.id`. Add both as repo secrets: `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Test with Actions → *OurDay evening digest* → Run workflow. Delete the secrets to stop it.
+
 ## Failure alerts
 
 The workflow's last job, `report`, runs even when the others fail:
