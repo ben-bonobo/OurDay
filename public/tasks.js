@@ -26,9 +26,10 @@ function startTaskSync({url, kid, access, storage, legacy, valid, apply, status}
     return row;
   }
   const pending = () => Object.keys(storage).filter(k=>k.startsWith(prefix)).map(k=>[k.slice(prefix.length),storage.getItem(k)]).filter(([,v])=>v);
-  function enqueue(id,done,time=Date.now()){
+  // value: an optional short string carried with the mark (personal look choices use it).
+  function enqueue(id,done,time=Date.now(),value){
     if (!valid(id)) return;
-    storage.setItem(prefix+id,JSON.stringify({done,time,uid:crypto.randomUUID()}));
+    storage.setItem(prefix+id,JSON.stringify({done,time,uid:crypto.randomUUID(),...(typeof value==='string'?{value:value.slice(0,40)}:{})}));
   }
   const migrated = 'ourday.imported.' + access.token.slice(0,20) + '.' + kid;
   if (!storage.getItem(migrated)) {
@@ -71,5 +72,5 @@ function startTaskSync({url, kid, access, storage, legacy, valid, apply, status}
     } catch { if(!stopped) status(pending().length?'pending':'offline'); }
     finally {running=false;if(again){again=false;void sync();}}
   }
-  return {sync, stop:()=>{stopped=true;}, change(id,done){enqueue(id,done);status('pending');void sync();}};
+  return {sync, stop:()=>{stopped=true;}, change(id,done,value){enqueue(id,done,Date.now(),value);status('pending');void sync();}};
 }

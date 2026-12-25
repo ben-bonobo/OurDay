@@ -118,6 +118,8 @@ p,.txt{text-wrap:pretty}
 #setDlg input[type=checkbox]{appearance:none;flex:none;width:48px;height:28px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}
 #setDlg input[type=checkbox]::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:inset-inline-start .18s var(--ease)}
 #setDlg input[type=checkbox]:checked{background:var(--accent)}#setDlg input[type=checkbox]:checked::after{inset-inline-start:23px}
+#setDlg .lkrow{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:60px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-align:start;color:var(--hi)}
+#setDlg .lkrow .tx{flex:1;display:grid;gap:2px}#setDlg .lkrow small{font-size:14px;color:var(--lo)}#setDlg .lkrow svg{color:var(--lo)}
 #setDlg .close{height:48px;border-radius:12px;background:var(--accent);color:#fff;font-weight:600}
 .badge{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--accent);color:#fff;font:600 13px/22px var(--ui);text-align:center}
 
@@ -146,14 +148,14 @@ p,.txt{text-wrap:pretty}
 /* custody, due pins */
 .strip button{height:86px}
 .strip .cu{font:500 12px/1.3 var(--ui);color:var(--lo)}
-.strip .cu[data-c=dad]{color:var(--accent)}
+.strip .cu[data-c=dad]{color:var(--dad,var(--accent))}.strip .cu[data-c=mom]{color:var(--mom,var(--lo))}
 .strip button.pin::after{content:"";position:absolute;top:8px;inset-inline-end:8px;width:7px;height:7px;border-radius:50%;background:var(--warn)}
 .strip button{position:relative}
 .note .act{margin-inline-start:auto;display:flex;gap:6px;flex:none}
 .note .mini{height:44px;padding:0 14px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:16px;font-weight:600;color:var(--hi);white-space:nowrap}
 .note .mini.lnk{background:none;border:0;color:var(--accent);font-weight:500;padding:0 8px}
 .note[data-p=home]{background:var(--surface);border:1px solid var(--line)}
-.note[data-p=home] b{color:var(--accent)}
+.note[data-p=home] b{color:var(--accent)}.note[data-c=dad] b{color:var(--dad)}.note[data-c=mom] b{color:var(--mom)}
 /* pack list, lesson recap, homework tags */
 .pack{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px 16px 14px;border-top:1px solid var(--line)}
 .pack b{font:700 18px var(--ui);margin-inline-end:6px}
@@ -209,9 +211,9 @@ p,.txt{text-wrap:pretty}
 @keyframes spin2{50%{transform:rotate(200deg) scale(1.3)}100%{transform:rotate(356deg)}}
 /* Gil: space */
 [data-k=gil] .kh{background:linear-gradient(to left,var(--gil-soft),color-mix(in srgb,var(--gil-soft) 40%,transparent) 70%,transparent),radial-gradient(120px 60px at 18% 30%,color-mix(in srgb,var(--gil) 10%,transparent),transparent)}
-[data-k=gil] .em{animation:float 3.2s ease-in-out infinite}
+[data-w=space] .em{animation:float 3.2s ease-in-out infinite}
 @keyframes float{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(4deg) translateY(-4px)}}
-.star{position:absolute;color:var(--gil);font-size:var(--s,10px);opacity:.15;animation:tw var(--d,2.4s) ease-in-out var(--dl,0s) infinite}
+.star{position:absolute;color:var(--kc);font-size:var(--s,10px);opacity:.15;animation:tw var(--d,2.4s) ease-in-out var(--dl,0s) infinite}
 @keyframes tw{50%{opacity:.75;transform:scale(1.35) rotate(20deg)}}
 .planet{position:absolute;left:14%;top:14%;font-size:22px;opacity:.55;animation:orb 9s ease-in-out infinite}
 @keyframes orb{50%{transform:translate(-10px,6px) rotate(-12deg)}}
@@ -219,7 +221,7 @@ p,.txt{text-wrap:pretty}
 @keyframes shoot{0%,82%{opacity:0;transform:translateX(0)}86%{opacity:.8}100%{opacity:0;transform:translateX(calc(-1 * min(560px,90vw))) translateY(18px)}}
 /* Libby: cat */
 [data-k=libby] .kh{background:linear-gradient(to left,var(--libby-soft),color-mix(in srgb,var(--libby-soft) 40%,transparent) 70%,transparent),radial-gradient(120px 60px at 20% 70%,color-mix(in srgb,var(--libby) 9%,transparent),transparent)}
-[data-k=libby] .em{animation:bob 2.8s ease-in-out infinite}
+[data-w=paws] .em,[data-w=ocean] .em,[data-w=garden] .em{animation:bob 2.8s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:rotate(-4deg)}25%{transform:rotate(6deg) translateY(-2px)}50%{transform:rotate(-2deg)}75%{transform:rotate(4deg) translateY(-1px)}}
 .paw{position:absolute;font-size:14px;opacity:0;animation:paw 6s ease-in-out var(--dl,0s) infinite}
 @keyframes paw{0%,8%{opacity:0;transform:scale(.6) rotate(var(--r,0deg))}16%,60%{opacity:.35;transform:scale(1) rotate(var(--r,0deg))}75%,100%{opacity:0}}
@@ -451,6 +453,7 @@ a,.msg *{overflow-wrap:anywhere}
       <h1><svg class="mark" aria-hidden="true" viewBox="85 95 1084 1084"><use href="#ourday-star"/></svg><span class="nm" dir="ltr">OurDay</span></h1>
       <span class="st" id="st"><i></i><span id="stTxt" class="t">טוען…</span></span>
       <button class="ib" id="setBtn" aria-label="הגדרות" title="הגדרות" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <button class="ib" id="lookBtn" aria-label="הסגנון שלי" title="אייקון, צבע ואפקטים" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.3 0-1 .8-1.8 1.9-1.8H17a4 4 0 0 0 4-4c0-4.2-4-7.7-9-7.7z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.2" r="1.2"/><circle cx="15" cy="7.6" r="1.2"/></svg></button>
       <button class="ib" id="themeBtn" aria-label="מצב לילה" title="מצב יום / לילה (D)"></button>
     </div>
 
@@ -486,6 +489,7 @@ a,.msg *{overflow-wrap:anywhere}
 </div>
 <dialog id="setDlg" aria-labelledby="setTitle"><div class="p"><h2 id="setTitle">הגדרות</h2>
   <label><span class="tx"><b>הודעות בתפריט</b><small>הודעות ממשו״ב, רק במכשירים של ההורים</small></span><input type="checkbox" id="setMsg"></label>
+  <button class="lkrow" id="setLooks"><span class="tx"><b>אייקון, צבע ואפקטים</b><small>לכל אחד במשפחה</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
   <button class="close" id="setClose">סגירה</button></div></dialog>
 <dialog id="calDlg" aria-labelledby="calTitle"><div class="p"><h2 id="calTitle">הוספה ליומן גוגל</h2>
   <p class="how">כל תאריך נפתח במסך ההוספה של גוגל: בוחרים שם יומן ושומרים.</p>
@@ -497,12 +501,13 @@ a,.msg *{overflow-wrap:anywhere}
 
 <script src="tasks.js"></script>
 <script src="school.js"></script>
+<script src="looks.js"></script>
 <script src="shim.js"></script>
 <script src="chat.js"></script>
+<script src="looks-ui.js"></script>
 <script>
 const KID_NAME = [[/gil|גיל/i,"gil"],[/libby|libi|ליבי/i,"libby"]];
 const CHECK = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
-const EMOJI = { gil:"🚀", libby:"🐱" };
 const DAYS = ["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
 const DL = ["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
 const ICON = { hw:"📝", grade:"🏅", event:"⚠️" };
@@ -512,7 +517,7 @@ const CHEV = `<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill=
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ls = { get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}} };
-const S = { snap:null, loaded:false, kid:ls.get("kid","*"), tab:ls.get("tab","tt"), sel:null, theme:ls.get("theme2","auto"), db:null, owner:false, parent:false, lock:null, wk:0, done:{}, localDone:false, inbox:null, seen:{}, cal:{}, celebrated:{} };
+const S = { snap:null, loaded:false, kid:ls.get("kid","*"), tab:ls.get("tab","tt"), sel:null, theme:ls.get("theme2","auto"), db:null, owner:false, parent:false, lock:null, wk:0, done:{}, localDone:false, inbox:null, seen:{}, cal:{}, celebrated:{}, lookDocs:{} };
 
 const parts = d => Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d).map(p=>[p.type,p.value]));
 const nowIL = () => { const p = parts(new Date()); return { iso:`${p.year}-${p.month}-${p.day}`, min:+p.hour*60 + +p.minute }; };
@@ -523,7 +528,7 @@ const dm = iso => { const d = D(iso); return `${d.getUTCDate()}.${d.getUTCMonth(
 const wd = iso => D(iso).getUTCDay();
 const toMin = t => { const [h,m] = String(t||"").split(":"); return h ? +h*60 + (+m||0) : null; };
 const ago = ts => { const m = Math.round((Date.now()-new Date(ts))/60000); if (m<1) return "עכשיו"; if (m<60) return `לפני ${m} דק׳`; const h=Math.floor(m/60); return h<24?`לפני ${h} ש׳`:`לפני ${Math.floor(h/24)} ימים`; };
-const emo = id => EMOJI[id] || "🎒";
+const emo = id => OurDayLooks.DEFAULTS[id] ? lookOf(id).icon : "🎒";
 const bell = n => (S.snap?.bells||[]).find(b => b.n === n) || {};
 const tm = b => b.end ? `${b.est?"~":""}${b.end}` : "";
 const allKids = () => S.snap?.kids || [];
@@ -575,7 +580,7 @@ const custody = iso => OurDaySchool.custodyOn(iso, S.snap?.custody?.anchor);
 const CU = { dad:"אבא", mom:"אמא" };
 function custodyNote(iso){
   const c = custody(iso), n = custody(add(iso,1));
-  return `<div class="note" data-p="home"><span class="ic" aria-hidden="true">🏠</span><span class="txt"><b>אצל ${CU[c]}</b>${n!==c ? ` · למחרת עוברים ל${CU[n]}` : ""}</span></div>`;
+  return `<div class="note" data-p="home" data-c="${c}"><span class="ic" aria-hidden="true">${lookOf(c).icon}</span><span class="txt"><b>אצל ${CU[c]}</b>${n!==c ? ` · למחרת עוברים ל${CU[n]}` : ""}</span></div>`;
 }
 const testsAhead = () => OurDaySchool.upcomingTests(kidsShown(), nowIL().iso);
 const isTodo = x => hwInfo(x).type !== "info";
@@ -651,21 +656,8 @@ function pickup(iso){
   return `<div class="note" data-p="${p}"><span class="ic" aria-hidden="true">${ic}</span><span class="txt">${html}</span></div>`;
 }
 
-// header decorations (built once per kid, reused so animations don't restart on re-render)
-const DECO = {};
-function deco(id){
-  if (DECO[id]) return DECO[id];
-  const r = (a,b) => (a + Math.random()*(b-a)).toFixed(2);
-  let h = "";
-  if (id === "gil") {
-    for (let i=0;i<9;i++) h += `<span class="star" style="left:${r(4,62)}%;top:${r(8,82)}%;--s:${r(8,14)}px;--d:${r(1.8,3.6)}s;--dl:${r(0,3)}s">✦</span>`;
-    h += `<span class="planet">🪐</span><span class="trail" style="--t:30%;--dl:1s"></span><span class="trail" style="--t:68%;--dl:4.5s"></span>`;
-  } else if (id === "libby") {
-    [[10,70,-20],[17,42,-10],[24,66,-25],[31,38,-12],[38,62,-22]].forEach(([x,y,rot],i) => h += `<span class="paw" style="left:${x}%;top:${y}%;--r:${rot}deg;--dl:${i*.45}s">🐾</span>`);
-    for (let i=0;i<5;i++) h += `<span class="heart" style="left:${r(44,66)}%;--s:${r(10,16)}px;--d:${r(4,6.5)}s;--dl:${r(0,5)}s;--x:${r(-12,12)}px">${["💗","💖","✨"][i%3]}</span>`;
-  }
-  return DECO[id] = `<span class="deco" aria-hidden="true">${h}</span>`;
-}
+// header decorations follow each child's chosen world (looks-ui.js)
+const deco = id => worldDeco(lookOf(id).world);
 function greet(k, iso, lessons){
   const { iso:today, min } = nowIL();
   const name = k.name.split(" ")[0];
@@ -740,7 +732,7 @@ function renderTT(){
     const alHtml = alerts.length ? `<ul class="alerts">${alerts.map(x => `<li ${x.tone?`data-tone="${esc(x.tone)}"`:""}><span aria-hidden="true">${ICON[x.kind]||"•"}</span><span><b>${esc(x.subject||"")}</b>${x.subject?" · ":""}<span class="x" dir="auto">${esc(x.text)}</span></span></li>`).join("")}</ul>` : "";
     const end = bell(lessons.at(-1)?.n);
     return `<article class="sheet kid ${S.enter?"enter":""}" data-k="${esc(k.id)}" data-day="${iso}" style="--i:${i}">
-      <div class="kh">${deco(k.id)}<span class="em" data-spin aria-hidden="true">${emo(k.id)}</span><span class="who2"><b>${esc(k.name)}</b><span class="hi">${greet(k, iso, lessons)}</span></span>${stars?`<span class="stars" title="חיזוקים חיוביים">⭐ ${stars}</span>`:""}${streakHtml(k)}${end.end?`<span class="end">עד<span>${esc(tm(end))}</span></span>`:""}</div>
+      <div class="kh" data-w="${lookOf(k.id).world}">${deco(k.id)}<span class="em" data-spin aria-hidden="true">${emo(k.id)}</span><span class="who2"><b>${esc(k.name)}</b><span class="hi">${greet(k, iso, lessons)}</span></span>${stars?`<span class="stars" title="חיזוקים חיוביים">⭐ ${stars}</span>`:""}${streakHtml(k)}${end.end?`<span class="end">עד<span>${esc(tm(end))}</span></span>`:""}</div>
       ${rows?`<ol class="rows">${rows}</ol>`:`<div class="off">אין לימודים</div>`}
       ${packHtml}${hwHtml}${recHtml}${alHtml}
     </article>`;
@@ -928,7 +920,7 @@ function sparkle(el){
     document.body.append(d); setTimeout(()=>d.remove(), 650); }
 }
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let AC; function tone(f, t0, d, type="triangle", g=.07){ try{ AC ||= new (window.AudioContext||window.webkitAudioContext)(); const o=AC.createOscillator(), v=AC.createGain(), t=AC.currentTime+t0;
+let AC; function tone(f, t0, d, type="triangle", g=.07){ if (!soundOn()) return; try{ AC ||= new (window.AudioContext||window.webkitAudioContext)(); const o=AC.createOscillator(), v=AC.createGain(), t=AC.currentTime+t0;
   o.type=type; o.frequency.setValueAtTime(f,t); v.gain.setValueAtTime(.0001,t); v.gain.exponentialRampToValueAtTime(g,t+.01); v.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(v).connect(AC.destination); o.start(t); o.stop(t+d+.02);}catch{} }
 const blip = () => { tone(660,0,.08); tone(990,.05,.1); };
 const fanfare = () => [523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.09,.28,"triangle",.08));
@@ -938,31 +930,12 @@ function celebrate(kid, iso){
   card?.classList.remove("glow"); void card?.offsetWidth; card?.classList.add("glow");
   document.querySelector(`.yay[data-yay="${kid}|${iso}"]`)?.classList.add("burst");
   const name = allKids().find(k=>k.id===kid)?.name || "";
-  const pool = kid==="gil" ? ["🚀","🏆","🌟","🥳","🛸"] : kid==="libby" ? ["😻","🏆","🌟","🥳","🐱"] : ["🏆","🎉","🌟"];
+  const icon = lookOf(kid).icon, pool = [icon, icon, "🏆", "🌟", "🥳"];
   $("#heroE").textContent = pool[Math.floor(Math.random()*pool.length)];
   $("#heroT").textContent = `כל הכבוד ${name}!`;
   const h = $("#hero"); h.classList.remove("on"); void h.offsetWidth; h.classList.add("on");
   fanfare(); navigator.vibrate?.([20,40,30,40,60]);
-  if (!reduce) confetti(kid);
-}
-function confetti(kid){
-  const c = $("#fx"), x = c.getContext("2d"), dpr = Math.min(2, devicePixelRatio||1);
-  c.width = innerWidth*dpr; c.height = innerHeight*dpr; x.scale(dpr,dpr);
-  const cs = getComputedStyle(document.documentElement);
-  const cols = [cs.getPropertyValue("--gil"), cs.getPropertyValue("--libby"), "#FFC53D", "#3FB950", "#58A6FF", "#FF7A45"].map(s=>s.trim());
-  const emojis = kid==="gil" ? ["🚀","⭐","✨"] : ["🐱","💖","✨"];
-  const P = [];
-  for (let s of [-1,1]) for (let i=0;i<90;i++) P.push({ x: s<0?-10:innerWidth+10, y: innerHeight*.75, vx: (s<0?1:-1)*(4+Math.random()*7), vy: -(9+Math.random()*9),
-    w: 6+Math.random()*6, h: 8+Math.random()*8, r: Math.random()*6, vr: (Math.random()-.5)*.3, c: cols[i%cols.length], e: i%9===0 ? emojis[i%3] : null });
-  let t = 0;
-  (function step(){
-    x.clearRect(0,0,innerWidth,innerHeight); t++;
-    for (const p of P){ p.vy += .32; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
-      x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.globalAlpha = Math.max(0, 1 - t/170);
-      if (p.e){ x.font = "22px serif"; x.fillText(p.e,-11,8); } else { x.fillStyle = p.c; x.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*2))+2); }
-      x.restore(); }
-    if (t < 170) requestAnimationFrame(step); else x.clearRect(0,0,innerWidth,innerHeight);
-  })();
+  lookParty(kid);
 }
 let tt; function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("on"),4000); }
 
@@ -973,6 +946,7 @@ $("#kidSeg").onclick = e => {
   if (e.target.closest("[data-msg]")) { setTab("msg"); return; }
   const b = e.target.closest("[data-kid]"); if (!b) return; S.kid = b.dataset.kid; ls.set("kid",S.kid); S.tab = "tt"; ls.set("tab","tt"); render(); };
 $("#setBtn").onclick = () => { if (!S.parent) return; $("#setMsg").checked = ls.get("showMsg", true); $("#setDlg").showModal(); };
+$("#setLooks").onclick = () => { $("#setDlg").close(); openLooks(S.kid !== "*" ? S.kid : undefined); };
 $("#setMsg").onchange = e => { ls.set("showMsg", e.target.checked); renderHead(); toast(e.target.checked ? "ההודעות מופיעות בתפריט" : "ההודעות הוסתרו מהתפריט"); };
 $("#setClose").onclick = () => $("#setDlg").close();
 $("#setDlg").onclick = e => { if (e.target.id === "setDlg") $("#setDlg").close(); };
@@ -985,6 +959,7 @@ $("#pick").onchange = e => { const v = e.target.value; if (!v) return; let d = v
 $("#strip").onclick = e => { const b = e.target.closest("[data-day]"); if (!b) return;
   const prev = selDay(stripDays()); S.sel = b.dataset.day; renderTT();
   const k = $("#kids"); k.classList.remove("slide-l","slide-r"); void k.offsetWidth; k.classList.add(S.sel > prev ? "slide-l" : "slide-r"); navigator.vibrate?.(8); };
+$("#lookBtn").onclick = () => openLooks(S.kid !== "*" ? S.kid : undefined);
 $("#themeBtn").onclick = () => { S.theme = { auto:"light", light:"dark", dark:"auto" }[S.theme]; ls.set("theme2",S.theme); applyTheme(); toast({ auto:"אוטומטי: יום בבוקר, לילה מ־19:00", light:"מצב יום", dark:"מצב לילה" }[S.theme]); };
 document.addEventListener("keydown", e => {
   if (e.target.closest("input") || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1004,7 +979,7 @@ applyTheme(); renderHead();
   const db = await claude.use("db"); S.db = db;
   if (!db) { S.loaded = true; render(); $("#stTxt").textContent = "לא מחובר"; return; }
   db.doc("snap/current").onSnapshot(s => { S.loaded = true; S.snap = s.exists ? s.data() : null;
-      render(); },
+      applyLooks(); render(); },
     err => { S.loaded = true; render(); toast("טעינת הנתונים נכשלה: " + err.code); });
   const local = ls.get("done", {});
   db.collection("done").onSnapshot(qs => { const n = S.localDone ? { ...ls.get("done", {}) } : {}; qs.docs.forEach(d => n[d.id] = d.data()); S.done = n; patchAll(); }, () => {});
@@ -1027,6 +1002,9 @@ applyTheme(); renderHead();
     db.collection("calAdded").onSnapshot(qs => { const n = {}; qs.docs.forEach(d => n[d.id] = d.data()); S.cal = n;
       if (S.snap) renderDates(S.snap, nowIL().iso); if ($("#calDlg").open) renderCal(); }, () => {});
   }
+  // personal looks: icon, colour, world, celebration, sounds (synced per person through the ticks Worker)
+  db.collection("looks").onSnapshot(qs => { const n = {}; qs.docs.forEach(d => n[d.id] = d.data()); S.lookDocs = n; if (applyLooks()) render(); }, () => {});
+  $("#lookBtn").hidden = S.parent || !editableLooks().length;
   render();
 })();
 </script>
