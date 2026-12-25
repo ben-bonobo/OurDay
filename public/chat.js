@@ -201,6 +201,8 @@
     ready(el);
   }
   function ready(el) { const b = el.querySelector("[data-send]"); if (b) b.disabled = !!undoTimer || (!el.querySelector("[data-text]").value.trim() && !pending.length); }
+  // While a send is queued, nothing in it can change: text, subject, attach and remove are all locked.
+  function lock(el, on) { el.querySelectorAll("[data-text],[data-subject],[data-attach],[data-rm]").forEach(x => x.disabled = on); ready(el); }
   function showErr(el, text) { const p = el.querySelector("[data-err]"); p.hidden = !text; p.textContent = text || ""; }
 
   // iPhone photos come as HEIC, and big photos would pass 10MB: re-encode images as JPEG on the device.
@@ -223,7 +225,7 @@
     if (!text) return;
     text.addEventListener("input", () => { text.style.height = "auto"; text.style.height = Math.min(160, text.scrollHeight) + "px"; ready(el); });
     text.addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) el.querySelector("[data-send]").click(); });
-    el.querySelector("[data-attach]").addEventListener("click", () => file.click());
+    el.querySelector("[data-attach]").addEventListener("click", () => { if (!undoTimer) file.click(); });
     file.addEventListener("change", async () => {
       showErr(el, "");
       for (const f0 of [...file.files]) {
@@ -234,15 +236,15 @@
       }
       file.value = ""; chips(el);
     });
-    el.querySelector("[data-chips]").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (b) { pending.splice(+b.dataset.rm, 1); chips(el); } });
-    el.querySelector("[data-cancel]").addEventListener("click", () => { clearTimeout(undoTimer); undoTimer = 0; el.querySelector("[data-undo]").hidden = true; text.disabled = false; ready(el); text.focus(); });
+    el.querySelector("[data-chips]").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (b && !undoTimer) { pending.splice(+b.dataset.rm, 1); chips(el); } });
+    el.querySelector("[data-cancel]").addEventListener("click", () => { clearTimeout(undoTimer); undoTimer = 0; el.querySelector("[data-undo]").hidden = true; lock(el, false); text.focus(); });
     el.querySelector("[data-send]").addEventListener("click", () => {
       const body = text.value.trim(); if (!body && !pending.length) return;
       if (!target.cid && !target.to) return showErr(el, "בחרו מורה.");
       // Freeze what goes out now, so nothing typed or attached in another composer can join this send.
       const files = pending.slice(), subject = el.querySelector("[data-subject]")?.value.trim() || "";
-      showErr(el, ""); text.disabled = true; el.querySelector("[data-undo]").hidden = false;
-      undoTimer = setTimeout(() => go(el, target, body, files, subject), UNDO_MS); ready(el);
+      showErr(el, ""); el.querySelector("[data-undo]").hidden = false;
+      undoTimer = setTimeout(() => go(el, target, body, files, subject), UNDO_MS); lock(el, true);
     });
   }
   async function go(el, target, body, files, subject) {
@@ -257,8 +259,8 @@
       if (r.cid) { await loadThreads(); view = null; return openThread(r.cid); }
     } catch (e) {
       msgs?.lastElementChild?.remove();
-      const text = el.querySelector("[data-text]"); text.disabled = false;
-      showErr(el, errText(e.message)); ready(el);
+      lock(el, false);                                          // the composer keeps its text and files, editable again
+      showErr(el, errText(e.message));
     }
   }
 
