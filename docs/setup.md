@@ -37,6 +37,16 @@ How it holds up:
 - Polls are conditional GitHub reads, so an unchanged poll doesn't use up the token's hourly limit.
 - `TICKS_URL` (repo variable) overrides `state/ticks-url.txt` if you ever host the Worker elsewhere.
 
+## Personal looks
+
+Nothing to set up: looks ride the same Worker, branch and git copy as the ticks.
+
+- **What each person picks:** on a child's phone the palette button at the top opens the picker; on the parent page it's ⚙ → *אייקון, צבע ואפקטים*. Kids pick an icon, a colour, the background world on their card (space, cats, sea, garden or none), the celebration when all homework is ticked (confetti, fireworks, icon rain or calm, with a preview) and sounds on or off. Parents pick an icon and colour for their custody days and whether the parent page plays sounds.
+- **Who can change what:** each child's look is its own encrypted channel, derived from that child's link (`meta.looks.gil`, `meta.looks.libby`), and a child's link carries only its own, so a child can't change (or read) a sibling's look. The parents' looks are one channel derived from the parent-only secret (`meta.looks.parents`). The parent page holds all three, so a parent can also set up or undo a child's look; the child sees the change on its next refresh.
+- **Where it shows:** the child's icon and colour everywhere the child appears (switcher, card, progress bar, celebration); the parents' icon on the custody line and their colour on the custody labels. Kids' phones get the parents' looks from the data copy at each sync (night and afternoon), not live.
+- **Defaults** match the look before this feature (Gil 🚀 blue space, Libby 🐱 pink cats, confetti, sounds on). Anything outside the built-in list is ignored, so a bad value can never reach the page.
+- Each run backs the channels up as `look-gil`, `look-libby` and `look-parents` in `state/homework.enc` and copies the values (not the keys) into the data. After `rotate_link`, the child's look channel starts empty and the next run writes the saved look back. Reduced motion turns off the card worlds and the celebration animations.
+
 ## Second copy of the ticks
 
 Nothing to set up: the sync uses the child access already inside the encrypted data, the same as a phone.

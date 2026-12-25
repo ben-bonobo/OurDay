@@ -1,6 +1,6 @@
 // OurDay on GitHub Pages: stands in for the Claude page APIs (db, user, mcp, sample, permissions).
 // The nightly job publishes data/ourday.enc, encrypted with the dashboard password; it is decrypted
-// here in the browser. Homework ticks, inbox read status and dates added to Google Calendar sync through the ticks Worker (tasks.js); preferences remain local.
+// here in the browser. Homework ticks, inbox read status, dates added to Google Calendar and personal looks sync through the ticks Worker (tasks.js); other preferences remain local.
 (() => {
   const KIDS = ["gil", "libby"], DATA = "data/ourday.enc", KEYC = "ourday.key", LOCAL = "ourday.local", KIDC = "ourday.kid";
   // Scrub invitation fragments before any asynchronous work. A child never
@@ -135,9 +135,13 @@
     banner.hidden=!banner.textContent;
   }
   const CAL="cal:";
-  function taskChange(col,key,done){
+  function taskChange(col,key,done,value){
     if(col==="calAdded"){ taskClients.get("inbox")?.client.change(CAL+key,done); return; }
-    for(const c of taskClients.values()) if(c.col===col && c.valid(key)) c.client.change(key,done);
+    for(const c of taskClients.values()){
+      if(c.col!==col) continue;
+      const id=c.map?c.map(key):key;   // look channels keep short ids ("icon"); the page uses "gil.icon"
+      if(id!=null && c.valid(id)) c.client.change(id,done,value);
+    }
   }
   function connectTasks(){
     if(typeof startTaskSync!=="function") return;
@@ -180,6 +184,22 @@
       taskClients.set("inbox",{client,valid,col:"inboxRead"});
       client.sync();
     }
+    // Personal looks: a child's page holds only its own channel; the parent page holds all three.
+    const L=globalThis.OurDayLooks;
+    for(const [who,access] of Object.entries(bundle.meta.looks||{})){
+      if(!L) break;
+      const channel=who==="parents"?"look-parents":"look-"+who;
+      if(kidView && who!==kidView) continue;
+      const valid=id=>L.validId(channel,id);
+      const client=startTaskSync({url,kid:channel,access,storage:localStorage,legacy:{},valid,status:s=>reportTasks(channel,s),
+        apply:state=>{
+          const col=local.cols.looks ||= {};
+          for(const [id,v] of Object.entries(state)) if(valid(id)) col[L.toDoc(channel,id)]=v.done&&typeof v.value==="string"?{value:v.value}:null;
+          saveLocal(); emitAll();
+        }});
+      taskClients.set(channel,{client,valid,col:"looks",map:key=>L.fromDoc(channel,key)});
+      client.sync();
+    }
   }
   ready.then(connectTasks);
   function pullTasks(){
@@ -195,11 +215,11 @@
     get: async () => snapOf(readDoc(p)),
     set: async data => { if (MASHOV.test(p)) return; local.docs[p] = data; saveLocal(); emitAll(); },
   });
-  const COLLS = ["done", "inboxRead", "calAdded"];
+  const COLLS = ["done", "inboxRead", "calAdded", "looks"];
   const collection = name => ({
     onSnapshot: cb => listen("col", name, cb),
     doc: id => COLLS.includes(name) ? {
-      set: async data => { (local.cols[name] ||= {})[id] = data; saveLocal(); emitAll(); if(COLLS.includes(name)) taskChange(name,id,true); },
+      set: async data => { (local.cols[name] ||= {})[id] = data; saveLocal(); emitAll(); if(COLLS.includes(name)) taskChange(name,id,true,typeof data?.value==="string"?data.value:undefined); },
       delete: async () => { (local.cols[name] ||= {})[id] = null; saveLocal(); emitAll(); if(COLLS.includes(name)) taskChange(name,id,false); },
       get: async () => { const c = readCol(name); return snapOf({ exists: id in c, data: c[id] }); },
     } : doc(name + "/" + id),

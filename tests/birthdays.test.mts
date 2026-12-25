@@ -31,6 +31,6 @@ test("encrypted import reaches both child schedules without the private key",asy
   for(const {id} of kids) {
     const child = await open(box.views[id],parent.meta.invites[id].secret);
     assert.deepEqual(child.docs["snap/current"].birthdays,[{name:"Test",date:"05-06"}]);
-    assert.deepEqual(child.meta,{tasks:{[id]:parent.meta.tasks[id]}});
+    assert.deepEqual(child.meta,{tasks:{[id]:parent.meta.tasks[id]},looks:{[id]:parent.meta.looks[id]}});
   }
 });
