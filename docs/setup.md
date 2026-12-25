@@ -9,6 +9,14 @@
 3. **Pages** — Settings → Pages → Build and deployment → Source: **GitHub Actions**.
 4. **First run** — Actions → *OurDay nightly sync* → Run workflow. After it finishes, open `https://<user>.github.io/<repo>/`.
 
+## Failure alerts
+
+The workflow's last job, `report`, runs even when the others fail:
+
+- It writes `status/last-sync.json` and commits it to `main` (`[skip ci]`, and `status/**` is ignored by the push trigger, so it never starts another run). Fields: `time` (UTC), `event`, `run_id`, `run_url`, `sync`, `deploy` (each job's result) and `ok`. A skipped deploy counts as ok only when Pages is off. The file holds no kids' data and no secrets.
+- If `ok` is false, it opens an issue labelled `sync-failure` (or comments on the open one) with the run link and which job failed, mentioning the repo owner so GitHub notifies you. The next successful run comments and closes it.
+- Anything outside GitHub can check health by reading the raw file. A stale `time` (over a day old) means the workflow didn't run at all.
+
 ## Notes
 
 - The schedule is `0 22 * * *` UTC (midnight in Israel in winter). GitHub may start scheduled runs some minutes late.
