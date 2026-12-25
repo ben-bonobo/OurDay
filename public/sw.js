@@ -1,7 +1,7 @@
 // Never evict the last encrypted snapshot when a release arrives.
 const CACHE = "ourday-v1";
 const SHELL = ["./", "index.html", "shim.js", "tasks.js", "school.js", "looks.js", "looks-ui.js", "chat.js", "manifest.webmanifest", "manifest-gil.webmanifest",
-  "manifest-libby.webmanifest", "icon.svg", "favicon.ico", "icon-192.png", "icon-512.png", "icon-mask-192.png", "icon-mask-512.png", "vendor/qrcode.js"];
+  "manifest-libby.webmanifest", "icon.svg", "favicon.ico", "favicon.svg", "icon-192.png", "icon-512.png", "icon-mask-192.png", "icon-mask-512.png", "vendor/qrcode.js"];
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
