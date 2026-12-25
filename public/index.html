@@ -419,8 +419,8 @@ p,.txt{text-wrap:pretty}
   .strip b{font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:opacity .12s!important}}
-/* phones: no drag-selecting text (fields stay editable) */
-@media (pointer:coarse){html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}a{-webkit-touch-callout:default}}
+/* phones: no drag-selecting text (fields stay editable; message text stays copyable) */
+@media (pointer:coarse){html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select,[contenteditable],.msg .bd,.msg[open] .sb{-webkit-user-select:text;user-select:text}a,.msg .bd,.msg[open] .sb{-webkit-touch-callout:default}}
 /* parent previewing a child's page */
 .pv{display:flex;align-items:center;gap:10px;padding:6px;padding-inline:14px 6px;border-radius:14px;background:var(--ks,var(--accent-soft));font-size:16px}
 .pv span{flex:1;min-width:0}.pv b{color:var(--kc,var(--accent))}
