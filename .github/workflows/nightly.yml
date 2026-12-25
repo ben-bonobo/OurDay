@@ -20,6 +20,7 @@ jobs:
       contents: write
     outputs:
       pages: ${{ steps.pages.outputs.on }}
+      mashov: ${{ steps.mashov.outputs.mashov }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,6 +29,7 @@ jobs:
         with:
           node-version: 24
       - name: Sync from Mashov
+        id: mashov
         env:
           MASHOV_SEMEL: ${{ vars.MASHOV_SEMEL }}
           MASHOV_USER: ${{ secrets.MASHOV_USER }}
@@ -83,6 +85,7 @@ jobs:
       SYNC_RESULT: ${{ needs.sync.result }}
       DEPLOY_RESULT: ${{ needs.deploy.result }}
       PAGES_ON: ${{ needs.sync.outputs.pages }}
+      MASHOV_RESULT: ${{ needs.sync.outputs.mashov }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/checkout@v4
@@ -112,6 +115,7 @@ jobs:
           fi
           failed=""
           [ "$SYNC_RESULT" = "success" ] || failed="sync ($SYNC_RESULT)"
+          if [ -n "$MASHOV_RESULT" ] && [ "$MASHOV_RESULT" != "ok" ]; then failed="${failed:+$failed, }Mashov ($MASHOV_RESULT)"; fi
           if [ "$DEPLOY_RESULT" != "success" ] && ! { [ "$DEPLOY_RESULT" = "skipped" ] && [ "$PAGES_ON" = "no" ]; }; then
             failed="${failed:+$failed, }deploy ($DEPLOY_RESULT)"
           fi

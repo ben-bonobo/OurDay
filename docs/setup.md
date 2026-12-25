@@ -13,7 +13,8 @@
 
 The workflow's last job, `report`, runs even when the others fail:
 
-- It writes `status/last-sync.json` and commits it to `main` (`[skip ci]`, and `status/**` is ignored by the push trigger, so it never starts another run). Fields: `time` (UTC), `event`, `run_id`, `run_url`, `sync`, `deploy` (each job's result) and `ok`. A skipped deploy counts as ok only when Pages is off. The file holds no kids' data and no secrets.
+- It writes `status/last-sync.json` and commits it to `main` (`[skip ci]`, and `status/**` is ignored by the push trigger, so it never starts another run). Fields: `time` (UTC), `event`, `run_id`, `run_url`, `sync`, `deploy` (each job's result), `mashov` (the sync's own word on Mashov: `ok`, `login`, `error`, `network` or `missing-login`) and `ok`. A skipped deploy counts as ok only when Pages is off. The file holds no kids' data and no secrets.
+- The sync job saves the last good data even when Mashov refuses the login or is down, so the job itself stays green; `mashov` is what turns that into an alert.
 - If `ok` is false, it opens an issue labelled `sync-failure` (or comments on the open one) with the run link and which job failed, mentioning the repo owner so GitHub notifies you. The next successful run comments and closes it.
 - Anything outside GitHub can check health by reading the raw file. A stale `time` (over a day old) means the workflow didn't run at all.
 

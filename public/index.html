@@ -1,4 +1,4 @@
-<!doctype html><html class="launch"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="theme-color" content="#6040D5"></head><body>
+<!doctype html><html lang="he" dir="rtl" class="launch"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="theme-color" content="#6040D5"></head><body>
 <style>
 html.launch,html.launch body{background:#6040d5!important;overflow:hidden}
 #launch,#gate{position:fixed;inset:0;display:grid;place-items:center;background:#6040d5;color:white;z-index:97}
@@ -823,7 +823,7 @@ function msgHtml(m, read){
   return `<details class="msg ${!read&&m.unread?"new":""}" data-mkey="${esc(m.key)}"><summary>
       <span class="fr">${esc(m.from)}</span><time class="t">${m.date?dm(m.date):""}</time>${CHEV}
       <span class="sb" dir="auto">${esc(m.subject)}</span>${S.tri[m.key]?.gist?`<span class="gi" dir="auto">${esc(S.tri[m.key].gist)}${S.tri[m.key].act?" · "+esc(S.tri[m.key].act):""}</span>`:""}</summary>
-      ${m.body ? `<div class="bd" dir="auto">${linkify(m.body)}${m.link?`\n<a href="${esc(m.link)}" target="_blank" rel="noopener">פתיחת הקישור</a>`:""}${m.files?"\n📎 יש קובץ מצורף במשו״ב":""}</div>`
+      ${m.body ? `<div class="bd" dir="auto">${linkify(m.body)}${/^https?:\/\//i.test(m.link||"")?`\n<a href="${esc(m.link)}" target="_blank" rel="noopener">פתיחת הקישור</a>`:""}${m.files?"\n📎 יש קובץ מצורף במשו״ב":""}</div>`
                : `<div class="lock">${m.unread?"לא נקראה במשו״ב. התוכן לא נשלף כדי לא לסמן אותה שם כנקראה.":"אין תוכן."} </div>`}
       <div class="mact"><button data-seen="${esc(m.key)}" data-to="${read?0:1}">${read?"↩ החזר לחדשות":"✓ סמן כנקרא"}</button><a class="op" href="${mashovUrl(m)}" target="_blank" rel="noopener">פתיחה במשו״ב</a></div>
     </details>`;
