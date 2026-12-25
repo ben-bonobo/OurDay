@@ -13,7 +13,7 @@ import { backupTicks, readBackup, sealBackup, backupChanged, type Backup } from 
 import "../public/looks.js";
 const Looks = (globalThis as any).OurDayLooks;
 
-const BUNDLE = "public/data/ourday.enc", SESSION = "state/session.enc", TICKS = "state/homework.enc", TICKS_URL = "state/ticks-url.txt", SEED = "scripts/seed.json"; // optional, never committed
+const BUNDLE = "public/data/ourday.enc", SESSION = "state/session.enc", TICKS = "state/homework.enc", TICKS_URL = "state/ticks-url.txt", CHAT_URL = "state/chat-url.txt", SEED = "scripts/seed.json"; // optional, never committed
 const env = (k: string) => (process.env[k] || "").trim();
 const readJson = async (p: string) => { try { return JSON.parse(await readFile(p, "utf8")); } catch { return null; } };
 const save = async (p: string, box: Box) => { await mkdir(p.slice(0, p.lastIndexOf("/")), { recursive: true }); await writeFile(p, JSON.stringify(box) + "\n"); };
@@ -75,6 +75,9 @@ if (bundle.docs["snap/current"]) {
 // writes its address to state/ticks-url.txt). The address travels inside the encrypted data to every device.
 const ticksUrl = (env("TICKS_URL") || (await readFile(TICKS_URL, "utf8").catch(() => "")).trim());
 if (/^https:\/\/[^\s]+$/.test(ticksUrl)) bundle.meta.tasksUrl = ticksUrl; else delete bundle.meta.tasksUrl;
+// Teacher chat Worker (worker/chat.mjs, deployed by .github/workflows/chat-worker.yml): parent devices only.
+const chatUrl = (env("CHAT_URL") || (await readFile(CHAT_URL, "utf8").catch(() => "")).trim());
+if (/^https:\/\/[^\s]+$/.test(chatUrl)) bundle.meta.chatUrl = chatUrl; else delete bundle.meta.chatUrl;
 // Fold every child's live channel into the git copy, and put back ticks the service lost.
 // Uses the access already published on Pages (this run's new links go live only after the deploy).
 let lookStates: Backup["kids"] | null = null;
@@ -119,6 +122,7 @@ const accessList = [...Object.values(bundle.meta.tasks as Record<string,{token:s
   ...Object.values((bundle.meta.looks ?? {}) as Record<string,{token:string}>)]
   .map(a => createHash("sha256").update(a.token).digest("hex"));
 await writeFile("public/data/task-access.json", JSON.stringify(accessList));
+await writeFile("public/data/chat-access.json", JSON.stringify(bundle.meta.chat ? [createHash("sha256").update(bundle.meta.chat.token).digest("hex")] : []));
 if (out.session && creds) await save(SESSION, await seal(out.session, sessPw));
 
 const r = out.result as Record<string, unknown>;

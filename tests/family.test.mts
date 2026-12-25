@@ -74,3 +74,19 @@ test("inbox read status gets a parent-only channel that stays the same across sy
   const again = await open(await sealFamily(parent, "test", box.salt), "test");
   assert.deepEqual(again.meta.inbox, parent.meta.inbox);
 });
+
+test("the teacher chat token is parent-only and stays the same across syncs", async () => {
+  const kids = ["gil", "libby"].map(id => ({ id, name: id, dated: [], tt: {} }));
+  const box = await sealFamily({ docs: { "snap/current": { kids, status: "ok" } }, meta: { chatUrl: "https://chat.test/" } }, "test");
+  const parent = await open(box, "test");
+  assert.match(parent.meta.chat.token, /^[0-9a-f]{64}$/);
+  assert.notEqual(parent.meta.chat.token, parent.meta.inbox.token);
+  for (const id of ["gil", "libby"]) {
+    const child = await open(box.views[id], parent.meta.invites[id].secret);
+    assert.equal(child.meta.chat, undefined);
+    assert.equal(child.meta.chatUrl, undefined);
+    assert.ok(!JSON.stringify(child).includes(parent.meta.chat.token));
+  }
+  const again = await open(await sealFamily(parent, "test", box.salt), "test");
+  assert.deepEqual(again.meta.chat, parent.meta.chat);
+});

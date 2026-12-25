@@ -43,7 +43,7 @@ function textOf(h?: string | null) {
   return t.split(/\r?\n/).map(l => l.trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
-class Client {
+export class Client {
   cookies: Record<string, string>; csrf: string;
   constructor(cookies?: Record<string, string>, csrf?: string) { this.cookies = { ...(cookies || {}) }; this.csrf = csrf || ""; }
   private headers(): Record<string, string> {
@@ -68,7 +68,7 @@ class Client {
   }
 }
 
-async function login(cr: Creds, year: number, dev: string) {
+export async function login(cr: Creds, year: number, dev: string) {
   const s = new Client();
   const r = await s.req("POST", "login", { semel: Number(cr.semel), year, username: cr.username, password: cr.password,
     IsBiometric: false, appName: "info.mashov.students", apiVersion: "4.20250101", appVersion: "4.20250101", appBuild: "4.20250101",

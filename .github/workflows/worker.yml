@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["worker/**", "scripts/deploy-worker.mjs", ".github/workflows/worker.yml"]
+    paths: ["worker/ticks.mjs", "scripts/deploy-worker.mjs", ".github/workflows/worker.yml"]
 
 concurrency:
   group: ourday-worker
