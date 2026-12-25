@@ -1,9 +1,10 @@
 {
-  "time": "2026-12-25T05:41:11.975Z",
+  "time": "2026-12-25T06:10:48.121Z",
   "event": "push",
-  "run_id": "51733568504",
-  "run_url": "https://github.com/ben-bonobo/OurDay/actions/runs/51733568504",
+  "run_id": "51737250214",
+  "run_url": "https://github.com/ben-bonobo/OurDay/actions/runs/51737250214",
   "sync": "success",
+  "mashov": "ok",
   "deploy": "success",
   "ok": true
 }
