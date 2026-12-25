@@ -1,0 +1,60 @@
+name: OurDay chat Worker
+
+# Deploys the parent teacher chat (worker/chat.mjs). Run it once by hand with "copy_login" ticked to give the
+# Worker the Mashov login from this repo's secrets; later deploys keep the Worker's secrets as they are.
+on:
+  workflow_dispatch:
+    inputs:
+      copy_login:
+        description: "Copy the Mashov login (MASHOV_USER, MASHOV_PASS) from the repo secrets to the Worker"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ["worker/chat.mjs", "scripts/deploy-chat-worker.mjs", ".github/workflows/chat-worker.yml"]
+
+concurrency:
+  group: ourday-chat-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write          # start a sync so parent devices get the Worker's address
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Find the Pages address
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "url=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url 2>/dev/null)" >> "$GITHUB_OUTPUT"
+      - name: Deploy the chat Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_URL: ${{ steps.pages.outputs.url }}
+          MASHOV_SEMEL: ${{ vars.MASHOV_SEMEL }}
+          COPY_LOGIN: ${{ inputs.copy_login == true }}
+          MASHOV_USER: ${{ inputs.copy_login == true && secrets.MASHOV_USER || '' }}
+          MASHOV_PASS: ${{ inputs.copy_login == true && secrets.MASHOV_PASS || '' }}
+        run: node scripts/deploy-chat-worker.mjs
+      - name: Save the address and start a sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f state/chat-url.txt ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/chat-url.txt
+          if git diff --cached --quiet; then echo "Address unchanged."; exit 0; fi
+          git commit -q -m "Chat Worker address"
+          for try in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+          gh workflow run nightly.yml --ref main

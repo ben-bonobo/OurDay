@@ -36,5 +36,8 @@ export async function sealFamily(bundle: { docs: Record<string, any>; meta: Reco
     token: createHmac("sha256", bundle.meta.inboxSecret).update("ourday/inbox-auth/v1").digest("hex"),
     key: createHmac("sha256", bundle.meta.inboxSecret).update("ourday/inbox-data/v1").digest("base64"),
   };
+  // Teacher chat (worker/chat.mjs): parent devices only. Kid views never get this token.
+  bundle.meta.chatSecret ??= randomBytes(32).toString("base64url");
+  bundle.meta.chat = { token: createHmac("sha256", bundle.meta.chatSecret).update("ourday/chat-auth/v1").digest("hex") };
   return { ...await seal(bundle, password, salt), views };
 }

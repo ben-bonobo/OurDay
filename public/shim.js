@@ -143,6 +143,10 @@
     if(typeof startTaskSync!=="function") return;
     for(const {client} of taskClients.values()) client.stop();
     taskClients.clear();taskStatus.clear();
+    // Teacher chat (chat.js): parent devices only, never in a kid view.
+    const chat=bundle.meta.chat, chatUrl=bundle.meta.chatUrl;
+    window.odChat=!kidView && chat?.token && /^https:\/\/[^\s]+$/.test(chatUrl||"") ? {url:chatUrl,token:chat.token} : null;
+    window.dispatchEvent(new Event("odchat"));
     const url=bundle.meta.tasksUrl;                  // the ticks Worker, set by the deploy workflow
     if(!/^https:\/\/[^\s]+$/.test(url||"")) return;   // no service yet: ticks stay on this device
     for(const kid of bundle.docs["snap/current"]?.kids||[]){
