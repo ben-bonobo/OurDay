@@ -79,11 +79,11 @@ if (bundle.docs["snap/current"]) {
     const kids = bundle.docs["snap/current"]?.kids ?? [];
     const valid = (kid: string, id: string) => !!kids.find((k: any) => k.id === kid)?.dated?.some((t: any) => t.kind === "hw" && t.key === id);
     const owner = (env("GITHUB_REPOSITORY_OWNER") || "ben-bonobo").toLowerCase();
-    const { backup, results } = await backupTicks({ backup: stored, tasks: bundle.meta.tasks, valid, origin: `https://${owner}.github.io` });
+    const { backup, results, reasons } = await backupTicks({ backup: stored, tasks: bundle.meta.tasks, valid, origin: `https://${owner}.github.io` });
     if (!box || backupChanged(stored, backup)) await save(TICKS, await sealBackup(backup, dashPw));
     // Only a word per child, never the ticks themselves (Actions logs are public).
     console.log("Homework ticks: " + (Object.entries(results).map(([k, v]) => k + " " + v).join(", ") || "no child links yet"));
-    if (Object.values(results).includes("error")) console.warn("::warning::Could not read homework ticks from the task service for: " + Object.keys(results).filter(k => results[k] === "error").join(", "));
+    if (Object.values(results).includes("error")) console.warn("::warning::Could not read homework ticks from the task service for: " + Object.keys(reasons).map(k => `${k} (${reasons[k]})`).join(", "));
   }
 }
 // Manual run with "rotate_link": issue a new link for that child, so the old one stops opening.
