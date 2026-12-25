@@ -3,7 +3,7 @@
 //   public/data/ourday.enc  dashboard data, unlocked in the browser with the dashboard password
 //   state/session.enc       Mashov session (cookies, device id), locked with the Mashov login
 import { createHash } from "node:crypto";
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, appendFile } from "node:fs/promises";
 import { runSync, type Creds } from "../src/mashov.mts";
 import { seal, open, type Box } from "../src/crypto.mts";
 import { createKeys, readBirthdays } from "../src/birthdays.mts";
@@ -74,3 +74,7 @@ const r = out.result as Record<string, unknown>;
 const why = r.ok ? null : !creds ? "login details missing" : String(r.note ?? r.status).slice(0, 120);
 // Only yes/no for each setting, never the values.
 console.log(JSON.stringify({ ok: r.ok ?? r.status === "ok", status: r.status ?? null, why, relogin: !!r.relogin, have: { MASHOV_USER: !!user, MASHOV_PASS: !!pass, MASHOV_SEMEL: !!semel }, at }));
+// Tell the workflow how Mashov went, so a rejected login or a Mashov outage raises the failure alert
+// even though this step itself succeeds (it still saves the last good data). Only a short status word.
+const mashov = !creds ? "missing-login" : r.ok ? "ok" : String(r.status || "error").replace(/[^a-z-]/g, "") || "error";
+if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `mashov=${mashov}\n`);

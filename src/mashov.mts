@@ -20,10 +20,19 @@ class Net extends Error {}
 const py = (v: unknown) => v === null || v === undefined ? "None" : v === true ? "True" : v === false ? "False" : String(v);
 const h12 = (...a: unknown[]) => createHash("sha1").update(a.map(py).join("|"), "utf8").digest("hex").slice(0, 12);
 const day = (s?: string | null) => (s || "").slice(0, 10) || null;
-const ilNow = () => new Date(Date.now() + 2 * 3600e3);              // IL standard time, as the old engine
+// Israel wall-clock time, summer time included. Dates below read it with getUTC*.
+const IL = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Jerusalem", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+export const ilOffsetMin = (d = new Date()) => {
+  const p = Object.fromEntries(IL.formatToParts(d).map(x => [x.type, x.value]));
+  return Math.round((Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(d.getTime() / 1000) * 1000) / 60000);
+};
+const ilNow = (d = new Date()) => new Date(d.getTime() + ilOffsetMin(d) * 60e3);
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (iso: string, n: number) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return isoDay(d); };
-const nowStamp = () => ilNow().toISOString().slice(0, 19) + "+02:00";
+export const nowStamp = (d = new Date()) => {
+  const off = ilOffsetMin(d), a = Math.abs(off);
+  return ilNow(d).toISOString().slice(0, 19) + (off < 0 ? "-" : "+") + String(Math.floor(a / 60)).padStart(2, "0") + ":" + String(a % 60).padStart(2, "0");
+};
 const unescapeHtml = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
   if (e[0] === "#") { const n = e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return isFinite(n) ? String.fromCodePoint(n) : m; }
   return ({ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " } as Record<string, string>)[e.toLowerCase()] ?? m;
@@ -88,14 +97,16 @@ export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: 
     }
     if (!s) { const l = await login(cr, year, dev); s = l.s; kids = l.kids; res.relogin = true; }
     const S = s; const K = kids || [];
-    const get = async (p: string, d: any = null) => {
+    // core = timetable, homework, holidays: a server error there keeps yesterday's data instead of publishing an empty day.
+    const get = async (p: string, d: any = null, core = false) => {
       const r = await S.req("GET", p);
       if (r.status === 401) throw new Fail("error", "החיבור פג באמצע הסנכרון.");
+      if (core && r.status >= 500) throw new Fail("error", `משו״ב החזיר שגיאה (${r.status}).`);
       if (r.status !== 200) return d;                        // 403 = feature off at this school
-      try { return await r.json(); } catch { return d; }
+      try { return await r.json(); } catch { if (core) throw new Fail("error", "משו״ב החזיר תשובה לא תקינה."); return d; }
     };
 
-    const holidays = ((await get("holidays", [])) || []).map((h: any) => ({ name: String(h.hollyDayName || "").trim(), start: day(h.startDate), end: day(h.endDate) }))
+    const holidays = ((await get("holidays", [], true)) || []).map((h: any) => ({ name: String(h.hollyDayName || "").trim(), start: day(h.startDate), end: day(h.endDate) }))
       .sort((a: any, b: any) => String(a.start).localeCompare(String(b.start)));
     let bells = ((await get("bells", [])) || []).map((b: any) => ({ n: b.lessonNumber || b.lesson, start: String(b.startTime || "").slice(0, 5), end: String(b.endTime || "").slice(0, 5) }));
     if (!bells.length || !bells.every((b: any) => b.n && b.start)) bells = old.bells || [];
@@ -110,7 +121,7 @@ export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: 
     for (const [i, k] of K.entries()) {
       const kid = KID_ID.find(([r]) => r.test(k.name))?.[1] || `kid${i + 1}`;
       const G = `students/${k.guid}/`;
-      const ttRaw: any[] = (await get(G + "timetable", [])) || [];
+      const ttRaw: any[] = (await get(G + "timetable", [], true)) || [];
       const subj: Record<string, string> = {};
       for (const t of ttRaw) subj[t.groupDetails.groupId] = String(t.groupDetails.subjectName || "").trim();
       const tt: Record<string, any[]> = {};
@@ -134,7 +145,7 @@ export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: 
         if (o.lesson !== undefined && o.lesson !== null) x.lesson = o.lesson;
         dated.push(x);
       };
-      for (const h of (await get(G + "homework", [])) || []) {
+      for (const h of (await get(G + "homework", [], true)) || []) {
         const given = day(h.lessonDate); if (!given) continue;
         const txt = String(h.homework || "").split(/\r?\n/).map((p: string) => p.trim()).filter(Boolean).join(" · ");
         add("hw", nextLesson(h.groupId, given), String(h.subjectName || subj[h.groupId] || "").trim(), txt, { given, raw: ["hw", h.groupId, given, h.lesson, txt] });
@@ -179,7 +190,8 @@ export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: 
       if (!t || seen.has(t) || (day(e.expirationDate || "9999") || "9999") < today) continue;
       seen.add(t); const link = /href="([^"]+)"/.exec(e.eventtext || "");
       const b: any = { board: true, date: null, from: "לוח מודעות", key: "n" + h12(t), subject: t, unread: false };
-      if (link) b.link = unescapeHtml(link[1]);
+      const href = link ? unescapeHtml(link[1]).trim() : "";
+      if (/^https?:\/\//i.test(href)) b.link = href;          // never javascript: or data: links from the board
       board.push(b);
     }
     for (const k of outKids) delete k._guid;
