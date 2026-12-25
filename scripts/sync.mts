@@ -10,6 +10,8 @@ import { seal, open, type Box } from "../src/crypto.mts";
 import { createKeys, readBirthdays } from "../src/birthdays.mts";
 import { sealFamily, rotateInvites } from "../src/family.mts";
 import { backupTicks, readBackup, sealBackup, backupChanged, type Backup } from "../src/homework.mts";
+import "../public/looks.js";
+const Looks = (globalThis as any).OurDayLooks;
 
 const BUNDLE = "public/data/ourday.enc", SESSION = "state/session.enc", TICKS = "state/homework.enc", TICKS_URL = "state/ticks-url.txt", SEED = "scripts/seed.json"; // optional, never committed
 const env = (k: string) => (process.env[k] || "").trim();
@@ -43,6 +45,7 @@ let session = {};
 const sessBox: Box | null = creds ? await readJson(SESSION) : null;
 if (sessBox) { try { session = await open(sessBox, sessPw); } catch { /* login changed: log in fresh */ } }
 
+const prevLooks = bundle.docs["snap/current"]?.looks;
 const out = await runSync({ creds, snap: bundle.docs["snap/current"] ?? null, inbox: bundle.docs["inbox/current"] ?? null, session });
 if (out.snap) bundle.docs["snap/current"] = out.snap;
 if (out.inbox) bundle.docs["inbox/current"] = out.inbox;
@@ -74,6 +77,7 @@ const ticksUrl = (env("TICKS_URL") || (await readFile(TICKS_URL, "utf8").catch((
 if (/^https:\/\/[^\s]+$/.test(ticksUrl)) bundle.meta.tasksUrl = ticksUrl; else delete bundle.meta.tasksUrl;
 // Fold every child's live channel into the git copy, and put back ticks the service lost.
 // Uses the access already published on Pages (this run's new links go live only after the deploy).
+let lookStates: Backup["kids"] | null = null;
 if (!bundle.meta.tasksUrl) console.log("Homework ticks: no ticks service yet (see docs/setup.md#homework-ticks)");
 else {
   const box: Box | null = await readJson(TICKS);
@@ -85,14 +89,23 @@ else {
     const messages: any[] = bundle.docs["inbox/current"]?.messages ?? [];
     // The inbox channel also keeps "cal:<event id>" marks for dates added to Google Calendar; those never expire.
     const valid = (kid: string, id: string) => kid === "inbox" ? id.startsWith("cal:") || messages.some(m => m.key === id)
+      : kid.startsWith("look-") ? Looks.validId(kid, id)
       : !!kids.find((k: any) => k.id === kid)?.dated?.some((t: any) => t.kind === "hw" && t.key === id);
     const owner = (env("GITHUB_REPOSITORY_OWNER") || "ben-bonobo").toLowerCase();
-    const { backup, results, reasons } = await backupTicks({ backup: stored, tasks: { ...bundle.meta.tasks, ...(bundle.meta.inbox ? { inbox: bundle.meta.inbox } : {}) }, valid, url: bundle.meta.tasksUrl, origin: `https://${owner}.github.io` });
+    // Personal looks ride the same Worker and the same git copy, as "look-gil", "look-libby" and "look-parents".
+    const lookChannels = Object.fromEntries(Object.entries(bundle.meta.looks ?? {}).map(([who, a]) => [who === "parents" ? "look-parents" : "look-" + who, a]));
+    const { backup, results, reasons } = await backupTicks({ backup: stored, tasks: { ...bundle.meta.tasks, ...(bundle.meta.inbox ? { inbox: bundle.meta.inbox } : {}), ...lookChannels }, valid, url: bundle.meta.tasksUrl, origin: `https://${owner}.github.io` });
     if (!box || backupChanged(stored, backup)) await save(TICKS, await sealBackup(backup, dashPw));
+    lookStates = backup.kids;
     // Only a word per child, never the ticks themselves (Actions logs are public).
     console.log("Homework ticks: " + (Object.entries(results).map(([k, v]) => k + " " + v).join(", ") || "no child links yet"));
     if (Object.values(results).includes("error")) console.warn("::warning::Could not read homework ticks from the ticks Worker for: " + Object.keys(reasons).map(k => `${k} (${reasons[k]})`).join(", "));
   }
+}
+// Copy everyone's look into the data, so a new device (and a child's phone, for the parents' icons) starts with it.
+if (bundle.docs["snap/current"]) {
+  const looks = lookStates ? Object.assign({}, ...Object.entries(lookStates).filter(([c]) => c.startsWith("look-")).map(([c, s]) => Looks.group(s, c))) : prevLooks;
+  if (looks && Object.keys(looks).length) bundle.docs["snap/current"].looks = looks; else delete bundle.docs["snap/current"].looks;
 }
 // Manual run with "rotate_link": issue a new link for that child, so the old one stops opening.
 const rotated = rotateInvites(bundle.meta, env("ROTATE_LINK"));
@@ -102,7 +115,8 @@ bundle.meta = { ...bundle.meta, configured: !!creds, lastResult: { ...out.result
 
 await save(BUNDLE, await sealFamily(bundle, dashPw, salt));
 // Only publish token digests. The per-child credentials remain in the encrypted boxes.
-const accessList = [...Object.values(bundle.meta.tasks as Record<string,{token:string}>), ...(bundle.meta.inbox ? [bundle.meta.inbox] : [])]
+const accessList = [...Object.values(bundle.meta.tasks as Record<string,{token:string}>), ...(bundle.meta.inbox ? [bundle.meta.inbox] : []),
+  ...Object.values((bundle.meta.looks ?? {}) as Record<string,{token:string}>)]
   .map(a => createHash("sha256").update(a.token).digest("hex"));
 await writeFile("public/data/task-access.json", JSON.stringify(accessList));
 if (out.session && creds) await save(SESSION, await seal(out.session, sessPw));

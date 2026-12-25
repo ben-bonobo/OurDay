@@ -6,7 +6,7 @@ import { seal, open, type Box } from "./crypto.mts";
 
 const KEEP_MS = 90 * 86400000;   // same rule as the devices: drop finished items after 90 days
 
-export type Entry = { done: boolean; time: number; uid?: string };
+export type Entry = { done: boolean; time: number; uid?: string; value?: string };
 export type State = Record<string, Entry>;
 export type Access = { token: string; key: string };
 export type Backup = { v: 1; kids: Record<string, State> };
@@ -34,7 +34,8 @@ export function clean(raw: unknown): State {
   const out: State = {};
   if (!raw || typeof raw !== "object") return out;
   for (const [id, e] of Object.entries(raw as Record<string, any>)) {
-    if (e && typeof e.done === "boolean" && Number.isFinite(e.time)) out[id] = { done: e.done, time: e.time, ...(typeof e.uid === "string" ? { uid: e.uid } : {}) };
+    if (e && typeof e.done === "boolean" && Number.isFinite(e.time)) out[id] = { done: e.done, time: e.time, ...(typeof e.uid === "string" ? { uid: e.uid } : {}),
+      ...(typeof e.value === "string" ? { value: e.value.slice(0, 40) } : {}) };
   }
   return out;
 }
