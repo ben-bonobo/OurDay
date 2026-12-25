@@ -20,6 +20,7 @@ The workflow's last job, `report`, runs even when the others fail:
 
 ## Notes
 
-- The schedule is `0 22 * * *` UTC (midnight in Israel in winter). GitHub may start scheduled runs some minutes late.
+- The schedule is `0 22 * * *` UTC (midnight in Israel in winter) plus `0 13 * * 0-5` UTC (3 PM Sunday to Friday, so homework posted after class shows the same afternoon). GitHub may start scheduled runs some minutes late.
+- Pull requests run the tests (`.github/workflows/tests.yml`).
 - On a public repo, Actions minutes are free. On a private repo, GitHub's free plan gives 2,000 minutes a month (a run takes about a minute) but publishes Pages only from public repos.
 - Kid view: add `#<kid>` to the page address for a read-only view of one child.

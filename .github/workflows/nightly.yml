@@ -3,6 +3,7 @@ name: OurDay nightly sync
 on:
   schedule:
     - cron: "0 22 * * *"        # midnight in Israel (winter), 1 AM in summer; GitHub may start it a little late
+    - cron: "0 13 * * 0-5"      # Sun–Fri afternoon (3 PM winter, 4 PM summer): homework posted after class shows the same day
   workflow_dispatch:
   push:
     branches: [main]

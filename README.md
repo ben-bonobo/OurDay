@@ -1,11 +1,11 @@
 # OurDay
 
-A small family dashboard for the school day: timetable, homework, tests and school messages, pulled each night from [Mashov](https://web.mashov.info) and shown as a phone-friendly page you can add to your home screen.
+A small family dashboard for the school day: timetable, homework, tests and school messages, pulled each night and again in the afternoon from [Mashov](https://web.mashov.info) and shown as a phone-friendly page you can add to your home screen.
 
 ## How it works
 
 ```
-GitHub Actions (every night)            GitHub Pages
+GitHub Actions (night + 3 PM)          GitHub Pages
   scripts/sync.mts                        public/index.html + shim.js
    ├─ logs in to Mashov (repo secrets)     ├─ asks for the dashboard password
    ├─ builds the day's data                └─ decrypts data/ourday.enc in the browser
@@ -27,7 +27,8 @@ GitHub Actions (every night)            GitHub Pages
 
 | Path | What it is |
 |---|---|
-| `.github/workflows/nightly.yml` | Nightly job: sync, commit the encrypted data, publish to Pages |
+| `.github/workflows/nightly.yml` | Nightly and afternoon job: sync, commit the encrypted data, publish to Pages |
+| `.github/workflows/tests.yml` | Runs the tests on every pull request |
 | `scripts/sync.mts` | The sync entry point (Node 24, no dependencies) |
 | `scripts/sync-status.mjs` | Builds `status/last-sync.json` from the run's job results |
 | `status/last-sync.json` | Result of the latest run, readable without a GitHub login |
