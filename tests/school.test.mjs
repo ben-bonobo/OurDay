@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm";
 
 const ctx = { TextEncoder, Date, encodeURIComponent };
 runInNewContext(readFileSync("public/school.js", "utf8"), ctx);
-const { custodyOn, findDate, upcomingTests, streak, toIcs } = ctx.OurDaySchool;
+const { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs } = ctx.OurDaySchool;
 
 test("custody follows the shared-parenting pattern and the synced anchor", () => {
   // Thu 3.12.2026 Dad, Fri–Sat 4–5.12 Mom (default anchor 27.11 is a Dad weekend)
@@ -92,4 +92,20 @@ test("the evening digest covers the next school day and stays short", () => {
   assert.equal(buildDigest(snap, "2026-12-25"), "OurDay · ביום ראשון, 27.12\nאצל אמא\nגיל: עד 09:35 · שיעורי בית 1 · לתיק: בגדי ספורט ונעליים\nמבחן במתמטיקה (גיל) ב־28.12\nיום הולדת לסבתא 🎂");
   assert.equal(buildDigest(snap, "2027-01-25"), "OurDay · מחר, 26.1\nט״ו בשבט: אין לימודים");
   assert.equal(buildDigest(snap, "2026-12-27"), null);   // Monday: nobody has lessons
+});
+
+test("upcoming dates split into tests, holidays and birthdays", () => {
+  const snap = {
+    holidays: [{ start: "2026-12-14", end: "2026-12-22", name: "חנוכה" }, { start: "2027-03-23", name: "פורים" },
+               { start: "2026-12-24", end: "2027-01-02", name: "חופשה" }, { start: "2026-11-01", name: "עבר" }],
+    birthdays: [{ date: "12-30", name: "דנה" }, { date: "01-05", name: "יואב" }, { date: "02-29", name: "נועם" }],
+  };
+  const tests = [{ kid: "a", name: "דנה", date: "2026-12-28", subject: "מתמטיקה" }];
+  const d = upcomingDates(snap, "2026-12-25", tests, true);
+  assert.deepEqual(d.holidays.map(h => h.name), ["חופשה", "פורים"]);
+  assert.deepEqual(d.birthdays.map(b => b.start), ["2026-12-30", "2027-01-05", "2028-02-29"]);
+  assert.equal(d.birthdays[0].name, "יום הולדת לדנה");
+  assert.equal(d.tests[0].name, "מבחן במתמטיקה · דנה");
+  const none = upcomingDates({}, "2026-12-25");
+  assert.equal(none.tests.length + none.holidays.length + none.birthdays.length, 0);
 });

@@ -40,8 +40,8 @@ function finishLaunch(){
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: 620px column. Header (title · status · theme · sync · key) → tabs (מערכת / הודעות).
-   מערכת: day strip → holiday note → pickup → one sheet per child (alerts, homework, lesson rows) → upcoming holidays. */
+/* Layout: 620px column. Header (title · status · share · settings · theme) → top menu (כולם / each child / הודעות for parents).
+   מערכת: day strip → holiday note → pickup → one sheet per child (alerts, homework, lesson rows) → upcoming tests, holidays, birthdays (one section each). */
 :root{
   --bg:#F6F6F8;--surface:#FFFFFF;--raised:#EFEFF3;--line:#E4E4EA;
   --hi:#141418;--mid:#55555F;--lo:#8A8A94;
@@ -70,7 +70,7 @@ function finishLaunch(){
 html{background:var(--bg)}body{background:transparent}
 html{transition:background .6s}
 body{margin:0;color:var(--hi);font:400 19px/1.5 var(--ui);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;direction:rtl;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 calc(104px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 calc(32px + env(safe-area-inset-bottom,0px));
   transition:background .2s,color .2s}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
@@ -101,18 +101,24 @@ p,.txt{text-wrap:pretty}
 .ib:hover{background:var(--raised);color:var(--hi)}.ib:active{transform:scale(.97)}
 .ib[aria-busy=true] svg{animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(-360deg)}}
-.tabs,.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:14px;background:var(--raised)}
-.tabs button,.seg button{height:50px;border-radius:10px;color:var(--mid);font-weight:600;font-size:18px;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:background .15s,color .15s}
-.tabs button[aria-selected=true],.seg button[aria-pressed=true]{background:var(--surface);color:var(--hi);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--raised)}
+.seg button{height:50px;min-width:0;border-radius:10px;color:var(--mid);font-weight:600;font-size:18px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;transition:background .15s,color .15s}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--hi);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .seg button[aria-pressed=true][data-k]{color:var(--kc);background:var(--ks)}
-.tabs{position:fixed;z-index:8;left:0;right:0;bottom:0;border-radius:0;padding:8px max(16px,env(safe-area-inset-left,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px));
-  background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);grid-auto-columns:minmax(0,180px);justify-content:center}
-.tabs button{height:56px;flex-direction:column;gap:2px;font-size:14px}
-.tabs button .ti{font-size:24px;line-height:1;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
-.tabs button[aria-selected=true]{background:var(--accent-soft);color:var(--accent);box-shadow:none}
-.tabs button[aria-selected=true] .ti{transform:translateY(-2px) scale(1.12)}
-.tabs .badge{position:absolute;margin:-30px -34px 0 0}
-.tabs button{position:relative}
+.seg button[data-msg][aria-pressed=true]{color:var(--accent);background:var(--accent-soft);box-shadow:none}
+.seg button{position:relative}.seg .badge{position:absolute;top:3px;inset-inline-end:3px;min-width:20px;height:20px;padding:0 5px;font-size:12px;line-height:20px}
+@media (max-width:400px){.seg button{font-size:16px;gap:4px}.par .top h1 .nm{display:none}}
+/* parent settings */
+#setDlg{border:0;padding:0;border-radius:18px;background:transparent;color:var(--hi)}
+#setDlg::backdrop{background:rgba(0,0,0,.45)}
+#setDlg .p{box-sizing:border-box;width:min(420px,92vw);background:var(--bg);border-radius:18px;padding:20px;display:grid;gap:16px}
+#setDlg h2{margin:0;font:700 22px var(--ui)}
+#setDlg label{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:60px;border-radius:14px;background:var(--surface);border:1px solid var(--line);cursor:pointer}
+#setDlg label .tx{flex:1;display:grid;gap:2px}#setDlg label small{font-size:14px;color:var(--lo)}
+#setDlg input[type=checkbox]{appearance:none;flex:none;width:48px;height:28px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}
+#setDlg input[type=checkbox]::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:inset-inline-start .18s var(--ease)}
+#setDlg input[type=checkbox]:checked{background:var(--accent)}#setDlg input[type=checkbox]:checked::after{inset-inline-start:23px}
+#setDlg .close{height:48px;border-radius:12px;background:var(--accent);color:#fff;font-weight:600}
 .badge{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--accent);color:#fff;font:600 13px/22px var(--ui);text-align:center}
 
 /* week nav */
@@ -319,7 +325,7 @@ p,.txt{text-wrap:pretty}
 .whob button span{font-size:44px;line-height:1}
 .whob button:active{transform:scale(.96)}
 
-/* holidays list */
+/* upcoming dates: tests, holidays, birthdays */
 .sec{margin:32px 4px 0;font:700 23px/1.2 var(--ui);display:flex;align-items:center;gap:8px}
 .sec .mini{margin-inline-start:auto}
 .hl{list-style:none;margin:12px 0 0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:16px}
@@ -329,6 +335,9 @@ p,.txt{text-wrap:pretty}
 .hl .he{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--hol-soft);font-size:18px;flex:none;align-self:center}
 .hl .dr{margin-inline-start:auto;color:var(--lo);font:400 15px var(--ui);font-variant-numeric:tabular-nums;white-space:nowrap}
 .hl .in{font-size:14px;color:var(--accent);white-space:nowrap}
+.hl[data-k=test] .he{background:var(--accent-soft)}
+.hl[data-k=bday] .he{background:var(--wait-soft)}
+.hl + .sec{margin-top:24px}
 
 /* messages */
 .inbox{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -416,15 +425,16 @@ a,.msg *{overflow-wrap:anywhere}
     <div class="top">
       <h1><svg class="mark" aria-hidden="true" viewBox="85 95 1084 1084"><use href="#ourday-star"/></svg><span class="nm" dir="ltr">OurDay</span></h1>
       <span class="st" id="st"><i></i><span id="stTxt" class="t">טוען…</span></span>
+      <button class="ib" id="setBtn" aria-label="הגדרות" title="הגדרות" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       <button class="ib" id="themeBtn" aria-label="מצב לילה" title="מצב יום / לילה (D)"></button>
     </div>
 
-    <div class="seg" id="kidSeg" role="group" aria-label="ילד" hidden></div>
+    <nav class="seg" id="kidSeg" aria-label="תפריט" hidden></nav>
   </header>
 
   <div class="note" data-p="bad" id="alert" hidden><span class="ic" aria-hidden="true">⚠️</span><span><b id="alertT"></b> <span id="alertP"></span></span></div>
 
-  <section id="pane-tt" role="tabpanel" aria-labelledby="tab-tt">
+  <section id="pane-tt">
     <div class="wkn">
       <button class="ib" id="wkPrev" aria-label="שבוע קודם" title="שבוע קודם (→)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="wkl" id="wkLbl" title="בחירת תאריך"><span id="wkTxt" class="t"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
@@ -437,11 +447,10 @@ a,.msg *{overflow-wrap:anywhere}
     <div id="dayNotes"></div>
     <div class="dt" id="dt"></div>
     <div id="kids"><div class="sheet"><div class="sk" style="width:40%"></div><div class="sk"></div><div class="sk" style="width:70%"></div></div></div>
-    <h2 class="sec" id="holTitle" hidden>תאריכים מיוחדים<button class="mini lnk" id="icsBtn" hidden>הוספה ליומן</button></h2>
-    <ul class="hl" id="hol" hidden></ul>
+    <div id="dates"></div>
   </section>
 
-  <section id="pane-msg" role="tabpanel" aria-labelledby="tab-msg" hidden>
+  <section id="pane-msg" aria-label="הודעות" hidden>
     <div class="mh" id="todoHead" hidden><h2>לטיפול</h2><span class="c" id="nTodo"></span></div>
     <div class="todo" id="todo" hidden></div>
     <div class="mh"><h2>חדשות</h2><span class="c" id="nNew"></span><button id="readAll" hidden>סמן הכל כנקרא</button></div>
@@ -450,10 +459,9 @@ a,.msg *{overflow-wrap:anywhere}
     <div class="inbox read" id="inboxRead" hidden></div>
   </section>
 </div>
-<div class="tabs" role="tablist">
-      <button role="tab" id="tab-tt" aria-selected="true" aria-controls="pane-tt"><span class="ti" aria-hidden="true">🎒</span>מערכת</button>
-      <button role="tab" id="tab-msg" aria-selected="false" aria-controls="pane-msg"><span class="ti" aria-hidden="true">💬</span>הודעות<span class="badge" id="unread" hidden></span></button>
-    </div>
+<dialog id="setDlg" aria-labelledby="setTitle"><div class="p"><h2 id="setTitle">הגדרות</h2>
+  <label><span class="tx"><b>הודעות בתפריט</b><small>הודעות ממשו״ב, רק במכשירים של ההורים</small></span><input type="checkbox" id="setMsg"></label>
+  <button class="close" id="setClose">סגירה</button></div></dialog>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div class="hero" id="hero" aria-hidden="true"><span class="e" id="heroE">🏆</span><span id="heroT"></span></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -492,17 +500,6 @@ const allKids = () => S.snap?.kids || [];
 const kidsShown = () => allKids().filter(k => S.lock ? k.id===S.lock : (S.kid==="*" || k.id===S.kid));
 const lessonsOf = (k, iso) => (k.tt?.[String(wd(iso)+1)]||[]).slice().sort((a,b)=>a.n-b.n);
 const birthdayNames = iso => (S.snap?.birthdays || []).filter(b => b.date === iso.slice(5)).map(b => b.name);
-function specialDates(sn, today, tests = [], many = false) {
-  const dates = (sn.holidays || []).filter(h => (h.end || h.start) >= today).slice(0,4);
-  for (const t of tests.slice(0,6)) dates.push({ start: t.date, test: true, kid: t.kid, name: `מבחן${t.subject ? " ב" + t.subject : ""}${many ? " · " + t.name : ""}` });
-  for (const b of sn.birthdays || []) {
-    let year = Number(today.slice(0,4));
-    if (b.date < today.slice(5)) year++;
-    if (b.date === "02-29") while (new Date(Date.UTC(year,1,29)).getUTCMonth() !== 1) year++;
-    dates.push({ start: year + "-" + b.date, birthday: true, name: "יום הולדת ל" + b.name });
-  }
-  return dates.sort((a,b) => a.start.localeCompare(b.start));
-}
 const holidayOn = iso => (S.snap?.holidays||[]).find(h => h.start <= iso && iso <= (h.end||h.start));
 const hasLessons = iso => allKids().some(k => lessonsOf(k,iso).length);
 const lastEnd = (k, iso) => toMin(bell(lessonsOf(k,iso).at(-1)?.n).end);
@@ -584,15 +581,15 @@ const openItems = () => { const today = nowIL().iso;
 function renderHead(){
   const kids = allKids();
   if (!["*",...kids.map(k=>k.id)].includes(S.kid)) S.kid = "*";
-  const seg = $("#kidSeg");
-  seg.innerHTML = [{id:"*",name:"כולם"},...kids].map(k => `<button data-kid="${esc(k.id)}" ${k.id!=="*"?`data-k="${esc(k.id)}"`:""} aria-pressed="${k.id===S.kid}">${k.id==="*"?"":`<span aria-hidden="true">${emo(k.id)}</span>`}${esc(k.name)}</button>`).join("");
-  seg.hidden = kids.length < 2 || !!S.lock;
-  if (!S.parent) S.tab = "tt";
-  document.querySelector(".tabs").hidden = !S.parent;
-  $("#tab-tt").setAttribute("aria-selected", S.tab==="tt"); $("#tab-msg").setAttribute("aria-selected", S.tab==="msg");
+  const seg = $("#kidSeg"), msgOn = showMsg();
+  if (!msgOn) S.tab = "tt";
+  const un = msgOn ? (S.inbox||[]).filter(m=>!S.seen[m.key]).length : 0;
+  seg.innerHTML = [{id:"*",name:"כולם"},...kids].map(k => `<button data-kid="${esc(k.id)}" ${k.id!=="*"?`data-k="${esc(k.id)}"`:""} aria-pressed="${S.tab==="tt"&&k.id===S.kid}">${k.id==="*"?"":`<span aria-hidden="true">${emo(k.id)}</span>`}${esc(k.name)}</button>`).join("")
+    + (msgOn ? `<button data-msg aria-pressed="${S.tab==="msg"}"><span aria-hidden="true">💬</span>הודעות${un?`<span class="badge" aria-label="${un} חדשות">${un}</span>`:""}</button>` : "");
+  seg.hidden = !!S.lock || (kids.length < 2 && !msgOn);
+  $("#setBtn").hidden = !S.parent;
+  document.body.classList.toggle("par", !!S.parent);
   $("#pane-tt").hidden = S.tab!=="tt"; $("#pane-msg").hidden = S.tab!=="msg";
-  const un = (S.inbox||[]).filter(m=>!S.seen[m.key]).length;
-  $("#unread").hidden = !un; $("#unread").textContent = un;
   const st = $("#st"), t = $("#stTxt"), sn = S.snap;
   if (!S.loaded) return;
   const bad = sn && (sn.status === "error" || sn.status === "login");
@@ -718,14 +715,27 @@ function renderTT(){
       ${packHtml}${hwHtml}${recHtml}${alHtml}
     </article>`;
   }).join("");
-  const up = specialDates(sn, today, testsAhead(), kidsShown().length > 1);
-  $("#holTitle").hidden = $("#hol").hidden = !up.length;
-  $("#icsBtn").hidden = !S.parent;
-  $("#hol").innerHTML = up.map(h => { const n = diff(today,h.start); return `<li><span class="he" aria-hidden="true">${h.test?"📝":h.birthday?"🎂":/קיץ|סוף/.test(h.name)?"☀️":/חנוכה/.test(h.name)?"🕎":/פסח/.test(h.name)?"🍷":/פורים/.test(h.name)?"🎭":/בחירות/.test(h.name)?"🗳️":/סוכות/.test(h.name)?"🌿":/עצמאות/.test(h.name)?"🇮🇱":/שבועות/.test(h.name)?"🌾":"🎉"}</span><span class="nm">${esc(h.name)}</span><span class="in">${n>1?`בעוד ${n} ימים`:n===1?"מחר":h.birthday||h.test?"היום":"עכשיו"}</span><span class="dr" dir="ltr">${dm(h.start)}${h.end&&h.end!==h.start?`–${dm(h.end)}`:""}</span></li>`; }).join("");
+  renderDates(sn, today);
+}
+
+// Upcoming dates, each kind in its own section: tests, school holidays, family birthdays.
+const holEmoji = name => /קיץ|סוף/.test(name)?"☀️":/חנוכה/.test(name)?"🕎":/פסח/.test(name)?"🍷":/פורים/.test(name)?"🎭":/בחירות/.test(name)?"🗳️":/סוכות/.test(name)?"🌿":/עצמאות/.test(name)?"🇮🇱":/שבועות/.test(name)?"🌾":"🎉";
+function renderDates(sn, today) {
+  const d = OurDaySchool.upcomingDates(sn, today, testsAhead(), kidsShown().length > 1);
+  const when = (h, ongoing) => { const n = diff(today, h.start); return n > 1 ? `בעוד ${n} ימים` : n === 1 ? "מחר" : ongoing ? "עכשיו" : "היום"; };
+  const row = (h, icon, ongoing) => `<li><span class="he" aria-hidden="true">${icon}</span><span class="nm">${esc(h.name)}</span><span class="in">${when(h, ongoing)}</span><span class="dr" dir="ltr">${dm(h.start)}${h.end&&h.end!==h.start?`–${dm(h.end)}`:""}</span></li>`;
+  const secs = [
+    { k: "test", title: "מבחנים קרובים", items: d.tests.map(h => row(h, "📝")) },
+    { k: "hol", title: "חופשות וחגים", items: d.holidays.map(h => row(h, holEmoji(h.name), true)) },
+    { k: "bday", title: "ימי הולדת", items: d.birthdays.map(h => row(h, "🎂")) },
+  ].filter(x => x.items.length);
+  $("#dates").innerHTML = secs.map((x, i) => `<h2 class="sec" id="dates-${x.k}">${x.title}${i === 0 && S.parent ? `<button class="mini lnk" id="icsBtn">הוספה ליומן</button>` : ""}</h2>
+    <ul class="hl" data-k="${x.k}" aria-labelledby="dates-${x.k}">${x.items.join("")}</ul>`).join("");
 }
 
 // Calendar file with holidays, birthdays and the next tests of every child. Shared on phones, downloaded elsewhere.
-$("#icsBtn").onclick = async () => {
+$("#dates").onclick = e => { if (e.target.closest("#icsBtn")) exportIcs(); };
+async function exportIcs() {
   const sn = S.snap; if (!sn) return;
   const today = nowIL().iso, stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
   const text = OurDaySchool.toIcs({ holidays: sn.holidays, birthdays: sn.birthdays, tests: OurDaySchool.upcomingTests(allKids(), today, 60) }, today, stamp);
@@ -736,7 +746,7 @@ $("#icsBtn").onclick = async () => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = "ourday.ics"; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast("קובץ היומן ירד. פתיחה שלו מוסיפה את התאריכים ליומן שתבחר.");
-};
+}
 function linkify(s){ return esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">קישור</a>'); }
 const MV = "https://web.mashov.info/students/main/";
 const mashovUrl = m => m.board ? MV+"messageBoard" : m.cid ? MV+"mailbox/conversation/"+encodeURIComponent(m.cid) : MV+"mailbox";
@@ -890,10 +900,16 @@ function confetti(kid){
 }
 let tt; function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("on"),4000); }
 
-function setTab(t){ S.tab = t; ls.set("tab",t); renderHead(); }
-$("#tab-tt").onclick = () => setTab("tt");
-$("#tab-msg").onclick = () => setTab("msg");
-$("#kidSeg").onclick = e => { const b = e.target.closest("[data-kid]"); if (!b) return; S.kid = b.dataset.kid; ls.set("kid",S.kid); render(); };
+// Messages: parents only, and only while the parent setting keeps them in the top menu.
+const showMsg = () => S.parent && !S.lock && ls.get("showMsg", true);
+function setTab(t){ if (t==="msg" && !showMsg()) t = "tt"; S.tab = t; ls.set("tab",t); renderHead(); }
+$("#kidSeg").onclick = e => {
+  if (e.target.closest("[data-msg]")) { setTab("msg"); return; }
+  const b = e.target.closest("[data-kid]"); if (!b) return; S.kid = b.dataset.kid; ls.set("kid",S.kid); S.tab = "tt"; ls.set("tab","tt"); render(); };
+$("#setBtn").onclick = () => { if (!S.parent) return; $("#setMsg").checked = ls.get("showMsg", true); $("#setDlg").showModal(); };
+$("#setMsg").onchange = e => { ls.set("showMsg", e.target.checked); renderHead(); toast(e.target.checked ? "ההודעות מופיעות בתפריט" : "ההודעות הוסתרו מהתפריט"); };
+$("#setClose").onclick = () => $("#setDlg").close();
+$("#setDlg").onclick = e => { if (e.target.id === "setDlg") $("#setDlg").close(); };
 function goWeek(n, sel){ S.wk = n; S.sel = sel || null; renderTT(); const k = $("#kids"); k.classList.remove("slide-l","slide-r"); void k.offsetWidth; k.classList.add(n > (goWeek.last??0) ? "slide-l" : "slide-r"); goWeek.last = n; navigator.vibrate?.(8); }
 $("#wkPrev").onclick = () => goWeek(S.wk-1);
 $("#wkNext").onclick = () => goWeek(S.wk+1);
@@ -907,11 +923,11 @@ $("#themeBtn").onclick = () => { S.theme = { auto:"light", light:"dark", dark:"a
 document.addEventListener("keydown", e => {
   if (e.target.closest("input") || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key==="d"||e.key==="D"||e.key==="ג") $("#themeBtn").click();
-  if (e.key==="m"||e.key==="M"||e.key==="צ") setTab(S.tab==="tt"?"msg":"tt");
+  if ((e.key==="m"||e.key==="M"||e.key==="צ") && showMsg()) setTab(S.tab==="tt"?"msg":"tt");
   if (e.shiftKey && (e.key==="ArrowLeft"||e.key==="ArrowRight")) { goWeek(S.wk + (e.key==="ArrowLeft"?1:-1)); return; }
   if (e.key==="ArrowLeft"||e.key==="ArrowRight") { const d = stripDays(), i = d.findIndex(x=>x.iso===selDay(d)) + (e.key==="ArrowLeft"?1:-1); if (d[i]) { S.sel = d[i].iso; renderTT(); } }
   const kids = allKids(); const i = +e.key - 1;
-  if (i>=0 && i<=kids.length) { S.kid = i ? kids[i-1].id : "*"; ls.set("kid",S.kid); render(); }
+  if (i>=0 && i<=kids.length) { S.kid = i ? kids[i-1].id : "*"; ls.set("kid",S.kid); S.tab = "tt"; render(); }
 });
 
 setInterval(() => { applyTheme(); renderHead(); renderTT(); }, 60000);
