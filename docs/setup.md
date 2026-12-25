@@ -18,6 +18,17 @@ Actions → *OurDay nightly sync* → Run workflow → pick `rotate_link`: `gil`
 
 Optional. In Telegram, message @BotFather, send `/newbot` and copy the token. Send your new bot any message, then open `https://api.telegram.org/bot<token>/getUpdates` and copy `message.chat.id`. Add both as repo secrets: `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Test with Actions → *OurDay evening digest* → Run workflow. Delete the secrets to stop it.
 
+## Homework in git
+
+Nothing to set up: the sync uses the child access already inside the encrypted data, the same as a phone.
+
+- Each run (night, afternoon, and every push to `main`) asks the task service for each child's ticks, using the links that are live on Pages. A new link from `rotate_link` is picked up on the run after it.
+- It merges them into `state/homework.enc` (AES-GCM, key from `DASH_PASSWORD`) with the devices' rule: the newest change per homework item wins, and items gone from Mashov drop out after 90 days. The file is committed with the nightly data, only when it changed.
+- If git has ticks the service lacks (D1 lost or emptied, or a fresh child link), the run writes them back. If a device writes at the same moment, the run backs off and tries on the next run.
+- If the service can't be reached or its data can't be opened, the copy in git stays as it was and the run shows a warning. This does not count as a failed sync.
+- Changing `DASH_PASSWORD` starts the dashboard and the task channels over, so the old copy can't be opened; the run warns and leaves the file alone.
+- The log shows one word per child and never the ticks (Actions logs are public). Reading the copy needs `DASH_PASSWORD`.
+
 ## Failure alerts
 
 The workflow's last job, `report`, runs even when the others fail:

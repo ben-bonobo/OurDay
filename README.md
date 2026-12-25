@@ -15,7 +15,8 @@ GitHub Actions (night + 3 PM)          GitHub Pages
 
 - **Nothing readable is stored here.** The dashboard data is encrypted with a password before it is committed, and the page decrypts it in your browser. The Mashov session (cookies and device id) is kept in `state/session.enc`, encrypted with the Mashov login, so Mashov doesn't treat every night as a new device.
 - **The Mashov login never leaves GitHub's secret store.** The job reads it from repo secrets and never prints it.
-- **Homework** syncs both ways using encrypted per-child snapshots. Open each device once to import existing check marks. Changes are queued locally while offline. The app checks every 15 seconds while visible, and on reconnect and resume. Inbox read status stays on each device. The service runs on ChatGPT Sites with D1. The Pages build publishes only credential digests in data/task-access.json. Resetting the dashboard password rotates child access and starts new task channels.
+- **Homework** syncs both ways using encrypted per-child snapshots. Open each device once to import existing check marks. Changes are queued locally while offline. The app checks every 15 seconds while visible, and on reconnect and resume. Inbox read status stays on each device. The live service runs on ChatGPT Sites with D1. The Pages build publishes only credential digests in data/task-access.json. Resetting the dashboard password rotates child access and starts new task channels.
+- **Homework in git:** every workflow run reads each child's ticks from the service and keeps a copy in `state/homework.enc`, sealed with `DASH_PASSWORD` (a commit only when something changed). If the service lost or emptied a channel, the run writes the missing ticks back (newest change per item wins, as on the devices), so a lost D1 or a new child link comes back on the next run. The log says only `saved`, `unchanged`, `restored`, `conflict` or `error` per child. See [docs/setup.md](docs/setup.md#homework-in-git).
 - **Kids' phones:** unlock the parent page, tap the phone, then share privately via the system share sheet, copy a link, or scan the QR. Open in the phone’s regular browser. Each link grants ongoing access to one child’s timetable and dated items. Anyone with the link can read that view. No parent inbox or sibling data is included.
 - **New link for one child:** Actions → *OurDay nightly sync* → Run workflow → `rotate_link` (gil, libby or both). That child's old link stops opening after the run; send the new one from the share dialog. The parent password and the other child's link stay as they are.
 - **Custody:** the weekly pattern (Mon+Wed Dad, Sun+Tue Mom, Thursday and the weekend alternate) is anchored by the `CUSTODY_ANCHOR` repo variable, a Friday whose weekend is with Dad (default 2026-11-27). It is synced, so every device, kids' phones included, shows the same.
@@ -39,6 +40,8 @@ GitHub Actions (night + 3 PM)          GitHub Pages
 | `scripts/digest.mts` | Evening digest: decrypts the data in the Actions run and sends the next-day note |
 | `scripts/sync-status.mjs` | Builds `status/last-sync.json` from the run's job results |
 | `status/last-sync.json` | Result of the latest run, readable without a GitHub login |
+| `src/homework.mts` | Homework copy in git: reads, merges and restores each child's ticks |
+| `state/homework.enc` | Copy of the homework ticks, sealed with `DASH_PASSWORD` |
 | `src/mashov.mts` | Mashov client: timetable, homework, events, messages |
 | `public/school.js` | Pure page helpers: custody, upcoming tests, homework streak, calendar file |
 | `src/crypto.mts` | PBKDF2 + AES-GCM, same format as the page uses |
