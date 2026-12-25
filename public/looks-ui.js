@@ -73,7 +73,7 @@ function lookParty(kid, { preview = false, canvas = null } = {}) {
     for (let i = 0; i < (preview ? 22 : 40); i++) P.push({ x: Math.random() * W, y: -30 - Math.random() * H * .6, vx: (Math.random() - .5) * .6, vy: 2 + Math.random() * 3,
       g: .06, r: (Math.random() - .5) * .6, vr: (Math.random() - .5) * .04, e: i % 4 === 3 ? emojis[1 + (i % 2)] : icon, size: 22 + Math.random() * 14 });
   }
-  let t = 0; const run = ++lookParty.run;
+  let t = 0; const run = lookParty.run = (lookParty.run || 0) + 1;   // a new celebration stops the one before
   (function step() {
     if (run !== lookParty.run) return;
     x.clearRect(0, 0, W, H); t++;

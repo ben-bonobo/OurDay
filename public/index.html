@@ -118,6 +118,8 @@ p,.txt{text-wrap:pretty}
 #setDlg input[type=checkbox]{appearance:none;flex:none;width:48px;height:28px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}
 #setDlg input[type=checkbox]::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:inset-inline-start .18s var(--ease)}
 #setDlg input[type=checkbox]:checked{background:var(--accent)}#setDlg input[type=checkbox]:checked::after{inset-inline-start:23px}
+#setDlg .lkrow{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:60px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-align:start;color:var(--hi)}
+#setDlg .lkrow .tx{flex:1;display:grid;gap:2px}#setDlg .lkrow small{font-size:14px;color:var(--lo)}#setDlg .lkrow svg{color:var(--lo)}
 #setDlg .close{height:48px;border-radius:12px;background:var(--accent);color:#fff;font-weight:600}
 .badge{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--accent);color:#fff;font:600 13px/22px var(--ui);text-align:center}
 
@@ -487,6 +489,7 @@ a,.msg *{overflow-wrap:anywhere}
 </div>
 <dialog id="setDlg" aria-labelledby="setTitle"><div class="p"><h2 id="setTitle">הגדרות</h2>
   <label><span class="tx"><b>הודעות בתפריט</b><small>הודעות ממשו״ב, רק במכשירים של ההורים</small></span><input type="checkbox" id="setMsg"></label>
+  <button class="lkrow" id="setLooks"><span class="tx"><b>אייקון, צבע ואפקטים</b><small>לכל אחד במשפחה</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
   <button class="close" id="setClose">סגירה</button></div></dialog>
 <dialog id="calDlg" aria-labelledby="calTitle"><div class="p"><h2 id="calTitle">הוספה ליומן גוגל</h2>
   <p class="how">כל תאריך נפתח במסך ההוספה של גוגל: בוחרים שם יומן ושומרים.</p>
@@ -942,6 +945,7 @@ $("#kidSeg").onclick = e => {
   if (e.target.closest("[data-msg]")) { setTab("msg"); return; }
   const b = e.target.closest("[data-kid]"); if (!b) return; S.kid = b.dataset.kid; ls.set("kid",S.kid); S.tab = "tt"; ls.set("tab","tt"); render(); };
 $("#setBtn").onclick = () => { if (!S.parent) return; $("#setMsg").checked = ls.get("showMsg", true); $("#setDlg").showModal(); };
+$("#setLooks").onclick = () => { $("#setDlg").close(); openLooks(S.kid !== "*" ? S.kid : undefined); };
 $("#setMsg").onchange = e => { ls.set("showMsg", e.target.checked); renderHead(); toast(e.target.checked ? "ההודעות מופיעות בתפריט" : "ההודעות הוסתרו מהתפריט"); };
 $("#setClose").onclick = () => $("#setDlg").close();
 $("#setDlg").onclick = e => { if (e.target.id === "setDlg") $("#setDlg").close(); };
@@ -999,7 +1003,7 @@ applyTheme(); renderHead();
   }
   // personal looks: icon, colour, world, celebration, sounds (synced per person through the ticks Worker)
   db.collection("looks").onSnapshot(qs => { const n = {}; qs.docs.forEach(d => n[d.id] = d.data()); S.lookDocs = n; if (applyLooks()) render(); }, () => {});
-  $("#lookBtn").hidden = !editableLooks().length;
+  $("#lookBtn").hidden = S.parent || !editableLooks().length;
   render();
 })();
 </script>
