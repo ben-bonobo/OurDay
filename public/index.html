@@ -338,6 +338,31 @@ p,.txt{text-wrap:pretty}
 .hl[data-k=test] .he{background:var(--accent-soft)}
 .hl[data-k=bday] .he{background:var(--wait-soft)}
 .hl + .sec{margin-top:24px}
+.sec .mini.lnk{min-height:44px;padding:0 8px;color:var(--accent);font:500 17px var(--ui);display:inline-flex;align-items:center;gap:6px}
+.sec .mini .n{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--accent);color:#fff;font:600 13px/22px var(--ui);text-align:center}
+
+/* add dates to Google Calendar: one approval per date on Google's own screen */
+#calDlg{border:0;padding:0;border-radius:18px;background:transparent;color:var(--hi);max-height:88vh}
+#calDlg::backdrop{background:rgba(0,0,0,.45)}
+#calDlg .p{box-sizing:border-box;width:min(480px,94vw);max-height:88vh;overflow:auto;background:var(--bg);border-radius:18px;padding:20px;display:grid;gap:12px;overscroll-behavior:contain}
+#calDlg h2{margin:0;font:700 22px var(--ui)}
+#calDlg .how{margin:0;color:var(--mid);font-size:16px}
+#calDlg h3{margin:8px 4px 0;font:600 16px var(--ui);color:var(--mid)}
+#calDlg ul{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+#calDlg li{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 10px;min-height:56px;border-top:1px solid var(--line)}
+#calDlg li:first-child{border-top:0}
+#calDlg li .nm{flex:1;min-width:0;display:grid}#calDlg li .nm small{color:var(--lo);font-size:14px;font-variant-numeric:tabular-nums}
+#calDlg li .he{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--hol-soft);font-size:18px;flex:none}
+#calDlg li[data-k=test] .he{background:var(--accent-soft)}#calDlg li[data-k=bday] .he{background:var(--wait-soft)}
+#calDlg .add{flex:none;height:44px;padding:0 16px;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:16px;display:inline-flex;align-items:center;text-decoration:none;transition:transform .12s}
+#calDlg .add:active{transform:scale(.97)}
+#calDlg .ok{flex:none;display:inline-flex;align-items:center;gap:4px;color:var(--pos);font-weight:600;font-size:16px}
+#calDlg .undo{flex:none;height:44px;padding:0 8px;color:var(--lo);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+#calDlg li.done .nm b{color:var(--mid);font-weight:500}
+#calDlg li.pop{animation:calpop .22s var(--ease)}@keyframes calpop{50%{transform:scale(1.02)}}
+#calDlg .foot{display:flex;align-items:center;gap:12px;margin-top:4px}
+#calDlg .ics{color:var(--accent);font-size:15px;min-height:44px;padding:0 4px}
+#calDlg .close{margin-inline-start:auto;height:48px;padding:0 24px;border-radius:12px;background:var(--raised);color:var(--hi);font-weight:600}
 
 /* messages */
 .inbox{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -462,6 +487,10 @@ a,.msg *{overflow-wrap:anywhere}
 <dialog id="setDlg" aria-labelledby="setTitle"><div class="p"><h2 id="setTitle">הגדרות</h2>
   <label><span class="tx"><b>הודעות בתפריט</b><small>הודעות ממשו״ב, רק במכשירים של ההורים</small></span><input type="checkbox" id="setMsg"></label>
   <button class="close" id="setClose">סגירה</button></div></dialog>
+<dialog id="calDlg" aria-labelledby="calTitle"><div class="p"><h2 id="calTitle">הוספה ליומן גוגל</h2>
+  <p class="how">כל תאריך נפתח במסך ההוספה של גוגל: בוחרים שם יומן ושומרים.</p>
+  <div id="calList"></div>
+  <div class="foot"><button class="ics" id="icsFile">קובץ יומן לכל התאריכים</button><button class="close" id="calClose">סגירה</button></div></div></dialog>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div class="hero" id="hero" aria-hidden="true"><span class="e" id="heroE">🏆</span><span id="heroT"></span></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -482,7 +511,7 @@ const CHEV = `<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill=
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ls = { get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}} };
-const S = { snap:null, loaded:false, kid:ls.get("kid","*"), tab:ls.get("tab","tt"), sel:null, theme:ls.get("theme2","auto"), db:null, owner:false, parent:false, lock:null, wk:0, done:{}, localDone:false, inbox:null, seen:{}, celebrated:{} };
+const S = { snap:null, loaded:false, kid:ls.get("kid","*"), tab:ls.get("tab","tt"), sel:null, theme:ls.get("theme2","auto"), db:null, owner:false, parent:false, lock:null, wk:0, done:{}, localDone:false, inbox:null, seen:{}, cal:{}, celebrated:{} };
 
 const parts = d => Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d).map(p=>[p.type,p.value]));
 const nowIL = () => { const p = parts(new Date()); return { iso:`${p.year}-${p.month}-${p.day}`, min:+p.hour*60 + +p.minute }; };
@@ -729,12 +758,48 @@ function renderDates(sn, today) {
     { k: "hol", title: "חופשות וחגים", items: d.holidays.map(h => row(h, holEmoji(h.name), true)) },
     { k: "bday", title: "ימי הולדת", items: d.birthdays.map(h => row(h, "🎂")) },
   ].filter(x => x.items.length);
-  $("#dates").innerHTML = secs.map((x, i) => `<h2 class="sec" id="dates-${x.k}">${x.title}${i === 0 && S.parent ? `<button class="mini lnk" id="icsBtn">הוספה ליומן</button>` : ""}</h2>
+  $("#dates").innerHTML = secs.map((x, i) => `<h2 class="sec" id="dates-${x.k}">${x.title}${i === 0 && S.parent ? calBtn() : ""}</h2>
     <ul class="hl" data-k="${x.k}" aria-labelledby="dates-${x.k}">${x.items.join("")}</ul>`).join("");
 }
 
 // Calendar file with holidays, birthdays and the next tests of every child. Shared on phones, downloaded elsewhere.
-$("#dates").onclick = e => { if (e.target.closest("#icsBtn")) exportIcs(); };
+$("#dates").onclick = e => { if (e.target.closest("#icsBtn")) openCal(); };
+
+// Google Calendar, one date at a time: each row opens Google's own add-event screen, where the parent picks the
+// calendar and presses Save. Rows already sent there stay marked (synced between parent devices) so nothing is added twice.
+const calEvents = () => { const sn = S.snap, today = nowIL().iso; return sn ? OurDaySchool.calendarEvents(
+  { holidays: sn.holidays, birthdays: sn.birthdays, tests: OurDaySchool.upcomingTests(allKids(), today, 60) }, today) : []; };
+function calBtn(){ const n = calEvents().filter(e => !S.cal[e.id]).length;
+  return `<button class="mini lnk" id="icsBtn" aria-haspopup="dialog">הוספה ליומן${n?`<span class="n" aria-label="${n} לא נוספו">${n}</span>`:""}</button>`; }
+const CAL_GROUPS = [["test","מבחנים"],["hol","חופשות וחגים"],["bday","ימי הולדת"]];
+function renderCal(pop){
+  const ev = calEvents(), today = nowIL().iso;
+  const icon = e => e.kind==="test" ? "📝" : e.kind==="bday" ? "🎂" : holEmoji(e.title);
+  const when = e => { const n = diff(today, e.start);
+    const span = e.kind==="hol" && diff(e.start, e.end) > 1 ? `–${dm(new Date(D(e.end) - 864e5).toISOString().slice(0,10))}` : "";
+    return `<span dir="ltr">${dm(e.start)}${span}</span> · ${n>1?`בעוד ${n} ימים`:n===1?"מחר":"היום"}${e.yearly?" · כל שנה":""}`; };
+  const row = e => { const done = !!S.cal[e.id];
+    return `<li data-k="${e.kind}" data-id="${esc(e.id)}" class="${done?"done":""} ${pop===e.id?"pop":""}"><span class="he" aria-hidden="true">${icon(e)}</span>
+      <span class="nm"><b>${esc(e.title)}</b><small>${when(e)}</small></span>
+      ${done ? `<span class="ok">✓ נוסף</span><button class="undo" data-uncal="${esc(e.id)}" aria-label="ביטול הסימון של ${esc(e.title)}">ביטול</button>`
+             : `<a class="add" href="${esc(OurDaySchool.googleCalendarUrl(e))}" target="_blank" rel="noopener" data-cal="${esc(e.id)}" aria-label="הוספה ליומן גוגל: ${esc(e.title)}">הוספה</a>`}</li>`; };
+  $("#calList").innerHTML = ev.length ? CAL_GROUPS.map(([k,t]) => { const g = ev.filter(e => e.kind===k);
+    return g.length ? `<h3>${t}</h3><ul>${g.map(row).join("")}</ul>` : ""; }).join("") : `<p class="how">אין תאריכים קרובים להוספה.</p>`;
+}
+function openCal(){ if (!S.parent || !S.snap) return; renderCal(); $("#calDlg").showModal(); }
+async function markCal(id, on){
+  on ? (S.cal[id] = { at: new Date().toISOString() }) : delete S.cal[id];
+  renderCal(on ? id : null); renderDates(S.snap, nowIL().iso);
+  try { const r = S.db.collection("calAdded").doc(id); on ? await r.set(S.cal[id]) : await r.delete(); } catch {}
+}
+$("#calList").onclick = e => {
+  const a = e.target.closest("[data-cal]");
+  if (a) { const id = a.dataset.cal; setTimeout(() => markCal(id, true), 0); toast("נפתח מסך ההוספה של גוגל. התאריך נוסף רק אחרי שמירה שם."); return; }
+  const u = e.target.closest("[data-uncal]"); if (u) markCal(u.dataset.uncal, false);
+};
+$("#icsFile").onclick = () => exportIcs();
+$("#calClose").onclick = () => $("#calDlg").close();
+$("#calDlg").onclick = e => { if (e.target.id === "calDlg") $("#calDlg").close(); };
 async function exportIcs() {
   const sn = S.snap; if (!sn) return;
   const today = nowIL().iso, stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
@@ -958,6 +1023,8 @@ applyTheme(); renderHead();
   if (S.parent) {
     db.doc("inbox/current").onSnapshot(s => { S.inbox = s.exists ? (s.data().messages||[]) : []; renderHead(); renderInbox(); }, () => {});
     db.collection("inboxRead").onSnapshot(qs => { const n = {}; qs.docs.forEach(d => n[d.id] = d.data()); S.seen = n; renderHead(); renderInbox(); }, () => {});
+    db.collection("calAdded").onSnapshot(qs => { const n = {}; qs.docs.forEach(d => n[d.id] = d.data()); S.cal = n;
+      if (S.snap) renderDates(S.snap, nowIL().iso); if ($("#calDlg").open) renderCal(); }, () => {});
   }
   render();
 })();

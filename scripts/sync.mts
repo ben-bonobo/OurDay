@@ -83,7 +83,8 @@ else {
   if (stored) {
     const kids = bundle.docs["snap/current"]?.kids ?? [];
     const messages: any[] = bundle.docs["inbox/current"]?.messages ?? [];
-    const valid = (kid: string, id: string) => kid === "inbox" ? messages.some(m => m.key === id)
+    // The inbox channel also keeps "cal:<event id>" marks for dates added to Google Calendar; those never expire.
+    const valid = (kid: string, id: string) => kid === "inbox" ? id.startsWith("cal:") || messages.some(m => m.key === id)
       : !!kids.find((k: any) => k.id === kid)?.dated?.some((t: any) => t.kind === "hw" && t.key === id);
     const owner = (env("GITHUB_REPOSITORY_OWNER") || "ben-bonobo").toLowerCase();
     const { backup, results, reasons } = await backupTicks({ backup: stored, tasks: { ...bundle.meta.tasks, ...(bundle.meta.inbox ? { inbox: bundle.meta.inbox } : {}) }, valid, url: bundle.meta.tasksUrl, origin: `https://${owner}.github.io` });

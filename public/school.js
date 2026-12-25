@@ -86,19 +86,36 @@
     }
     return out.concat(cur).join("\r\n ");
   }
-  function toIcs({ holidays = [], birthdays = [], tests = [] }, today, stamp) {
-    const ev = (uid, start, end, title, extra = []) => ["BEGIN:VEVENT", `UID:${uid}@ourday`, `DTSTAMP:${stamp}`,
-      `DTSTART;VALUE=DATE:${compact(start)}`, `DTEND;VALUE=DATE:${compact(end)}`, `SUMMARY:${esc(title)}`, "TRANSP:TRANSPARENT", ...extra, "END:VEVENT"];
-    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//OurDay//HE", "CALSCALE:GREGORIAN", "X-WR-CALNAME:OurDay"];
+  // Upcoming dates as calendar events: school holidays, tests, and yearly birthdays. One list feeds both the
+  // Google Calendar links and the .ics file, so an event keeps the same id wherever it goes. end is exclusive.
+  const tag = s => encodeURIComponent(s).replace(/%/g, "");
+  function calendarEvents({ holidays = [], birthdays = [], tests = [] }, today) {
+    const out = [];
     for (const h of holidays) if (h.start && (h.end || h.start) >= today)
-      lines.push(...ev(`hol-${compact(h.start)}`, h.start, add(h.end || h.start, 1), h.name));
+      out.push({ id: `hol-${compact(h.start)}`, kind: "hol", title: h.name, start: h.start, end: add(h.end || h.start, 1) });
     for (const b of birthdays) {
       const start = nextBirthday(b.date, today);
-      lines.push(...ev(`bday-${b.date}-${encodeURIComponent(b.name).replace(/%/g, "")}`, start, add(start, 1), "יום הולדת ל" + b.name, ["RRULE:FREQ=YEARLY"]));
+      out.push({ id: `bday-${b.date}-${tag(b.name)}`, kind: "bday", title: "יום הולדת ל" + b.name, start, end: add(start, 1), yearly: true });
     }
     for (const t of tests)
-      lines.push(...ev(`test-${t.kid}-${compact(t.date)}-${encodeURIComponent(t.subject).replace(/%/g, "").slice(0, 40)}`, t.date, add(t.date, 1),
-        `מבחן${t.subject ? " ב" + t.subject : ""} · ${t.name}`, t.text ? [`DESCRIPTION:${esc(t.text)}`] : []));
+      out.push({ id: `test-${t.kid}-${compact(t.date)}-${tag(t.subject).slice(0, 40)}`, kind: "test", title: `מבחן${t.subject ? " ב" + t.subject : ""} · ${t.name}`,
+        start: t.date, end: add(t.date, 1), details: t.text || "" });
+    return out.sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+  }
+
+  // Google Calendar's own add-event screen, filled in. Nothing is saved until the parent presses Save there.
+  function googleCalendarUrl(e) {
+    const q = new URLSearchParams({ action: "TEMPLATE", text: e.title, dates: `${compact(e.start)}/${compact(e.end)}`,
+      details: (e.details ? e.details + "\n\n" : "") + "נוסף מ-OurDay" });
+    if (e.yearly) q.set("recur", "RRULE:FREQ=YEARLY");
+    return "https://calendar.google.com/calendar/render?" + q;
+  }
+
+  function toIcs(data, today, stamp) {
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//OurDay//HE", "CALSCALE:GREGORIAN", "X-WR-CALNAME:OurDay"];
+    for (const e of calendarEvents(data, today))
+      lines.push("BEGIN:VEVENT", `UID:${e.id}@ourday`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${compact(e.start)}`, `DTEND;VALUE=DATE:${compact(e.end)}`,
+        `SUMMARY:${esc(e.title)}`, "TRANSP:TRANSPARENT", ...(e.yearly ? ["RRULE:FREQ=YEARLY"] : []), ...(e.details ? [`DESCRIPTION:${esc(e.details)}`] : []), "END:VEVENT");
     lines.push("END:VCALENDAR");
     return lines.map(fold).join("\r\n") + "\r\n";
   }
@@ -148,5 +165,5 @@
     return lines.join("\n");
   }
 
-  root.OurDaySchool = { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs, packFor, hwType, buildDigest, DEFAULT_ANCHOR };
+  root.OurDaySchool = { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs, calendarEvents, googleCalendarUrl, packFor, hwType, buildDigest, DEFAULT_ANCHOR };
 })(typeof window !== "undefined" ? window : globalThis);

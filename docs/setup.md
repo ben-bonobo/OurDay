@@ -20,7 +20,7 @@ Optional. In Telegram, message @BotFather, send `/newbot` and copy the token. Se
 
 ## Homework ticks
 
-Ticks, and inbox read status on parent devices, move between devices through a free Cloudflare Worker (`ourday-ticks`) that commits them to the `ticks` branch. Read status has its own channel (`meta.inbox` in the parent data, never in a child view), so it is backed up as `inbox` in `state/homework.enc` too. Its address is in `state/ticks-url.txt`; every sync puts it inside the encrypted data for each device.
+Ticks, and inbox read status and Google Calendar marks (*✓ נוסף*) on parent devices, move between devices through a free Cloudflare Worker (`ourday-ticks`) that commits them to the `ticks` branch. Read status has its own channel (`meta.inbox` in the parent data, never in a child view); calendar marks ride in the same channel as `cal:<event id>` and never expire. The channel is backed up as `inbox` in `state/homework.enc` too. Its address is in `state/ticks-url.txt`; every sync puts it inside the encrypted data for each device.
 
 **This repo's Worker is deployed** (account of the repo owner, `https://ourday-ticks.ben-naaman.workers.dev/`). It needs one secret, set in the Cloudflare dashboard so no workflow ever handles it:
 
