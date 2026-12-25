@@ -3,7 +3,8 @@
 import { readFile, writeFile, appendFile } from "node:fs/promises";
 
 const env = k => (process.env[k] || "").trim();
-const need = ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "TICKS_GITHUB_TOKEN", "PAGES_URL", "GITHUB_REPOSITORY"];
+// TICKS_GITHUB_TOKEN is optional: without it the Worker keeps the GITHUB_TOKEN secret already set in the Cloudflare dashboard.
+const need = ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "PAGES_URL", "GITHUB_REPOSITORY"];
 const missing = need.filter(k => !env(k));
 if (missing.length) {
   console.log("::notice::The ticks Worker is not deployed: missing " + missing.join(", ") + ". See docs/setup.md#homework-ticks.");
@@ -25,10 +26,10 @@ const bindings = [
   { type: "plain_text", name: "TICKS_BRANCH", text: "ticks" },
   { type: "plain_text", name: "ACCESS_URL", text: new URL("data/task-access.json", pages).href },
   { type: "plain_text", name: "ALLOWED_ORIGIN", text: pages.origin },
-  { type: "secret_text", name: "GITHUB_TOKEN", text: env("TICKS_GITHUB_TOKEN") },
+  ...(env("TICKS_GITHUB_TOKEN") ? [{ type: "secret_text", name: "GITHUB_TOKEN", text: env("TICKS_GITHUB_TOKEN") }] : []),
 ];
 const form = new FormData();
-form.append("metadata", new Blob([JSON.stringify({ main_module: "ticks.mjs", compatibility_date: "2025-01-01", bindings })], { type: "application/json" }));
+form.append("metadata", new Blob([JSON.stringify({ main_module: "ticks.mjs", compatibility_date: "2025-01-01", bindings, keep_bindings: ["secret_text"] })], { type: "application/json" }));
 form.append("ticks.mjs", new Blob([await readFile("worker/ticks.mjs")], { type: "application/javascript+module" }), "ticks.mjs");
 const up = await cf(`/workers/scripts/${NAME}`, { method: "PUT", body: form });
 if (!up.ok) { console.log("::error::Uploading the Worker failed: " + why(up)); process.exit(1); }
@@ -47,6 +48,7 @@ const on = await cf(`/workers/scripts/${NAME}/subdomain`, { method: "POST", head
 if (!on.ok) { console.log("::error::Could not turn on the workers.dev address: " + why(on)); process.exit(1); }
 const url = `https://${NAME}.${sub.body.result.subdomain}.workers.dev/`;
 
+if (!env("TICKS_GITHUB_TOKEN")) console.log("No TICKS_GITHUB_TOKEN repo secret: kept the Worker's own GITHUB_TOKEN secret.");
 // Smoke test: an unknown link must be refused with 403 (Worker up, access list readable). New addresses take a moment.
 let status = 0;
 for (let i = 0; i < 12 && status !== 403; i++) {
