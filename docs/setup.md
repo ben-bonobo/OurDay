@@ -37,6 +37,25 @@ How it holds up:
 - Polls are conditional GitHub reads, so an unchanged poll doesn't use up the token's hourly limit.
 - `TICKS_URL` (repo variable) overrides `state/ticks-url.txt` if you ever host the Worker elsewhere.
 
+## Teacher chat
+
+Parent-only chat with teachers through Mashov mail (*הודעות* → *שיחות עם מורים*), served by a second Worker, `ourday-chat`, on the same Cloudflare account. It deploys by itself when `worker/chat.mjs` changes on `main` (Actions → *OurDay chat Worker*), using the same `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets, saves its address to `state/chat-url.txt` and starts a sync so parent devices get it.
+
+**Give it the Mashov login, once** (either way):
+
+- **From GitHub:** Actions → *OurDay chat Worker* → Run workflow → tick **copy_login** → Run. It copies `MASHOV_USER` and `MASHOV_PASS` from the repo secrets into the Worker's secrets. Later deploys keep them.
+- **Or by hand:** dash.cloudflare.com → *Workers & Pages* → **ourday-chat** → *Settings* → *Variables and Secrets* → Add → Type **Secret**: `MASHOV_USER`, then again for `MASHOV_PASS` → Deploy. (`MASHOV_SEMEL` comes from the repo variable.)
+
+Until it has the login, the chat shows a line saying so and sends nothing.
+
+How it holds up:
+
+- **Access:** only the parent token (`meta.chat`, inside the encrypted parent data) is served; the Worker checks `sha256(token)` against `data/chat-access.json` on Pages and the request's origin. Changing `DASH_PASSWORD` starts a new token.
+- **Mashov session:** kept in a KV namespace (`ourday-chat`), sealed with a key made from the Mashov password, with a fixed device id so Mashov sees one known device. If the API token lacks *Workers KV Storage: Edit*, the Worker still runs and keeps the session in memory (more logins). Its own session doesn't end the nightly sync's (checked on Dec 25, 2026).
+- **Guardrails:** individual teachers only; replies only where the teacher allows them; body up to 4,000 characters, sent as escaped text; files PDF, images, Word, Excel, PowerPoint or text, up to 5 × 10 MB; 20 sends a day; a refused login pauses logins for an hour; a failed upload deletes the half-made draft.
+- **Nothing stored:** conversations load live; the Worker logs only a short error code; message text never goes to git, Actions logs or the device's storage.
+- **Unofficial API:** the send flow follows Mashov's own web app (draft → `mail/messages/{id}/files` → `mail/messages/{id}`). If Mashov changes it, sending fails with an error in the chat and nothing goes out.
+
 ## Second copy of the ticks
 
 Nothing to set up: the sync uses the child access already inside the encrypted data, the same as a phone.

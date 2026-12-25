@@ -195,7 +195,7 @@
     <button class="send" data-send aria-label="שליחה" disabled>${I.send}</button>
     <input type="file" data-file accept="${ACCEPT}" multiple hidden></div>`;
   function chips(el) {
-    el.querySelector("[data-chips]").innerHTML = pending.map((f, i) => `<span class="chip"><span>${esc(f.name)} · ${f.size < 1048576 ? Math.max(1, Math.round(f.size / 1024)) + "KB" : (f.size / 1048576).toFixed(1) + "MB"}</span><button type="button" data-rm="${i}" aria-label="הסרת ${esc(f.name)}">✕</button></span>`).join("");
+    el.querySelector("[data-chips]").innerHTML = pending.map((f, i) => `<span class="chip"><span><bdi>${esc(f.name)}</bdi> · ${f.size < 1048576 ? Math.max(1, Math.round(f.size / 1024)) + "KB" : (f.size / 1048576).toFixed(1) + "MB"}</span><button type="button" data-rm="${i}" aria-label="הסרת ${esc(f.name)}">✕</button></span>`).join("");
     ready(el);
   }
   function ready(el) { const b = el.querySelector("[data-send]"); if (b) b.disabled = !!undoTimer || (!el.querySelector("[data-text]").value.trim() && !pending.length); }
