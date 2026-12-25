@@ -8,7 +8,7 @@ const sha = s => createHash('sha256').update(s).digest('hex');
 const env = { REPO: 'me/ourday', TICKS_BRANCH: 'ticks', ACCESS_URL: 'https://pages.test/data/task-access.json', ALLOWED_ORIGIN: 'https://me.github.io', GITHUB_TOKEN: 'ghp_test' };
 
 // A fake GitHub contents API with real blob-sha compare-and-set, ETags, and branch creation.
-function github({ digests }) {
+function github({ digests, denyWrites = false }) {
   const files = new Map(); let branch = false, n = 0, calls = [], down = false;
   const reply = (body, status = 200, headers = {}) => new Response(body === null ? null : JSON.stringify(body), { status, headers });
   const fetch = async (url, init = {}) => {
@@ -16,6 +16,7 @@ function github({ digests }) {
     if (url.startsWith(env.ACCESS_URL)) return reply(digests);
     if (down) return reply({ message: 'down' }, 502);
     assert.equal(init.headers.authorization, 'Bearer ghp_test');
+    if (denyWrites && (init.method || 'GET') !== 'GET') return reply({ message: 'Resource not accessible by personal access token' }, 403);
     const path = url.replace('https://api.github.com/repos/me/ourday', '');
     if (path.startsWith('/git/ref/heads/ticks')) return branch ? reply({ object: { sha: 'x' } }) : reply({}, 404);
     if (path === '/git/trees') return reply({ sha: 'tree1' }, 201);
@@ -82,7 +83,12 @@ test('the Worker refuses unknown links, bad input and stale revisions, and repor
   const [s1, row1] = await post({ token: a.token, revision: 0, payload: 'BBBB' });
   assert.deepEqual([s1, row1], [409, { revision: 1, payload: 'AAAA' }]);
   gh.down = true;
-  assert.equal((await post({ token: a.token }))[0], 503);
+  const [s503, body503] = await post({ token: a.token });
+  assert.deepEqual([s503, body503.why], [503, 'github read 502']);
+  const ro = github({ digests: [sha(a.token)], denyWrites: true });
+  const roHandle = makeHandler({ fetch: ro.fetch });
+  const r = await roHandle(new Request('https://ticks.test/', { method: 'POST', body: JSON.stringify({ token: a.token, revision: 0, payload: 'AAAA' }) }), env);
+  assert.deepEqual([r.status, (await r.json()).why], [503, 'github tree 403']);   // a read-only token says so
   const pre = await handle(new Request('https://ticks.test/', { method: 'OPTIONS' }), env);
   assert.equal(pre.status, 204);
   assert.equal((await handle(new Request('https://ticks.test/'), env)).status, 405);

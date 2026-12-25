@@ -57,9 +57,14 @@ export function makeHandler({ fetch: f = fetch, now = () => Date.now() } = {}) {
     if (r.ok) return;
     if (r.status !== 404) throw new Error("github ref " + r.status);
     // Start the ticks branch from an empty commit, so it holds only tick files.
-    const tree = await (await gh(env, "/git/trees", { method: "POST", body: JSON.stringify({ tree: [{ path: "README.md", mode: "100644", type: "blob",
-      content: "Encrypted homework ticks written by the OurDay Worker. Nothing here is readable without the child links.\n" }] }) })).json();
-    const commit = await (await gh(env, "/git/commits", { method: "POST", body: JSON.stringify({ message: "Start the ticks branch", tree: tree.sha, parents: [] }) })).json();
+    const step = async (what, path, body) => {
+      const res = await gh(env, path, { method: "POST", body: JSON.stringify(body) });
+      if (!res.ok) throw new Error(`github ${what} ${res.status}`);
+      return res.json();
+    };
+    const tree = await step("tree", "/git/trees", { tree: [{ path: "README.md", mode: "100644", type: "blob",
+      content: "Encrypted homework ticks written by the OurDay Worker. Nothing here is readable without the child links.\n" }] });
+    const commit = await step("commit", "/git/commits", { message: "Start the ticks branch", tree: tree.sha, parents: [] });
     const made = await gh(env, "/git/refs", { method: "POST", body: JSON.stringify({ ref: "refs/heads/" + branch(env), sha: commit.sha }) });
     if (!made.ok && made.status !== 422) throw new Error("github branch " + made.status);
   }
@@ -99,8 +104,11 @@ export function makeHandler({ fetch: f = fetch, now = () => Date.now() } = {}) {
         if (await write(env, file, sha, next)) return json({ revision: next.revision, payload });
       }
       return json(await read(env, file).then(x => x.row), 409);
-    } catch {
-      return json({ error: "storage unavailable" }, 503);
+    } catch (e) {
+      // Only a stage and a status code (e.g. "github write 403"), never a token or data.
+      const why = String(e?.message || "error").replace(/[^a-z0-9 .-]/gi, "").slice(0, 60);
+      console.error("ourday-ticks: " + why);
+      return json({ error: "storage unavailable", why }, 503);
     }
   };
 }

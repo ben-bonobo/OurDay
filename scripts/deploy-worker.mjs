@@ -29,7 +29,7 @@ const bindings = [
   ...(env("TICKS_GITHUB_TOKEN") ? [{ type: "secret_text", name: "GITHUB_TOKEN", text: env("TICKS_GITHUB_TOKEN") }] : []),
 ];
 const form = new FormData();
-form.append("metadata", new Blob([JSON.stringify({ main_module: "ticks.mjs", compatibility_date: "2025-01-01", bindings, keep_bindings: ["secret_text"] })], { type: "application/json" }));
+form.append("metadata", new Blob([JSON.stringify({ main_module: "ticks.mjs", compatibility_date: "2025-01-01", bindings, keep_bindings: ["secret_text"], observability: { enabled: true } })], { type: "application/json" }));
 form.append("ticks.mjs", new Blob([await readFile("worker/ticks.mjs")], { type: "application/javascript+module" }), "ticks.mjs");
 const up = await cf(`/workers/scripts/${NAME}`, { method: "PUT", body: form });
 if (!up.ok) { console.log("::error::Uploading the Worker failed: " + why(up)); process.exit(1); }
