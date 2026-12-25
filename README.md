@@ -17,6 +17,11 @@ GitHub Actions (night + 3 PM)          GitHub Pages
 - **The Mashov login never leaves GitHub's secret store.** The job reads it from repo secrets and never prints it.
 - **Homework** syncs both ways using encrypted per-child snapshots. Open each device once to import existing check marks. Changes are queued locally while offline. The app checks every 15 seconds while visible, and on reconnect and resume. Inbox read status stays on each device. The service runs on ChatGPT Sites with D1. The Pages build publishes only credential digests in data/task-access.json. Resetting the dashboard password rotates child access and starts new task channels.
 - **Kids' phones:** unlock the parent page, tap the phone, then share privately via the system share sheet, copy a link, or scan the QR. Open in the phone’s regular browser. Each link grants ongoing access to one child’s timetable and dated items. Anyone with the link can read that view. No parent inbox or sibling data is included.
+- **New link for one child:** Actions → *OurDay nightly sync* → Run workflow → `rotate_link` (gil, libby or both). That child's old link stops opening after the run; send the new one from the share dialog. The parent password and the other child's link stay as they are.
+- **Custody:** the weekly pattern (Mon+Wed Dad, Sun+Tue Mom, Thursday and the weekend alternate) is anchored by the `CUSTODY_ANCHOR` repo variable, a Friday whose weekend is with Dad (default 2026-11-27). It is synced, so every device, kids' phones included, shows the same.
+- **Upcoming tests:** tests and quizzes found in lesson plans, and in homework that names a date, show under *תאריכים מיוחדים*, as a note on that day and as a dot on the day strip, in the kids' views too.
+- **Calendar export:** the parent view's *הוספה ליומן* makes a calendar file with holidays, birthdays (yearly) and the next tests; on a phone it opens the share sheet, so you pick the calendar.
+- **Homework streak:** 🔥 N in each child's header counts school days in a row with every homework task ticked (from two days up).
 - **Migration:** the first sync with this version changes the parent salt. Sign in again with the same password and issue fresh child links. Old links may still unlock historical copies. To invalidate current invitations, change DASH_PASSWORD and run the sync again. Previously downloaded data cannot be recalled.
 - **Failure alerts:** every run ends by writing `status/last-sync.json` (time, event, run link, each job's result, Mashov's own result, `ok`) and, if the sync, Mashov (login rejected, outage) or the Pages deploy failed, opening or commenting on a GitHub issue labelled `sync-failure`. The next good run closes it. See [docs/setup.md](docs/setup.md#failure-alerts).
 - **Mashov errors:** a server error on the timetable, homework or holidays keeps the last good data and marks the sync as failed, so one bad night never publishes an empty day. Times use Israel time with summer time.
@@ -33,6 +38,7 @@ GitHub Actions (night + 3 PM)          GitHub Pages
 | `scripts/sync-status.mjs` | Builds `status/last-sync.json` from the run's job results |
 | `status/last-sync.json` | Result of the latest run, readable without a GitHub login |
 | `src/mashov.mts` | Mashov client: timetable, homework, events, messages |
+| `public/school.js` | Pure page helpers: custody, upcoming tests, homework streak, calendar file |
 | `src/crypto.mts` | PBKDF2 + AES-GCM, same format as the page uses |
 | `public/` | The page, icons, app manifests (one per child), `shim.js` (data layer, password gate, install and share QR) and `sw.js` |
 | `docs/setup.md` | Setting it up on your own repo |

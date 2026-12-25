@@ -265,6 +265,7 @@
     d.innerHTML = `<div class="p"><h2 id="shareTitle">שיתוף עם הילדים</h2>
       <p class="w">בחרו שם ושתפו בוואטסאפ בצ׳אט פרטי או סרקו את הקוד. כל קישור פותח את המערכת האישית בלי סיסמה.</p>
       <div class="row"></div><p class="w" role="status">כל מי שמקבל את הקישור יכול לצפות במערכת. לא להעביר הלאה.</p>
+      <p class="w">קישור הגיע למי שלא צריך? <a class="rot" target="_blank" rel="noopener">החלפת הקישור של ילד אחד</a> ב־GitHub: Run workflow ← rotate_link.</p>
       <button class="close">סגירה</button></div>`;
     for (const [id, name] of [["gil", "גיל"], ["libby", "ליבי"]]) {
       const secret = bundle.meta.invites?.[id]?.secret;
@@ -286,6 +287,9 @@
       if (window.qrcode) draw();
       else d.addEventListener("qrready", draw, { once: true });
     }
+    const [owner] = location.hostname.split("."), repo = location.pathname.split("/")[1];
+    const rot = d.querySelector(".rot");
+    if (location.hostname.endsWith(".github.io") && repo) rot.href = `https://github.com/${owner}/${repo}/actions/workflows/nightly.yml`; else rot.closest("p").remove();
     d.querySelector(".close").onclick = () => d.close();
     d.onclick = e => { if (e.target === d) d.close(); };
     d.onclose = () => d.remove();

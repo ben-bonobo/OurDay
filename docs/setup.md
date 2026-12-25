@@ -6,8 +6,13 @@
    - `DASH_PASSWORD` — a long passphrase; you type it once on each device to open the page
 2. **Variable** — same page → *Variables* → New repository variable:
    - `MASHOV_SEMEL` — the school's Mashov code (the number you pick the school by when logging in)
+   - `CUSTODY_ANCHOR` (optional) — a Friday, as `YYYY-MM-DD`, whose weekend is with Dad. Default `2026-11-27`. Change it when the alternation shifts; the next run updates every device.
 3. **Pages** — Settings → Pages → Build and deployment → Source: **GitHub Actions**.
 4. **First run** — Actions → *OurDay nightly sync* → Run workflow. After it finishes, open `https://<user>.github.io/<repo>/`.
+
+## Replacing a child's link
+
+Actions → *OurDay nightly sync* → Run workflow → pick `rotate_link`: `gil`, `libby` or `both`. After the run and the Pages deploy, the old link shows "צריך קישור אישי חדש" and the share dialog has the new one. Homework ticks move to the new link the next time the parent page opens.
 
 ## Failure alerts
 

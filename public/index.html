@@ -320,7 +320,8 @@ p,.txt{text-wrap:pretty}
 .whob button:active{transform:scale(.96)}
 
 /* holidays list */
-.sec{margin:32px 4px 0;font:700 23px/1.2 var(--ui)}
+.sec{margin:32px 4px 0;font:700 23px/1.2 var(--ui);display:flex;align-items:center;gap:8px}
+.sec .mini{margin-inline-start:auto}
 .hl{list-style:none;margin:12px 0 0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:16px}
 .hl li{display:flex;align-items:center;gap:12px;padding:14px 16px;font-size:19px;min-height:60px}
 .hl li + li{border-top:1px solid var(--line)}
@@ -436,7 +437,7 @@ a,.msg *{overflow-wrap:anywhere}
     <div id="dayNotes"></div>
     <div class="dt" id="dt"></div>
     <div id="kids"><div class="sheet"><div class="sk" style="width:40%"></div><div class="sk"></div><div class="sk" style="width:70%"></div></div></div>
-    <h2 class="sec" id="holTitle" hidden>תאריכים מיוחדים</h2>
+    <h2 class="sec" id="holTitle" hidden>תאריכים מיוחדים<button class="mini lnk" id="icsBtn" hidden>הוספה ליומן</button></h2>
     <ul class="hl" id="hol" hidden></ul>
   </section>
 
@@ -458,6 +459,7 @@ a,.msg *{overflow-wrap:anywhere}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="tasks.js"></script>
+<script src="school.js"></script>
 <script src="shim.js"></script>
 <script>
 const KID_NAME = [[/gil|גיל/i,"gil"],[/libby|libi|ליבי/i,"libby"]];
@@ -472,7 +474,7 @@ const CHEV = `<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill=
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ls = { get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}} };
-const S = { snap:null, loaded:false, kid:ls.get("kid","*"), tab:ls.get("tab","tt"), sel:null, theme:ls.get("theme2","auto"), db:null, owner:false, parent:false, lock:null, wk:0, done:{}, localDone:false, inbox:null, seen:{}, celebrated:{}, cfg:null };
+const S = { snap:null, loaded:false, kid:ls.get("kid","*"), tab:ls.get("tab","tt"), sel:null, theme:ls.get("theme2","auto"), db:null, owner:false, parent:false, lock:null, wk:0, done:{}, localDone:false, inbox:null, seen:{}, celebrated:{} };
 
 const parts = d => Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d).map(p=>[p.type,p.value]));
 const nowIL = () => { const p = parts(new Date()); return { iso:`${p.year}-${p.month}-${p.day}`, min:+p.hour*60 + +p.minute }; };
@@ -490,8 +492,9 @@ const allKids = () => S.snap?.kids || [];
 const kidsShown = () => allKids().filter(k => S.lock ? k.id===S.lock : (S.kid==="*" || k.id===S.kid));
 const lessonsOf = (k, iso) => (k.tt?.[String(wd(iso)+1)]||[]).slice().sort((a,b)=>a.n-b.n);
 const birthdayNames = iso => (S.snap?.birthdays || []).filter(b => b.date === iso.slice(5)).map(b => b.name);
-function specialDates(sn, today) {
+function specialDates(sn, today, tests = [], many = false) {
   const dates = (sn.holidays || []).filter(h => (h.end || h.start) >= today).slice(0,4);
+  for (const t of tests.slice(0,6)) dates.push({ start: t.date, test: true, kid: t.kid, name: `מבחן${t.subject ? " ב" + t.subject : ""}${many ? " · " + t.name : ""}` });
   for (const b of sn.birthdays || []) {
     let year = Number(today.slice(0,4));
     if (b.date < today.slice(5)) year++;
@@ -539,33 +542,18 @@ function applyTheme(){
   b.setAttribute("aria-label", lbl + " · לחיצה להחלפה"); b.title = lbl;
 }
 
-// ---- custody (matches the Shared Parenting calendar): Mon+Wed אבא, Sun+Tue אמא; Thu and Fri–Sat alternate in opposite directions (Thu 3.12.2026 אבא, Fri–Sat 4–5.12 אמא).
-// cfg.anchor = a Friday whose weekend (Fri–Sat) is with אבא. Unset → Thu–Sat stay unknown until the owner answers once.
-function custody(iso){
-  const w = wd(iso);
-  if (w===1 || w===3) return "dad";
-  if (w===0 || w===2) return "mom";
-  // anchor 2026-11-27 = a dad weekend per the calendar; a newer in-app answer (saved after this fix) wins
-  const a = (S.cfg?.anchor && (S.cfg.at||"") > "2026-11-30T18:30") ? S.cfg.anchor : "2026-11-27";
-  const fri = w===4 ? add(iso,1) : w===5 ? iso : add(iso,-1);
-  const dadWeekend = Math.abs(Math.round(diff(a,fri)/7)) % 2 === 0;
-  return w===4 ? (dadWeekend ? "mom" : "dad") : (dadWeekend ? "dad" : "mom");
-}
+// ---- custody (matches the Shared Parenting calendar): Mon+Wed אבא, Sun+Tue אמא; Thu and Fri–Sat alternate.
+// The anchor Friday comes from the synced data (repo variable CUSTODY_ANCHOR), so every device agrees.
+const custody = iso => OurDaySchool.custodyOn(iso, S.snap?.custody?.anchor);
 const CU = { dad:"אבא", mom:"אמא" };
-const nextFri = () => { const { iso } = nowIL(), w = wd(iso); return w===6 ? add(iso,-1) : add(iso, 5-w); };
 function custodyNote(iso){
-  const c = custody(iso), n = custody(add(iso,1)), edit = S.owner && S.db, set = S.cfg?.anchor !== null;
-  const ask = edit && !set ? `<div class="note" data-p="home"><span class="ic" aria-hidden="true">🗓️</span><span class="txt">סוף השבוע הקרוב (שישי–שבת) אצל מי?</span><span class="act"><button class="mini" data-cu="dad">אבא</button><button class="mini" data-cu="mom">אמא</button></span></div>` : "";
-  if (!c) return ask;
-  return `<div class="note" data-p="home"><span class="ic" aria-hidden="true">🏠</span><span class="txt"><b>אצל ${CU[c]}</b>${n && n!==c ? ` · למחרת עוברים ל${CU[n]}` : ""}</span>${edit && set ? `<span class="act"><button class="mini lnk" data-cu="edit">שינוי</button></span>` : ""}</div>` + ask;
+  const c = custody(iso), n = custody(add(iso,1));
+  return `<div class="note" data-p="home"><span class="ic" aria-hidden="true">🏠</span><span class="txt"><b>אצל ${CU[c]}</b>${n!==c ? ` · למחרת עוברים ל${CU[n]}` : ""}</span></div>`;
 }
-$("#dayNotes").addEventListener("click", async e => {
-  const b = e.target.closest("[data-cu]"); if (!b) return;
-  if (b.dataset.cu === "edit") { S.cfg = { ...S.cfg, anchor:null }; renderTT(); return; }
-  const anchor = b.dataset.cu === "dad" ? nextFri() : add(nextFri(), 7);
-  S.cfg = { ...S.cfg, anchor }; renderTT();
-  try { await S.db.doc("cfg/custody").set({ anchor, at:new Date().toISOString() }); toast("נשמר"); } catch { toast("לא נשמר: אין הרשאת כתיבה"); }
-});
+const testsAhead = () => OurDaySchool.upcomingTests(kidsShown(), nowIL().iso);
+const isTodo = x => hwInfo(x).type !== "info";
+const streakOf = k => OurDaySchool.streak(k.dated, S.done, nowIL().iso, isTodo);
+const streakHtml = k => { const n = streakOf(k); return n >= 2 ? `<span class="stars streak" title="${n} ימי לימודים ברצף עם כל שיעורי הבית">🔥 ${n}</span>` : `<span class="stars streak" hidden></span>`; };
 
 // ---- pack list: equipment the teachers wrote in the lesson plans ("ציוד: ...") plus sports day
 function packFor(lessons, plans){
@@ -688,7 +676,8 @@ function renderTT(){
     : `${d0.getUTCDate()} ב${M[d0.getUTCMonth()]} עד ${d5.getUTCDate()} ב${M[d5.getUTCMonth()]}`;
   $("#wkNow").hidden = !S.wk;
   $("#strip").innerHTML = days.map(x => `<button data-day="${x.iso}" class="${x.hol?"hol":""} ${x.iso<today?"past":""} ${x.iso===today?"tdy":""}" aria-pressed="${x.iso===iso}" ${!x.has&&!x.hol&&!x.birthdays.length?"disabled":""} aria-label="${DAYS[wd(x.iso)]} ${dm(x.iso)}${x.hol?", "+esc(x.hol.name):""}${x.birthdays.length?", יום הולדת ל"+esc(x.birthdays.join(" ול")):""}${custody(x.iso)?", אצל "+CU[custody(x.iso)]:""}"><b>${x.birthdays.length?"🎂":x.hol?"🎉":DL[wd(x.iso)]}</b><time>${dm(x.iso)}</time>${custody(x.iso)?`<span class="cu" data-c="${custody(x.iso)}">${CU[custody(x.iso)]}</span>`:""}</button>`).join("");
-  if (S.parent) { const due = new Set(openItems().map(x => x.t.due)); document.querySelectorAll("#strip [data-day]").forEach(b => b.classList.toggle("pin", due.has(b.dataset.day))); }
+  const due = new Set([...(S.parent ? openItems().map(x => x.t.due) : []), ...testsAhead().map(t => t.date)]);
+  document.querySelectorAll("#strip [data-day]").forEach(b => b.classList.toggle("pin", due.has(b.dataset.day)));
   const n = diff(today,iso), rel = n===0 ? "היום" : n===1 ? "מחר" : n===-1 ? "אתמול" : n>0 ? `בעוד ${n} ימים` : `לפני ${-n} ימים`;
   $("#dt").innerHTML = `<h2>יום ${DAYS[wd(iso)]}</h2><time>${dm(iso)}</time><span class="rel">${rel}</span>`;
   const hol = holidayOn(iso);
@@ -702,7 +691,8 @@ function renderTT(){
     const greeting = date === today ? "היום יום הולדת ל" : "יום הולדת ל";
     return `<div class="note" data-p="hol"><span class="ic" aria-hidden="true">🎂</span><span class="txt"><b>${greeting}${esc(names.join(" ול"))}!</b>${date===today?" מזל טוב 🥳":""}</span></div>`;
   }).join("");
-  $("#dayNotes").innerHTML = birthdayNotes + custodyNote(iso) + pins + (hol ? `<div class="note" data-p="hol"><span class="ic" aria-hidden="true">🎉</span><span class="txt"><b>${esc(hol.name)}</b> · אין לימודים${hol.end&&hol.end!==hol.start?` עד ${dm(hol.end)}`:""}</span></div>`
+  const testNotes = testsAhead().filter(t => t.date === iso).map(t => `<div class="note" data-p="wait"><span class="ic" aria-hidden="true">📝</span><span class="txt"><b>מבחן${t.subject ? " ב" + esc(t.subject) : ""}</b>${kidsShown().length > 1 ? " · " + esc(t.name) : ""}</span></div>`).join("");
+  $("#dayNotes").innerHTML = birthdayNotes + custodyNote(iso) + testNotes + pins + (hol ? `<div class="note" data-p="hol"><span class="ic" aria-hidden="true">🎉</span><span class="txt"><b>${esc(hol.name)}</b> · אין לימודים${hol.end&&hol.end!==hol.start?` עד ${dm(hol.end)}`:""}</span></div>`
     : (skipped ? `<div class="note" data-p="hol"><span class="ic" aria-hidden="true">🎉</span><span class="txt"><b>${esc(skipped.name)}</b> ב־${dm(skipped.start)} · אין לימודים</span></div>` : "") + pickup(iso));
   if (hol) { host.innerHTML = ""; }
   else host.innerHTML = kidsShown().map((k,i) => {
@@ -734,16 +724,30 @@ function renderTT(){
     const alHtml = alerts.length ? `<ul class="alerts">${alerts.map(x => `<li ${x.tone?`data-tone="${esc(x.tone)}"`:""}><span aria-hidden="true">${ICON[x.kind]||"•"}</span><span><b>${esc(x.subject||"")}</b>${x.subject?" · ":""}<span class="x" dir="auto">${esc(x.text)}</span></span></li>`).join("")}</ul>` : "";
     const end = bell(lessons.at(-1)?.n);
     return `<article class="sheet kid ${S.enter?"enter":""}" data-k="${esc(k.id)}" data-day="${iso}" style="--i:${i}">
-      <div class="kh">${deco(k.id)}<span class="em" data-spin aria-hidden="true">${emo(k.id)}</span><span class="who2"><b>${esc(k.name)}</b><span class="hi">${greet(k, iso, lessons)}</span></span>${stars?`<span class="stars" title="חיזוקים חיוביים">⭐ ${stars}</span>`:""}${end.end?`<span class="end">עד<span>${esc(tm(end))}</span></span>`:""}</div>
+      <div class="kh">${deco(k.id)}<span class="em" data-spin aria-hidden="true">${emo(k.id)}</span><span class="who2"><b>${esc(k.name)}</b><span class="hi">${greet(k, iso, lessons)}</span></span>${stars?`<span class="stars" title="חיזוקים חיוביים">⭐ ${stars}</span>`:""}${streakHtml(k)}${end.end?`<span class="end">עד<span>${esc(tm(end))}</span></span>`:""}</div>
       ${rows?`<ol class="rows">${rows}</ol>`:`<div class="off">אין לימודים</div>`}
       ${packHtml}${hwHtml}${recHtml}${alHtml}
     </article>`;
   }).join("");
-  const up = specialDates(sn,today);
+  const up = specialDates(sn, today, testsAhead(), kidsShown().length > 1);
   $("#holTitle").hidden = $("#hol").hidden = !up.length;
-  $("#hol").innerHTML = up.map(h => { const n = diff(today,h.start); return `<li><span class="he" aria-hidden="true">${h.birthday?"🎂":/קיץ|סוף/.test(h.name)?"☀️":/חנוכה/.test(h.name)?"🕎":/פסח/.test(h.name)?"🍷":/פורים/.test(h.name)?"🎭":/בחירות/.test(h.name)?"🗳️":/סוכות/.test(h.name)?"🌿":/עצמאות/.test(h.name)?"🇮🇱":/שבועות/.test(h.name)?"🌾":"🎉"}</span><span class="nm">${esc(h.name)}</span><span class="in">${n>1?`בעוד ${n} ימים`:n===1?"מחר":h.birthday?"היום":"עכשיו"}</span><span class="dr" dir="ltr">${dm(h.start)}${h.end&&h.end!==h.start?`–${dm(h.end)}`:""}</span></li>`; }).join("");
+  $("#icsBtn").hidden = !S.parent;
+  $("#hol").innerHTML = up.map(h => { const n = diff(today,h.start); return `<li><span class="he" aria-hidden="true">${h.test?"📝":h.birthday?"🎂":/קיץ|סוף/.test(h.name)?"☀️":/חנוכה/.test(h.name)?"🕎":/פסח/.test(h.name)?"🍷":/פורים/.test(h.name)?"🎭":/בחירות/.test(h.name)?"🗳️":/סוכות/.test(h.name)?"🌿":/עצמאות/.test(h.name)?"🇮🇱":/שבועות/.test(h.name)?"🌾":"🎉"}</span><span class="nm">${esc(h.name)}</span><span class="in">${n>1?`בעוד ${n} ימים`:n===1?"מחר":h.birthday||h.test?"היום":"עכשיו"}</span><span class="dr" dir="ltr">${dm(h.start)}${h.end&&h.end!==h.start?`–${dm(h.end)}`:""}</span></li>`; }).join("");
 }
 
+// Calendar file with holidays, birthdays and the next tests of every child. Shared on phones, downloaded elsewhere.
+$("#icsBtn").onclick = async () => {
+  const sn = S.snap; if (!sn) return;
+  const today = nowIL().iso, stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const text = OurDaySchool.toIcs({ holidays: sn.holidays, birthdays: sn.birthdays, tests: OurDaySchool.upcomingTests(allKids(), today, 60) }, today, stamp);
+  const file = new File([text], "ourday.ics", { type: "text/calendar" });
+  if (navigator.canShare?.({ files: [file] }) && matchMedia("(pointer:coarse)").matches) {
+    try { await navigator.share({ files: [file], title: "OurDay" }); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = "ourday.ics"; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast("קובץ היומן ירד. פתיחה שלו מוסיפה את התאריכים ליומן שתבחר.");
+};
 function linkify(s){ return esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">קישור</a>'); }
 const MV = "https://web.mashov.info/students/main/";
 const mashovUrl = m => m.board ? MV+"messageBoard" : m.cid ? MV+"mailbox/conversation/"+encodeURIComponent(m.cid) : MV+"mailbox";
@@ -828,6 +832,8 @@ function patchKid(kid, iso, gained){
   const lis = [...card.querySelectorAll(".hw li")]; if (!lis.length) return;
   lis.forEach(li => { const on = !!S.done[li.dataset.key]; li.classList.toggle("done", on); li.querySelector(".ck").setAttribute("aria-checked", on); });
   const n = lis.filter(li => S.done[li.dataset.key]).length, all = n === lis.length, pct = Math.round(n/lis.length*100);
+  const sk = card.querySelector(".kh .streak"), kk = allKids().find(x => x.id === kid);
+  if (sk && kk) { const n = streakOf(kk); sk.hidden = n < 2; sk.textContent = "🔥 " + n; sk.title = n + " ימי לימודים ברצף עם כל שיעורי הבית"; }
   const cnt = card.querySelector(".hwh .cnt"); if (cnt) { cnt.textContent = `${n}/${lis.length}`; if (gained !== undefined) { cnt.classList.remove("bump"); void cnt.offsetWidth; cnt.classList.add("bump"); } }
   const prog = card.querySelector(".prog");
   if (prog) { prog.style.setProperty("--p", pct + "%"); prog.classList.toggle("full", all);
@@ -929,7 +935,6 @@ applyTheme(); renderHead();
   db.doc("snap/current").onSnapshot(s => { S.loaded = true; S.snap = s.exists ? s.data() : null;
       render(); },
     err => { S.loaded = true; render(); toast("טעינת הנתונים נכשלה: " + err.code); });
-  db.doc("cfg/custody").onSnapshot(s => { S.cfg = s.exists ? s.data() : null; if (S.loaded) renderTT(); }, () => {});
   const local = ls.get("done", {});
   db.collection("done").onSnapshot(qs => { const n = S.localDone ? { ...ls.get("done", {}) } : {}; qs.docs.forEach(d => n[d.id] = d.data()); S.done = n; patchAll(); }, () => {});
   const user = await claude.use("user");
