@@ -91,10 +91,10 @@ p,.txt{text-wrap:pretty}
 
 /* header */
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:14px 12px;display:grid;gap:12px}
-.top{display:flex;align-items:center;gap:4px}
+.top{display:flex;align-items:center;gap:4px;direction:ltr}   /* logo on the left, buttons on the right, as asked */
 .top h1{margin:0;font:700 28px/1.15 var(--ui);margin-inline-end:auto;white-space:nowrap;display:flex;align-items:center;gap:10px}
 .mark{width:40px;height:40px;filter:drop-shadow(0 1px 1px #49207525)}
-.st{font-size:14px;color:var(--lo);display:flex;align-items:center;gap:6px;white-space:nowrap;margin-inline-end:4px}
+.st{direction:rtl;font-size:14px;color:var(--lo);display:flex;align-items:center;gap:6px;white-space:nowrap;margin-inline-end:4px}
 .st i{width:8px;height:8px;border-radius:50%;background:var(--lo);flex:none}
 .st[data-s=ok] i{background:var(--pos)}.st[data-s=warn] i{background:var(--warn)}.st[data-s=bad] i{background:var(--neg)}
 .ib{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:var(--mid);flex:none;transition:background .15s,transform .12s var(--ease)}
@@ -107,7 +107,8 @@ p,.txt{text-wrap:pretty}
 .seg button[aria-pressed=true][data-k]{color:var(--kc);background:var(--ks)}
 .seg button[data-msg][aria-pressed=true]{color:var(--accent);background:var(--accent-soft);box-shadow:none}
 .seg button{position:relative}.seg .badge{position:absolute;top:3px;inset-inline-end:3px;min-width:20px;height:20px;padding:0 5px;font-size:12px;line-height:20px}
-@media (max-width:400px){.seg button{font-size:16px;gap:4px}.par .top h1 .nm{display:none}}
+@media (max-width:400px){.seg button{font-size:16px;gap:4px}}
+@media (max-width:340px){.par .top h1 .nm{display:none}}
 /* parent settings */
 #setDlg{border:0;padding:0;border-radius:18px;background:transparent;color:var(--hi)}
 #setDlg::backdrop{background:rgba(0,0,0,.45)}
@@ -418,6 +419,15 @@ p,.txt{text-wrap:pretty}
   .strip b{font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:opacity .12s!important}}
+/* phones: no drag-selecting text (fields stay editable) */
+@media (pointer:coarse){html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}a{-webkit-touch-callout:default}}
+/* parent previewing a child's page */
+.pv{display:flex;align-items:center;gap:10px;padding:6px;padding-inline:14px 6px;border-radius:14px;background:var(--ks,var(--accent-soft));font-size:16px}
+.pv span{flex:1;min-width:0}.pv b{color:var(--kc,var(--accent))}
+.pv button{height:40px;padding:0 16px;border-radius:999px;background:var(--kc,var(--accent));color:#fff;font-weight:600;white-space:nowrap;flex:none}
+body.askid #shareBtn{display:none}
+#setDlg .asrow{display:grid;gap:12px}#setDlg .asrow .kb{display:flex;gap:8px}#setDlg .asrow .kb button{flex:1}
+#setDlg .asrow .kb button{height:44px;min-width:72px;padding:0 14px;border-radius:12px;background:var(--ks,var(--raised));color:var(--kc,var(--hi));font-weight:600}
 /* fit: nothing may widen the page; the header shrinks instead of pushing sideways */
 html{overflow-x:hidden}
 @supports (overflow:clip){html{overflow-x:clip}}
@@ -457,6 +467,7 @@ a,.msg *{overflow-wrap:anywhere}
       <button class="ib" id="themeBtn" aria-label="מצב לילה" title="מצב יום / לילה (D)"></button>
     </div>
 
+    <div class="pv" id="pv" role="status" hidden><span>👀 כך <b id="pvN"></b> רואה את OurDay</span><button id="pvX">חזרה להורים</button></div>
     <nav class="seg" id="kidSeg" aria-label="תפריט" hidden></nav>
   </header>
 
@@ -490,6 +501,7 @@ a,.msg *{overflow-wrap:anywhere}
 <dialog id="setDlg" aria-labelledby="setTitle"><div class="p"><h2 id="setTitle">הגדרות</h2>
   <label><span class="tx"><b>הודעות בתפריט</b><small>הודעות ממשו״ב, רק במכשירים של ההורים</small></span><input type="checkbox" id="setMsg"></label>
   <button class="lkrow" id="setLooks"><span class="tx"><b>אייקון, צבע ואפקטים</b><small>לכל אחד במשפחה</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <div class="lkrow asrow"><span class="tx"><b>תצוגה כמו אצל הילדים</b><small>בדיוק מה שהקישור של כל אחד מראה, לצפייה בלבד</small></span><span class="kb" id="setAs"></span></div>
   <button class="close" id="setClose">סגירה</button></div></dialog>
 <dialog id="calDlg" aria-labelledby="calTitle"><div class="p"><h2 id="calTitle">הוספה ליומן גוגל</h2>
   <p class="how">כל תאריך נפתח במסך ההוספה של גוגל: בוחרים שם יומן ושומרים.</p>
@@ -517,7 +529,7 @@ const CHEV = `<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill=
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ls = { get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}} };
-const S = { snap:null, loaded:false, kid:ls.get("kid","*"), tab:ls.get("tab","tt"), sel:null, theme:ls.get("theme2","auto"), db:null, owner:false, parent:false, lock:null, wk:0, done:{}, localDone:false, inbox:null, seen:{}, cal:{}, celebrated:{}, lookDocs:{} };
+const S = { snap:null, loaded:false, kid:ls.get("kid","*"), tab:ls.get("tab","tt"), sel:null, theme:ls.get("theme2","auto"), db:null, owner:false, parent:false, lock:null, wk:0, done:{}, localDone:false, inbox:null, seen:{}, cal:{}, celebrated:{}, lookDocs:{}, preview:null };
 
 const parts = d => Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d).map(p=>[p.type,p.value]));
 const nowIL = () => { const p = parts(new Date()); return { iso:`${p.year}-${p.month}-${p.day}`, min:+p.hour*60 + +p.minute }; };
@@ -813,7 +825,7 @@ function msgHtml(m, read){
       <span class="fr">${esc(m.from)}</span><time class="t">${m.date?dm(m.date):""}</time>${CHEV}
       <span class="sb" dir="auto">${esc(m.subject)}</span></summary>
       ${m.body ? `<div class="bd" dir="auto">${linkify(m.body)}${/^https?:\/\//i.test(m.link||"")?`\n<a href="${esc(m.link)}" target="_blank" rel="noopener">פתיחת הקישור</a>`:""}${m.files?"\n📎 יש קובץ מצורף במשו״ב":""}</div>`
-               : `<div class="lock">${m.unread?"לא נקראה במשו״ב. התוכן לא נשלף כדי לא לסמן אותה שם כנקראה.":"אין תוכן."} </div>`}
+               : `<div class="lock">${m.unread?"התוכן ייטען בסנכרון הבא.":"אין תוכן."} </div>`}
       <div class="mact"><button data-seen="${esc(m.key)}" data-to="${read?0:1}">${read?"↩ החזר לחדשות":"✓ סמן כנקרא"}</button><a class="op" href="${mashovUrl(m)}" target="_blank" rel="noopener">פתיחה במשו״ב</a></div>
     </details>`;
 }
@@ -870,6 +882,7 @@ function askWho(uid){
 $("#kids").addEventListener("click", async e => {
   if (e.target.closest("[data-spin]")) return;
   const b = e.target.closest(".ck") || e.target.closest(".hw li")?.querySelector(".ck"); if (!b) return;
+  if (S.preview) { toast("זו תצוגה בלבד. הסימון נעשה בטלפון של הילד או בדף ההורים."); return; }
   const key = b.dataset.hw, kid = b.dataset.kidid, iso = b.dataset.day, was = !!S.done[key];
   const before = allDoneFor(kid, iso);
   if (was) delete S.done[key]; else S.done[key] = { kid, at:new Date().toISOString() };
@@ -945,7 +958,21 @@ function setTab(t){ if (t==="msg" && !showMsg()) t = "tt"; S.tab = t; ls.set("ta
 $("#kidSeg").onclick = e => {
   if (e.target.closest("[data-msg]")) { setTab("msg"); return; }
   const b = e.target.closest("[data-kid]"); if (!b) return; S.kid = b.dataset.kid; ls.set("kid",S.kid); S.tab = "tt"; ls.set("tab","tt"); render(); };
-$("#setBtn").onclick = () => { if (!S.parent) return; $("#setMsg").checked = ls.get("showMsg", true); $("#setDlg").showModal(); };
+$("#setBtn").onclick = () => { if (!S.parent) return; $("#setMsg").checked = ls.get("showMsg", true);
+  $("#setAs").innerHTML = allKids().map(k => `<button data-as="${esc(k.id)}" data-k="${esc(k.id)}">${esc(k.name.split(" ")[0])}</button>`).join("");
+  $("#setDlg").showModal(); };
+// View as child: the parent sees exactly the child's page (S.lock), read-only, until "back to parents". Not saved, so a reload is the parent page again.
+function viewAs(kid){
+  if (kid) { if (!S.parent || S.preview) return; S.preview = { kid:S.kid, tab:S.tab }; S.parent = false; S.lock = kid; S.tab = "tt"; }
+  else { if (!S.preview) return; S.parent = true; S.lock = null; S.kid = S.preview.kid; S.tab = S.preview.tab; S.preview = null; }
+  S.sel = null; S.wk = 0;
+  document.body.classList.toggle("askid", !!S.preview);
+  const pv = $("#pv"); pv.hidden = !S.preview; pv.dataset.k = kid || ""; $("#pvN").textContent = (allKids().find(k => k.id === kid)?.name || "").split(" ")[0];
+  $("#lookBtn").hidden = S.parent || !!S.preview || !editableLooks().length;
+  render(); scrollTo({ top:0 });
+}
+$("#setAs").onclick = e => { const b = e.target.closest("[data-as]"); if (!b) return; $("#setDlg").close(); viewAs(b.dataset.as); };
+$("#pvX").onclick = () => viewAs(null);
 $("#setLooks").onclick = () => { $("#setDlg").close(); openLooks(S.kid !== "*" ? S.kid : undefined); };
 $("#setMsg").onchange = e => { ls.set("showMsg", e.target.checked); renderHead(); toast(e.target.checked ? "ההודעות מופיעות בתפריט" : "ההודעות הוסתרו מהתפריט"); };
 $("#setClose").onclick = () => $("#setDlg").close();

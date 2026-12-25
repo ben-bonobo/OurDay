@@ -69,3 +69,24 @@ test("a rejected login is reported as a login failure", async () => {
     assert.equal(out.snap.status, "login");
   } finally { restore(); }
 });
+
+test("every inbox message opens in OurDay, read or unread in Mashov; new replies are read again", async () => {
+  const conv = (id: string, isNew: boolean) => ({ conversationId: id, subject: "נושא " + id, sendTime: "2026-12-24T08:00:00", isNew, messages: [{ senderName: "מורים/רונית" }] });
+  const opened: string[] = [];
+  const body = (id: string) => () => { opened.push(id); return json({ messages: [{ body: "<p>תוכן " + id + "</p>" }] }); };
+  const restore = fakeMashov({ ...base,
+    "mail/inbox/conversations": () => json([conv("u1", true), conv("r1", false), conv("c1", false), conv("c2", true)]),
+    "mail/conversations/u1": body("u1"), "mail/conversations/r1": body("r1"), "mail/conversations/c2": body("c2") });
+  try {
+    const old = { messages: [{ cid: "c1", key: "mold1", body: "שמור" }, { cid: "c2", key: "mold2", body: "ישן" }] };
+    const out = await runSync({ creds, snap: null, inbox: old, session: {} });
+    const by = Object.fromEntries(out.inbox.messages.filter((m: any) => m.cid).map((m: any) => [m.cid, m]));
+    assert.equal(by.u1.body, "תוכן u1");          // unread in Mashov: still opened, so it shows in OurDay
+    assert.equal(by.u1.unread, true);
+    assert.equal(by.r1.body, "תוכן r1");
+    assert.equal(by.c1.body, "שמור");             // cached and not new: not fetched again
+    assert.equal(by.c2.body, "תוכן c2");          // a new reply in a cached conversation is fetched again
+    assert.equal(by.c2.key, "mold2");             // keys stay stable, so OurDay's read marks still apply
+    assert.deepEqual(opened.sort(), ["c2", "r1", "u1"]);
+  } finally { restore(); }
+});

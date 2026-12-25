@@ -1,6 +1,7 @@
 // Mashov -> OurDay sync. Port of the earlier Python engine (same output shape and item keys).
 // Reuses the saved session (cookies + CSRF + fixed deviceUuid) and logs in again only when it is
-// rejected, so Mashov's "new device" email is not sent every night. Never opens unread mail.
+// rejected, so Mashov's "new device" email is not sent every night. Opens every inbox conversation so
+// OurDay can show it, which marks unread ones read in Mashov (OurDay keeps its own read status).
 import { createHash, randomUUID } from "node:crypto";
 
 const B = "https://web.mashov.info/api/";
@@ -169,17 +170,18 @@ export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: 
       outKids.push({ id: kid, name: k.name, cls: k.cls, tt, dated, _guid: k.guid });
     }
 
-    // inbox: list only; fetch bodies just for already-read conversations not cached (opening marks read)
+    // inbox: fetch the body of every new or uncached conversation, so each message opens in OurDay.
+    // Opening an unread one marks it read in Mashov; OurDay's own read status (inboxRead) is separate.
     const cache = new Map<string, any>(); for (const m of oldbox.messages || []) if (m.cid) cache.set(m.cid, m);
     const msgs: any[] = [];
     for (const c of (await get("mail/inbox/conversations?skip=0&take=30", [])) || []) {
       const cid = c.conversationId, m0 = (c.messages || [{}])[0] || {}, o = cache.get(cid) || {};
       const m: any = { cid, key: o.key || "m" + h12(cid), date: day(c.sendTime), subject: String(c.subject || "").trim(), files: !!c.hasAttachments,
         from: String(m0.senderName || "").replace(/^[^/]*\//, "").trim(), unread: !!c.isNew };
-      let body: string | null = o.body ?? null;
-      if (body === null && !c.isNew) {
+      let body: string | null = c.isNew ? null : (o.body ?? null);   // new = unread or a new reply: read it again
+      if (body === null) {
         const full = (await get("mail/conversations/" + cid, {})) || {};
-        body = (full.messages || []).filter((x: any) => x.body).map((x: any) => textOf(x.body)).join("\n\n") || null;
+        body = (full.messages || []).filter((x: any) => x.body).map((x: any) => textOf(x.body)).join("\n\n") || o.body || null;
       }
       if (body) m.body = body.slice(0, 3000);
       msgs.push(m);
