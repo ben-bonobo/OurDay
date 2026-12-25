@@ -24,7 +24,7 @@ async function webApp() {
       const u = new URL(m[1], src).href; if (!seen.has(u)) { seen.add(u); queue.push(u); }
     }
     for (const m of js.matchAll(/.{0,140}MashovApiUrl\}mail.{0,160}/g)) hits.add(m[0].replace(/\s+/g, " "));
-    for (const re of [/sendMail\(e\)\{.{0,2600}/g, /isMessageValid\(e\)\{.{0,500}/g, /.{0,250}(?:replyMessage|replyAll|onReply|createReply)\b.{0,600}/g, /.{0,200}saveDraft\(e\)\{.{0,900}/g,/.{0,500}"\/draft".{0,200}/g, /.{0,300}["'`]mail\/messages["'`].{0,300}/g, /.{0,300}onDraftMessage.{0,500}/g, /.{0,200}MashovApiUrl\}mail\/messages`.{0,300}/g])
+    for (const re of [/replyMessage\(e\)\{.{0,1500}/g, /replyAllMessage\(e\)\{.{0,700}/g, /.{0,120}(?:folder:0|isNew:!1,isDeleted).{0,700}/g, /sendMail\(e\)\{.{0,2600}/g, /isMessageValid\(e\)\{.{0,500}/g, /.{0,250}(?:replyMessage|replyAll|onReply|createReply)\b.{0,600}/g, /.{0,200}saveDraft\(e\)\{.{0,900}/g,/.{0,500}"\/draft".{0,200}/g, /.{0,300}["'`]mail\/messages["'`].{0,300}/g, /.{0,300}onDraftMessage.{0,500}/g, /.{0,200}MashovApiUrl\}mail\/messages`.{0,300}/g])
       for (const m of js.matchAll(re)) hits.add(m[0].replace(/\s+/g, " "));
     for (const m of js.matchAll(/.{0,160}FormData.{0,200}/g)) if (/mail|attach|file/i.test(m[0])) hits.add(m[0].replace(/\s+/g, " "));
   }
