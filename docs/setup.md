@@ -69,6 +69,21 @@ Nothing to set up: looks ride the same Worker, branch and git copy as the ticks.
 - **Defaults** match the look before this feature (Gil 🚀 blue space, Libby 🐱 pink cats, confetti, sounds on). Anything outside the built-in list is ignored, so a bad value can never reach the page.
 - Each run backs the channels up as `look-gil`, `look-libby` and `look-parents` in `state/homework.enc` and copies the values (not the keys) into the data. After `rotate_link`, the child's look channel starts empty and the next run writes the saved look back. Reduced motion turns off the card worlds and the celebration animations.
 
+## Home screen widget
+
+The widget can't hold the dashboard password, so the sync gives it a small readable file in a private repo.
+
+1. Create a **private** repo named `ourday-widget` with a README (a release needs one commit).
+2. Give the Claude GitHub app access to it (GitHub → Settings → Applications → Claude → Configure → Repository access).
+3. Make a fine-grained token (GitHub → Settings → Developer settings → Fine-grained tokens): only `ourday-widget`, *Contents: Read and write*. Add it to this repo as the Actions secret `WIDGET_GITHUB_TOKEN`.
+4. Actions → *OurDay nightly sync* → Run workflow. The log says `Widget day file written.`
+
+- The file is the text of the release tagged `day`. Each run replaces it, so past days don't pile up.
+- It holds the next 8 days: first names, lessons, homework with ticks, what to pack, tests, custody, holidays. No grades, notes, messages, class, school code or keys.
+- Ticks in the widget are as of the last sync, not live.
+- A problem here only leaves a warning; the sync itself goes on. To stop it, delete the secret and the repo.
+- `WIDGET_REPO` (environment variable) overrides the repo name.
+
 ## Second copy of the ticks
 
 Nothing to set up: the sync uses the child access already inside the encrypted data, the same as a phone.
