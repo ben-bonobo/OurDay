@@ -56,6 +56,12 @@ jobs:
           git commit -q -m "Nightly sync"
           git pull -q --rebase -X theirs origin main   # on a clash, keep this run's (newer) data
           git push -q origin HEAD:main
+      - name: Write the widget's day file (private repo)
+        continue-on-error: true
+        env:
+          DASH_PASSWORD: ${{ secrets.DASH_PASSWORD }}
+          WIDGET_GITHUB_TOKEN: ${{ secrets.WIDGET_GITHUB_TOKEN }}
+        run: node scripts/widget-day.mts
       - name: Stamp app release for automatic updates
         run: node scripts/stamp-release.mjs
       - name: Is GitHub Pages on?
