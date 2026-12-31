@@ -134,3 +134,23 @@ test("upcoming dates split into tests, holidays and birthdays", () => {
   const none = upcomingDates({}, "2026-12-25");
   assert.equal(none.tests.length + none.holidays.length + none.birthdays.length, 0);
 });
+
+test("what's new: only grades, behaviour notes and homework this device hasn't seen", () => {
+  const { whatsNew, freshKeys } = ctx.OurDaySchool;
+  const kids = [
+    { id: "a", name: "דני כהן", dated: [
+      { key: "a-h1", kind: "hw", date: "2026-12-30", subject: "חשבון", text: "לפתור עמ׳ 4" },
+      { key: "a-h2", kind: "hw", date: "2026-12-31", subject: "תנ״ך", text: "למדנו פרק ב" },     // lesson recap: never new
+      { key: "a-g1", kind: "grade", date: "2026-12-10", subject: "אנגלית", text: "מבחן · 92" },
+      { key: "a-p1", kind: "plan", date: "2027-01-03", subject: "מדעים", text: "מבחן" },        // plans aren't news
+    ] },
+    { id: "b", name: "נועה", dated: [{ key: "b-e1", kind: "event", date: "2026-12-29", subject: "ספורט", text: "חיזוק", tone: "pos" }] },
+  ];
+  assert.deepEqual([...whatsNew(kids, null)], []);                                    // first visit shows nothing
+  assert.deepEqual([...freshKeys(kids)].sort(), ["a-g1", "a-h1", "b-e1"]);
+  const fresh = whatsNew(kids, ["a-h1"]);
+  assert.deepEqual([...fresh.map(x => x.key)], ["a-g1", "b-e1"]);                          // grades first, then notes
+  assert.equal(fresh[0].name, "דני");
+  assert.equal(fresh[1].kid, "b");
+  assert.deepEqual([...whatsNew(kids, new Set(freshKeys(kids)))], []);
+});

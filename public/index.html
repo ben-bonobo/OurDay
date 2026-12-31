@@ -343,6 +343,24 @@ p,.txt{text-wrap:pretty}
 .hl + .sec{margin-top:24px}
 .sec .mini.lnk{min-height:44px;padding:0 8px;color:var(--accent);font:500 17px var(--ui);display:inline-flex;align-items:center;gap:6px}
 .sec .mini .n{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--accent);color:#fff;font:600 13px/22px var(--ui);text-align:center}
+/* what's new since this device last looked: grades, behaviour notes, homework */
+.fr{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.fr.enter{animation:in .35s var(--ease) both}
+.frh{display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px;font-size:18px}
+.frh b{font-weight:600}.frh .c{min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--accent);color:#fff;font:600 14px/24px var(--ui);text-align:center}
+.frh .mini{margin-inline-start:auto;min-height:44px;padding:0 10px;background:none;border:0;color:var(--accent);font:500 17px var(--ui)}
+.fr ul{list-style:none;margin:0;padding:0}
+.fr li + li,.fr ul{border-top:1px solid var(--line)}
+.fr li button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 16px;min-height:60px;cursor:pointer;font-size:18px;line-height:1.35}
+.fr li button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.fr li button:active{background:var(--raised)}
+.fr .he{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);font-size:18px}
+.fr [data-kind=grade] .he{background:var(--ok-soft)}.fr [data-kind=event] .he{background:var(--wait-soft)}.fr [data-tone=neg] .he{background:var(--surface);box-shadow:inset 0 0 0 1px var(--neg)}
+.fr .tx{min-width:0}.fr .tx .ln{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fr .tx b{font-weight:600}.fr .tx .x{color:var(--mid)}
+.fr .tx small{display:block;font-size:14px;color:var(--lo)}
+.fr .kd{font-size:14px;font-weight:600;color:var(--kc,var(--accent));white-space:nowrap}
+.fr .more{all:unset;box-sizing:border-box;width:100%;min-height:44px;padding:0 16px;color:var(--accent);font:500 16px var(--ui);cursor:pointer;border-top:1px solid var(--line);display:flex;align-items:center}
 
 /* add dates to Google Calendar: one approval per date on Google's own screen */
 #calDlg{border:0;padding:0;border-radius:18px;background:transparent;color:var(--hi);max-height:88vh}
@@ -474,6 +492,7 @@ a,.msg *{overflow-wrap:anywhere}
   <div class="note" data-p="bad" id="alert" hidden><span class="ic" aria-hidden="true">⚠️</span><span><b id="alertT"></b> <span id="alertP"></span></span></div>
 
   <section id="pane-tt">
+    <div id="fresh"></div>
     <div class="wkn">
       <button class="ib" id="wkPrev" aria-label="שבוע קודם" title="שבוע קודם (→)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="wkl" id="wkLbl" title="בחירת תאריך"><span id="wkTxt" class="t"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
@@ -750,7 +769,50 @@ function renderTT(){
     </article>`;
   }).join("");
   renderDates(sn, today);
+  renderFresh();
 }
+
+// What's new since this device last looked: grades, behaviour notes and homework that weren't there before. The first
+// visit only remembers what exists. Tapping a row opens its day and clears it; "ראיתי" clears all shown. Kept per device
+// (and per child on kids' phones); the parent's "view as child" preview neither shows nor clears anything.
+const freshSlot = () => "fresh." + (S.lock || "parents");
+function freshSave(clear){
+  const present = new Set(OurDaySchool.freshKeys(allKids()));
+  const known = (ls.get(freshSlot(), null) || []).filter(k => present.has(k));
+  ls.set(freshSlot(), [...new Set([...known, ...clear])]);
+}
+function renderFresh(){
+  const host = $("#fresh");
+  if (S.preview || !S.snap || !allKids().length) { host.innerHTML = ""; return; }
+  const known = ls.get(freshSlot(), null);
+  if (!known) { freshSave([]); host.innerHTML = ""; return; }
+  const items = OurDaySchool.whatsNew(kidsShown(), known);
+  if (!items.length) { host.innerHTML = ""; return; }
+  const many = kidsShown().length > 1, open = S.freshOpen || items.length <= 4, shown = open ? items : items.slice(0, 3);
+  const icon = x => x.kind === "event" ? (x.tone === "pos" ? "⭐" : "⚠️") : ICON[x.kind];
+  const when = x => !x.date ? "" : x.kind === "hw" ? `ליום ${DAYS[wd(x.date)]} ${dm(x.date)}` : `מ־${dm(x.date)}`;
+  const was = host.firstElementChild;
+  host.innerHTML = `<div class="fr ${was ? "" : "enter"}" role="region" aria-labelledby="frT">
+    <div class="frh"><span aria-hidden="true">✨</span><b id="frT">חדש מאז הפעם הקודמת</b><span class="c">${items.length}</span><button class="mini" data-fresh-all>ראיתי</button></div>
+    <ul>${shown.map(x => `<li data-kind="${x.kind}" ${x.tone ? `data-tone="${esc(x.tone)}"` : ""}><button data-fresh="${esc(x.key)}" data-date="${esc(x.date || "")}">
+      <span class="he" aria-hidden="true">${icon(x)}</span>
+      <span class="tx"><span class="ln"><b>${esc(x.subject || "")}</b>${x.subject ? " · " : ""}<span class="x" dir="auto">${esc(x.text || "")}</span></span><small>${when(x)}</small></span>
+      ${many ? `<span class="kd" data-k="${esc(x.kid)}">${esc(x.name)}</span>` : "<span></span>"}</button></li>`).join("")}</ul>
+    ${open ? "" : `<button class="more" data-fresh-more>ועוד ${items.length - shown.length}</button>`}
+  </div>`;
+}
+$("#fresh").onclick = e => {
+  const t = e.target;
+  if (t.closest("[data-fresh-more]")) { S.freshOpen = true; renderFresh(); tick(); return; }
+  if (t.closest("[data-fresh-all]")) { freshSave(OurDaySchool.whatsNew(kidsShown(), ls.get(freshSlot(), [])).map(x => x.key)); S.freshOpen = false; renderFresh(); tick(); return; }
+  const b = t.closest("[data-fresh]"); if (!b) return;
+  freshSave([b.dataset.fresh]); tick();
+  const d = b.dataset.date;
+  if (!d) { renderFresh(); return; }
+  goWeek(Math.floor(diff(weekStart(), d) / 7), d);
+  const row = document.querySelector(`#kids [data-key="${CSS.escape(b.dataset.fresh)}"]`);
+  (row || $("#dt")).scrollIntoView({ block: row ? "center" : "start", behavior: reduceMotion() ? "auto" : "smooth" });
+};
 
 // Upcoming dates, each kind in its own section: tests, school holidays, family birthdays.
 const holEmoji = name => /קיץ|סוף/.test(name)?"☀️":/חנוכה/.test(name)?"🕎":/פסח/.test(name)?"🍷":/פורים/.test(name)?"🎭":/בחירות/.test(name)?"🗳️":/סוכות/.test(name)?"🌿":/עצמאות/.test(name)?"🇮🇱":/שבועות/.test(name)?"🌾":"🎉";
