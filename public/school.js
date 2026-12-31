@@ -137,6 +137,19 @@
     return HW_DO.test(t) ? (/מי שלא|מי שטרם/.test(t) ? "ifnot" : "todo") : HW_RECAP.test(t) ? "info" : "todo";
   }
 
+  // What's new since this device last looked: grades, behaviour notes and homework (not lesson recaps) whose key it
+  // hasn't seen. Keys survive syncs for unchanged items, so only really new ones show. `known` null = first visit: nothing.
+  const FRESH = { grade: 0, event: 1, hw: 2 };
+  const freshable = x => x && x.key && x.kind in FRESH && !(x.kind === "hw" && hwType(x.text) === "info");
+  function freshKeys(kids) { return (kids || []).flatMap(k => (k.dated || []).filter(freshable).map(x => x.key)); }
+  function whatsNew(kids, known) {
+    if (!known) return [];
+    const seen = known instanceof Set ? known : new Set(known);
+    const out = [];
+    for (const k of kids || []) for (const x of k.dated || []) if (freshable(x) && !seen.has(x.key)) out.push({ ...x, kid: k.id, name: (k.name || "").split(" ")[0] });
+    return out.sort((a, b) => FRESH[a.kind] - FRESH[b.kind] || ((b.date || "") < (a.date || "") ? -1 : (b.date || "") > (a.date || "") ? 1 : 0));
+  }
+
   // Evening note for the next school day: who has them, end times, homework, what to pack, tests soon.
   // Kept short on purpose: it leaves the encrypted bundle. Returns null when there is nothing to say.
   const DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
@@ -165,5 +178,5 @@
     return lines.join("\n");
   }
 
-  root.OurDaySchool = { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs, calendarEvents, googleCalendarUrl, packFor, hwType, buildDigest, DEFAULT_ANCHOR };
+  root.OurDaySchool = { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs, calendarEvents, googleCalendarUrl, packFor, hwType, buildDigest, whatsNew, freshKeys, DEFAULT_ANCHOR };
 })(typeof window !== "undefined" ? window : globalThis);
