@@ -198,6 +198,25 @@
     return lines.join("\n");
   }
 
+  // Behaviour notes of the last `days` days per child, grouped by what Mashov calls them (no fixed list): the
+  // ones to talk about first, then the praise; most frequent first. Each group has its count, last date and subjects.
+  function behaviorSummary(kids, today, days = 14) {
+    const from = add(today, -days);
+    return (kids || []).map(k => {
+      const m = new Map();
+      for (const x of k.dated || []) {
+        if (x.kind !== "event" || !x.text || !(x.date > from && x.date <= today)) continue;
+        const pos = x.tone === "pos", id = (pos ? "p|" : "n|") + x.text;
+        const e = m.get(id) || { text: x.text, pos, n: 0, last: x.date, subjects: [] };
+        e.n++; if (x.date > e.last) e.last = x.date;
+        if (x.subject && !e.subjects.includes(x.subject)) e.subjects.push(x.subject);
+        m.set(id, e);
+      }
+      const items = [...m.values()].sort((a, b) => a.pos - b.pos || b.n - a.n || (a.last < b.last ? 1 : -1));
+      return { id: k.id, name: k.name, items };
+    }).filter(k => k.items.length);
+  }
+
   // School picker for the phone sign-in: list is [[semel, name], ...] (public/schools.json). Every word of the query
   // must appear in the name (quotes dropped, so חטב finds חט"ב; dashes and brackets ignored); digits alone match the start of the school code.
   const normSchool = t => String(t ?? "").toLowerCase().replace(/["'״׳`]/g, "").replace(/[\-–—()+.,/\\]/g, " ").replace(/\s+/g, " ").trim();
@@ -215,5 +234,5 @@
     return hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, limit).map(h => h[2]);
   }
 
-  root.OurDaySchool = { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs, calendarEvents, googleCalendarUrl, packFor, hwType, buildDigest, whatsNew, freshKeys, familyOf, kidId, schoolSearch, DEFAULT_ANCHOR };
+  root.OurDaySchool = { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs, calendarEvents, googleCalendarUrl, packFor, hwType, buildDigest, whatsNew, freshKeys, familyOf, kidId, schoolSearch, behaviorSummary, DEFAULT_ANCHOR };
 })(typeof window !== "undefined" ? window : globalThis);

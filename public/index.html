@@ -35,7 +35,7 @@ function finishLaunch(){
 </script>
 <title>OurDay</title>
 <script>(()=>{let k=location.hash.slice(1).split("&")[0];const K=x=>/^[a-z][a-z0-9]{0,15}$/.test(x||"")&&!["dad","mom","parents","both","kid"].includes(x);if(!K(k)){try{k=localStorage.getItem("ourday.kid")}catch{}if(K(k)&&!location.hash)history.replaceState(null,"","#"+k)}const l=document.createElement("link");l.rel="manifest";l.href=K(k)?"manifest-"+k+".webmanifest":/[?&]app\b/.test(location.search)?"manifest-app.webmanifest":"manifest.webmanifest";document.head.appendChild(l)})()</script>
-<style>#gate{z-index:99;overflow:auto;font-family:Heebo,system-ui,sans-serif}#gate form{display:grid;gap:12px;width:min(320px,86vw);text-align:center;direction:rtl;padding-block:24px}#gate .g-t svg{display:block;margin:0 auto 10px;width:90px;height:90px}#gate .g-t{font-size:28px;font-weight:750;color:white}#gate input{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:0;background:white;color:#301055;min-width:0}#gate button{font:inherit;font-size:17px;font-weight:700;padding:12px;border:0;border-radius:12px;background:#ffdf09;color:#3a0b6c;cursor:pointer}#gate p{margin:0;color:white}#gate .g-e{color:#fff2a8}#gate .g-s{font-size:14px;opacity:.85}#gate .g-sch{position:relative;display:grid}#gate .g-list{display:grid;gap:2px;margin-top:6px;padding:4px;border-radius:12px;background:white;max-height:min(46vh,330px);overflow:auto;box-shadow:0 10px 30px rgba(20,0,60,.35)}#gate .g-list button{display:grid;gap:1px;text-align:start;font-size:15px;font-weight:500;padding:9px 10px;border-radius:9px;background:transparent;color:#301055}#gate .g-list button:hover,#gate .g-list button:focus-visible{background:#efe8ff;outline:0}#gate .g-list small{font-size:12px;opacity:.6;direction:ltr;text-align:end}#gate .g-none{color:#5b3d87;padding:10px;font-size:15px}#gate [hidden]{display:none}body:has(#gate) #launch{visibility:hidden}</style>
+<style>#gate{z-index:99;overflow:auto;font-family:Heebo,system-ui,sans-serif}#gate form{display:grid;gap:12px;width:min(320px,86vw);text-align:center;direction:rtl;padding-block:24px}#gate .g-t svg{display:block;margin:0 auto 10px;width:90px;height:90px}#gate .g-t{font-size:28px;font-weight:750;color:white}#gate input{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:0;background:white;color:#301055;min-width:0}#gate button{font:inherit;font-size:17px;font-weight:700;padding:12px;border:0;border-radius:12px;background:#ffdf09;color:#3a0b6c;cursor:pointer}#gate p{margin:0;color:white}#gate .g-e{color:#fff2a8}#gate .g-s{font-size:14px;opacity:.85}#gate .g-l{background:transparent;color:#fff;font-weight:500;font-size:15px;padding:6px;text-decoration:underline;text-underline-offset:3px}#gate .g-sch{position:relative;display:grid}#gate .g-list{display:grid;gap:2px;margin-top:6px;padding:4px;border-radius:12px;background:white;max-height:min(46vh,330px);overflow:auto;box-shadow:0 10px 30px rgba(20,0,60,.35)}#gate .g-list button{display:grid;gap:1px;text-align:start;font-size:15px;font-weight:500;padding:9px 10px;border-radius:9px;background:transparent;color:#301055}#gate .g-list button:hover,#gate .g-list button:focus-visible{background:#efe8ff;outline:0}#gate .g-list small{font-size:12px;opacity:.6;direction:ltr;text-align:end}#gate .g-none{color:#5b3d87;padding:10px;font-size:15px}#gate [hidden]{display:none}body:has(#gate) #launch{visibility:hidden}</style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap">
@@ -120,6 +120,27 @@ p,.txt{text-wrap:pretty}
 #setDlg .lkrow{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:60px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-align:start;color:var(--hi)}
 #setDlg .lkrow .tx{flex:1;display:grid;gap:2px}#setDlg .lkrow small{font-size:14px;color:var(--lo)}#setDlg .lkrow svg{color:var(--lo)}
 #setDlg .close{height:48px;border-radius:12px;background:var(--accent);color:#fff;font-weight:600}
+#setDlg .sel{cursor:default;flex-wrap:wrap}#setDlg .sel .tx{flex:1 1 100%}#setDlg select{flex:1 1 100%;font:500 16px var(--ui);padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--hi)}
+#infoDlg{border:0;padding:0;border-radius:18px;background:transparent;color:var(--hi)}
+#infoDlg::backdrop{background:rgba(0,0,0,.5)}
+#infoDlg .p{box-sizing:border-box;width:min(420px,92vw);max-height:86vh;overflow:auto;background:var(--bg);border-radius:18px;padding:22px;display:grid;gap:12px}
+#infoDlg .ie{font-size:44px;line-height:1;text-align:center}#infoDlg .ie:empty{display:none}
+#infoDlg h2{margin:0;font:700 22px/1.25 var(--ui)}
+#infoB{font-size:17px;line-height:1.55;color:var(--hi)}#infoB p{margin:0 0 10px}#infoB ul{margin:0 0 10px;padding-inline-start:20px}#infoB li{margin:4px 0}
+#infoB small{color:var(--lo);font-size:14px}#infoB a{color:var(--accent)}
+#infoDlg .dots{display:flex;justify-content:center;gap:6px}#infoDlg .dots:empty{display:none}#infoDlg .dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}#infoDlg .dots i.on{background:var(--accent)}
+#infoDlg .row{display:flex;gap:10px}#infoDlg .row button{flex:1;height:48px;border-radius:12px;font-weight:600}
+#infoDlg .close{background:var(--accent);color:#fff}#infoDlg .sec2{background:var(--surface);border:1px solid var(--line);color:var(--hi)}#infoDlg .sec2[hidden]{display:none}
+#about{margin:36px 4px 8px;color:var(--lo);font-size:16px}
+#about .sch{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:6px;color:var(--hi)}
+#about .sch b{font-size:18px}#about .sch small{color:var(--lo);font-size:14px}
+#about .sch a{color:var(--accent);font-weight:500;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+#about details{border-top:1px solid var(--line);padding-top:8px}#about summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:500}
+#about details ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:6px;font-size:15px}#about details li b{font-weight:600}
+#about .links{display:flex;flex-wrap:wrap;gap:4px 16px;margin:14px 0 4px}#about .links button{color:var(--accent);font:500 16px var(--ui);min-height:44px}
+#about .made{margin:0;font-size:14px}
+.hl[data-k=beh] .he{background:var(--wait-soft)}.hl[data-k=beh] li[data-pos] .he{background:var(--accent-soft)}
+.hl[data-k=beh] li{cursor:pointer;flex-wrap:nowrap}.hl[data-k=beh] .nm{flex:1}.hl .sub{display:block;font-size:14px;color:var(--lo);font-weight:400}
 .badge{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--accent);color:#fff;font:600 13px/22px var(--ui);text-align:center}
 
 /* week nav */
@@ -504,6 +525,7 @@ a,.msg *{overflow-wrap:anywhere}
     <div class="dt" id="dt"></div>
     <div id="kids"><div class="sheet"><div class="sk" style="width:40%"></div><div class="sk"></div><div class="sk" style="width:70%"></div></div></div>
     <div id="dates"></div>
+    <footer id="about"></footer>
   </section>
 
   <section id="pane-msg" aria-label="הודעות" hidden>
@@ -515,9 +537,14 @@ a,.msg *{overflow-wrap:anywhere}
     <div class="inbox read" id="inboxRead" hidden></div>
   </section>
 </div>
+<dialog id="infoDlg" aria-labelledby="infoT"><div class="p"><div class="ie" id="infoE" aria-hidden="true"></div><h2 id="infoT"></h2><div id="infoB"></div><div class="dots" id="infoDots" aria-hidden="true"></div>
+  <div class="row"><button class="sec2" id="infoBack">הקודם</button><button class="close" id="infoNext">הבא</button></div></div></dialog>
 <dialog id="setDlg" aria-labelledby="setTitle"><div class="p"><h2 id="setTitle">הגדרות</h2>
   <label><span class="tx"><b>הודעות בתפריט</b><small>הודעות ממשו״ב, רק במכשירים של ההורים</small></span><input type="checkbox" id="setMsg"></label>
+  <label class="sel"><span class="tx"><b>חזרה מבית הספר</b><small>שעות סיום, ומי אוסף את מי</small></span><select id="setPick" aria-label="חזרה מבית הספר"></select></label>
   <button class="lkrow" id="setLooks"><span class="tx"><b>אייקון, צבע ואפקטים</b><small>לכל אחד במשפחה</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <button class="lkrow" data-info="tour"><span class="tx"><b>איך זה עובד</b><small>סיור קצר, דקה אחת</small></span></button>
+  <button class="lkrow" data-info="priv"><span class="tx"><b>פרטיות ואבטחה</b><small>מה נשמר, איפה, ומי רואה</small></span></button>
   <button class="lkrow" id="setOut" hidden><span class="tx"><b>התנתקות מהמכשיר</b><small>מוחק מהמכשיר את פרטי משו״ב והנתונים</small></span></button>
   <div class="lkrow asrow"><span class="tx"><b>תצוגה כמו אצל הילדים</b><small>בדיוק מה שהקישור של כל אחד מראה, לצפייה בלבד</small></span><span class="kb" id="setAs"></span></div>
   <button class="close" id="setClose">סגירה</button></div></dialog>
@@ -673,10 +700,26 @@ function renderHead(){
   }
 }
 
+// "Back from school" row. The parent's choice in ⚙ (this device) wins; otherwise family.json's "pickup", if any.
+// off · ends (when each child finishes) · <id>:<id> (the first collects the second when finishing first).
+const pickMode = () => ls.get("pickup", null) ?? (S.snap?.family?.pickup ? "family" : "off");
+function pickOptions(){
+  const ks = allKids(), o = [["off","כבוי"],["ends","שעות סיום של כולם"]];
+  if (S.snap?.family?.pickup) o.push(["family","כמו בהגדרות המשפחה"]);
+  for (const a of ks) for (const b of ks) if (a.id !== b.id) o.push([a.id+":"+b.id, `${kidName(a.id)} ${gw(a.id,"אוסף","אוספת","אוסף/ת")} את ${kidName(b.id)}`]);
+  return o;
+}
 function pickup(iso){
-  // Only with a "pickup" in family.json: which child walks to collect the other when finishing first.
-  const pk = S.snap?.family?.pickup;
-  if (S.lock || !pk) return "";
+  if (S.lock) return "";
+  const mode = pickMode();
+  if (mode === "ends") {
+    const ends = kidsShown().map(k => ({ k, b: bell(lessonsOf(k,iso).at(-1)?.n) })).filter(x => x.b.end);
+    if (!ends.length) return "";
+    return `<div class="note" data-p="wait"><span class="ic" aria-hidden="true">🏠</span><span class="txt"><b>סיום היום</b> · ${ends.map(x => `${esc(kidName(x.k.id))} <span class="t">${esc(tm(x.b))}</span>`).join(" · ")}</span></div>`;
+  }
+  const pair = /^([a-z][a-z0-9]*):([a-z][a-z0-9]*)$/.exec(mode || "");
+  const pk = pair ? { by: pair[1], of: pair[2] } : mode === "family" ? S.snap?.family?.pickup : null;
+  if (!pk) return "";
   const g = allKids().find(k=>k.id===pk.by), l = allKids().find(k=>k.id===pk.of);
   if (!g || !l) return "";
   const endOf = k => { const last = lessonsOf(k,iso).at(-1); return last ? bell(last.n) : null; };
@@ -829,12 +872,71 @@ function renderDates(sn, today) {
     { k: "hol", title: "חופשות וחגים", items: d.holidays.map(h => row(h, holEmoji(h.name), true)) },
     { k: "bday", title: "ימי הולדת", items: d.birthdays.map(h => row(h, "🎂")) },
   ].filter(x => x.items.length);
+  if (S.parent && !S.preview) {
+    const many = allKids().length > 1;
+    const beh = OurDaySchool.behaviorSummary(kidsShown(), today, 14).flatMap(k => k.items.map(it =>
+      `<li data-go="${it.last}" ${it.pos?"data-pos":""}><span class="he" aria-hidden="true">${it.pos?"⭐":"⚠️"}</span><span class="nm">${esc(it.text)}<span class="sub">${[many?esc(kidName(k.id)):"", ...it.subjects.slice(0,3).map(esc), `לאחרונה ${dm(it.last)}`].filter(Boolean).join(" · ")}</span></span><span class="in">${it.n>1?`${it.n} פעמים`:"פעם אחת"}</span></li>`));
+    if (beh.length) secs.push({ k: "beh", title: "התנהגות בשבועיים האחרונים", items: beh });
+  }
+  renderAbout(sn);
   $("#dates").innerHTML = secs.map((x, i) => `<h2 class="sec" id="dates-${x.k}">${x.title}${i === 0 && S.parent ? calBtn() : ""}</h2>
     <ul class="hl" data-k="${x.k}" aria-labelledby="dates-${x.k}">${x.items.join("")}</ul>`).join("");
 }
 
 // Calendar file with holidays, birthdays and the next tests of every child. Shared on phones, downloaded elsewhere.
-$("#dates").onclick = e => { if (e.target.closest("#icsBtn")) openCal(); };
+$("#dates").onclick = e => { if (e.target.closest("#icsBtn")) return openCal();
+  const g = e.target.closest("[data-go]"); if (g) { const d = g.dataset.go; goWeek(Math.round(diff(weekStart(), add(d,-wd(d)))/7), d); scrollTo({ top:0, behavior:"smooth" }); } };
+
+// Footer: the school (name from Mashov's own school list), the children's teachers by subject when Mashov sends them,
+// and the links to the tour and to privacy. Parents only.
+let schoolList = null;
+const schoolName = semel => (schoolList ||= fetch("schools.json").then(r => r.ok ? r.json() : []).catch(() => [])).then(l => (l.find(x => x[0] === semel) || [])[1] || "");
+function renderAbout(sn){
+  const host = $("#about");
+  if (!S.parent || S.preview) { host.innerHTML = ""; return; }
+  const kids = allKids().filter(k => k.teachers?.length);
+  const teach = kids.map(k => `<details><summary>המורים של ${esc(kidName(k.id))}</summary><ul>${k.teachers.map(t => `<li><b>${esc(t.subject)}</b> · ${t.names.map(esc).join(", ")}</li>`).join("")}</ul></details>`).join("");
+  const draw = name => { host.innerHTML = `${sn?.semel ? `<h2 class="sec">בית הספר</h2><div class="sch"><b>${esc(name || "בית הספר")}</b><small>סמל מוסד ${esc(sn.semel)}</small>
+      <a href="https://web.mashov.info/students/login" target="_blank" rel="noopener">לכתוב למורים דרך משו״ב ↗</a>${teach}</div>` : ""}
+    <div class="links"><button data-info="tour">איך זה עובד</button><button data-info="priv">פרטיות ואבטחה</button></div>
+    <p class="made">OurDay · אפליקציה של הורים, להורים · <a href="https://github.com/ben-bonobo/OurDay" target="_blank" rel="noopener">קוד פתוח</a></p>`; };
+  draw(""); if (sn?.semel) schoolName(Number(sn.semel)).then(n => { if (n) draw(n); });
+}
+
+// Tour and privacy: one small dialog, pages from data. The tour opens once on the first visit of the phone version.
+function infoPages(kind){
+  const names = allKids().map(k => kidName(k.id)).filter(Boolean), kidsTxt = names.length ? names.join(" ו") : "הילדים";
+  if (kind === "priv") return [{ e: "🔒", t: "פרטיות ואבטחה, בקצרה", b: `
+    <p>בנינו את OurDay כהורים, וחשבנו קודם כל על מה שהיינו רוצים לדעת בעצמנו.</p>
+    <ul>
+      <li><b>הכל נשאר בטלפון שלכם.</b> פרטי משו״ב, הנתונים של הילדים וההתחברות נשמרים רק במכשיר הזה, נעולים במפתח שאי אפשר להוציא מהדפדפן.</li>
+      <li><b>אין לנו שרת שאוסף מידע.</b> אין חשבון אצלנו, אין מסד נתונים, אין פרסומות ואין כלי מעקב.</li>
+      <li><b>הדרך למשו״ב.</b> הדפדפן לא יכול לדבר עם משו״ב ישירות, אז כל בקשה עוברת דרך ממסר קטן ב־Cloudflare. הוא מעביר אותה כמו שהיא ולא שומר כלום. בזמן שהבקשה עוברת הוא רואה אותה, כולל הסיסמה ברגע הכניסה, כמו כל שרת שמעביר מידע. Cloudflare רואה כתובת IP כמו בכל אתר.</li>
+      <li><b>רק קוראים.</b> OurDay לא שולח הודעות ולא משנה כלום במשו״ב. דבר אחד כדאי לדעת: כשהודעה חדשה נפתחת כאן, משו״ב מסמן אותה כנקראה.</li>
+      <li><b>מוחקים בלחיצה.</b> ⚙ ← התנתקות מוחק מהטלפון את פרטי משו״ב ואת כל הנתונים.</li>
+      <li><b>הכל פתוח.</b> אפשר לקרוא את כל הקוד, כולל הממסר, ב־<a href="https://github.com/ben-bonobo/OurDay" target="_blank" rel="noopener">GitHub</a>.</li>
+    </ul><small>זה הסבר פשוט של איך האפליקציה עובדת, לא מסמך משפטי.</small>` }];
+  return [
+    { e: "👋", t: "היי, נעים להכיר!", b: `<p>OurDay מרכז את היום של ${esc(kidsTxt)} במקום אחד: מערכת, שיעורי בית, מבחנים, הערות והודעות מבית הספר. הכל מגיע ישר ממשו״ב.</p>` },
+    { e: "📅", t: "יום אחרי יום", b: `<p>למעלה בוחרים ילד${names.length > 1 ? " או את כולם" : ""}. בפס הימים בוחרים יום, והחיצים מעבירים שבוע.</p>` },
+    { e: "✅", t: "שיעורי בית", b: `<p>מסמנים ✓ כשמשימה גמורה, ורואים כמה נשאר. מבחן קרוב מופיע גם ביום עצמו וגם ברשימה למטה.</p>` },
+    { e: "✨", t: "מה חדש", b: `<p>כרטיס "חדש מאז הפעם הקודמת" מראה ציונים, הערות ושיעורי בית שנוספו. למטה יש סיכום התנהגות של השבועיים האחרונים, חגים ופרטי בית הספר.</p>` },
+    { e: "🔄", t: "הכל מתעדכן לבד", b: `<p>כל פתיחה מביאה נתונים טריים ממשו״ב, אין מה לרענן. בגלגל ⚙ יש שעות סיום ואיסוף, פרטיות, והתנתקות.</p><p><small>טיפ: בתפריט השיתוף של הדפדפן בוחרים "הוספה למסך הבית", ו־OurDay נפתח כמו אפליקציה.</small></p>` },
+  ];
+}
+function openInfo(kind){
+  const pages = infoPages(kind); let i = 0;
+  const d = $("#infoDlg"), draw = () => { const p = pages[i];
+    $("#infoE").textContent = p.e; $("#infoT").textContent = p.t; $("#infoB").innerHTML = p.b;
+    $("#infoDots").innerHTML = pages.length > 1 ? pages.map((_, j) => `<i class="${j===i?"on":""}"></i>`).join("") : "";
+    $("#infoBack").hidden = i === 0; $("#infoNext").textContent = i < pages.length - 1 ? "הבא" : pages.length > 1 ? "יאללה, מתחילים" : "הבנתי"; };
+  $("#infoBack").onclick = () => { if (i) { i--; draw(); } };
+  $("#infoNext").onclick = () => { if (i < pages.length - 1) { i++; draw(); } else d.close(); };
+  d.onclick = e => { if (e.target === d) d.close(); };
+  draw(); if ($("#setDlg").open) $("#setDlg").close(); if (!d.open) d.showModal();
+}
+window.odInfo = openInfo;
+document.addEventListener("click", e => { const b = e.target.closest("[data-info]"); if (b && !b.closest("#gate")) openInfo(b.dataset.info); });
 
 // Google Calendar, one date at a time: each row opens Google's own add-event screen, where the parent picks the
 // calendar and presses Save. Rows already sent there stay marked (synced between parent devices) so nothing is added twice.
@@ -1044,6 +1146,7 @@ $("#kidSeg").onclick = e => {
   if (e.target.closest("[data-msg]")) { setTab("msg"); return; }
   const b = e.target.closest("[data-kid]"); if (!b) return; S.kid = b.dataset.kid; ls.set("kid",S.kid); S.tab = "tt"; ls.set("tab","tt"); render(); };
 $("#setBtn").onclick = () => { if (!S.parent) return; $("#setMsg").checked = ls.get("showMsg", true); $("#setOut").hidden = !window.odApp;
+  const m = pickMode(); $("#setPick").innerHTML = pickOptions().map(([v,t]) => `<option value="${esc(v)}" ${v===m?"selected":""}>${esc(t)}</option>`).join("");
   $("#setAs").innerHTML = allKids().map(k => `<button data-as="${esc(k.id)}" data-k="${esc(k.id)}">${esc(k.name.split(" ")[0])}</button>`).join("");
   $("#setDlg").showModal(); };
 // View as child: the parent sees exactly the child's page (S.lock), read-only, until "back to parents". Not saved, so a reload is the parent page again.
@@ -1061,7 +1164,8 @@ $("#pvX").onclick = () => viewAs(null);
 $("#setLooks").onclick = () => { $("#setDlg").close(); openLooks(S.kid !== "*" ? S.kid : undefined); };
 $("#setMsg").onchange = e => { ls.set("showMsg", e.target.checked); renderHead(); toast(e.target.checked ? "ההודעות מופיעות בתפריט" : "ההודעות הוסתרו מהתפריט"); };
 $("#setClose").onclick = () => $("#setDlg").close();
-$("#setOut").onclick = () => { if (confirm("להתנתק ולמחוק מהמכשיר את פרטי משו״ב והנתונים?")) window.odApp?.signOut(); };
+$("#setPick").onchange = e => { ls.set("pickup", e.target.value); renderTT(); toast(e.target.value === "off" ? "שורת החזרה מבית הספר כבויה" : "מעכשיו רואים את זה בכל יום"); };
+$("#setOut").onclick = () => { if (confirm("להתנתק? זה מוחק מהטלפון את פרטי משו״ב ואת כל הנתונים.")) window.odApp?.signOut(); };
 $("#setDlg").onclick = e => { if (e.target.id === "setDlg") $("#setDlg").close(); };
 function goWeek(n, sel){ S.wk = n; S.sel = sel || null; renderTT(); const k = $("#kids"); k.classList.remove("slide-l","slide-r"); void k.offsetWidth; k.classList.add(n > (goWeek.last??0) ? "slide-l" : "slide-r"); goWeek.last = n; haptic(); }
 $("#wkPrev").onclick = () => goWeek(S.wk-1);
@@ -1120,6 +1224,7 @@ applyTheme(); renderHead();
   db.collection("looks").onSnapshot(qs => { const n = {}; qs.docs.forEach(d => n[d.id] = d.data()); S.lookDocs = n; if (applyLooks()) render(); }, () => {});
   $("#lookBtn").hidden = S.parent || !editableLooks().length;
   render();
+  if (window.odApp && S.parent && !ls.get("tour1", false)) { const t = setInterval(() => { if (!S.snap || document.getElementById("gate")) return; clearInterval(t); ls.set("tour1", true); openInfo("tour"); }, 500); }
 })();
 </script>
 

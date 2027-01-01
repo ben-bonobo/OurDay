@@ -216,9 +216,20 @@ export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: 
         const txt = String(p.plan || "").split(/\r?\n/).map((l: string) => l.trim()).filter(Boolean).join(" · ");
         add("plan", day(p.lessondate), subj[p.groupid] || "", txt, { lesson: p.lesson, raw: ["p", p.groupid, p.lessondate, p.lesson] });
       }
+      // Teachers by subject, for the contact footer (names only). Any shape Mashov sends that lacks them gives none.
+      const teachers: { subject: string; names: string[] }[] = [];
+      for (const g of (await get(G + "groups", [])) || []) {
+        const subject = String(g?.subjectName || g?.groupName || "").trim();
+        const names = [...new Set([...(Array.isArray(g?.groupTeachers) ? g.groupTeachers : []), ...(Array.isArray(g?.teachers) ? g.teachers : []), g?.teacherName ? { teacherName: g.teacherName } : null]
+          .map((t: any) => String(t?.teacherName || t?.name || "").trim()).filter(Boolean))];
+        if (!subject || !names.length) continue;
+        const had = teachers.find(t => t.subject === subject);
+        if (had) had.names = [...new Set([...had.names, ...names])]; else teachers.push({ subject, names });
+      }
+      teachers.sort((a, b) => a.subject.localeCompare(b.subject, "he"));
       const kindOrd = (a: any, b: any) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0;
       dated.sort(kindOrd);
-      outKids.push({ id: kid, name: k.name, cls: k.cls, tt, dated, _guid: k.guid });
+      outKids.push({ id: kid, name: k.name, cls: k.cls, tt, dated, ...(teachers.length ? { teachers } : {}), _guid: k.guid });
     }
 
     // inbox: fetch the body of every new or uncached conversation, so each message opens in OurDay.

@@ -14,7 +14,7 @@ const GUID = "[0-9a-fA-F-]{8,40}";
 const ALLOW = [
   ["POST", /^login$/],
   ["GET", /^(holidays|bells)$/],
-  ["GET", new RegExp(`^students/${GUID}/(timetable|homework|behave|grades|lessons/plans|messageBoard)$`)],
+  ["GET", new RegExp(`^students/${GUID}/(timetable|homework|behave|grades|groups|lessons/plans|messageBoard)$`)],
   ["GET", /^mail\/inbox\/conversations\?skip=\d{1,4}&take=\d{1,3}$/],
   ["GET", /^mail\/conversations\/[0-9A-Za-z-]{1,64}$/],
 ];
