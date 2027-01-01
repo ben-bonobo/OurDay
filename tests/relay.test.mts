@@ -14,7 +14,7 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
 function mashov() {
   const seen: { url: string; init: any }[] = [];
   const routes: Record<string, () => Response> = {
-    login: () => { const r = json({ accessToken: { children: [{ childGuid: G, privateName: "נועה", classCode: "ג", classNum: 1 }] } }, 200, { "x-csrf-token": "csrf1" });
+    login: () => { const r = json({ accessToken: { children: [{ childGuid: G, privateName: "נועה", classCode: "ג", classNum: 1 }] } }, 200, { "x-csrf-token": "csrf1", devicePass: JSON.stringify({ id: "dev-1", key: "k" }) });
       r.headers.append("set-cookie", "MashovAuth=abc; path=/; secure"); return r; },
     holidays: () => json([]),
     bells: () => json([{ lessonNumber: 1, startTime: "08:00:00", endTime: "08:45:00" }]),
@@ -83,4 +83,26 @@ test("a browser's sync through the relay builds the same day as the nightly job"
 test("public/mashov.js is src/mashov.mts with the types stripped", () => {
   const built = stripTypeScriptTypes(readFileSync("src/mashov.mts", "utf8"), { mode: "strip" });
   assert.equal(readFileSync("public/mashov.js", "utf8"), "// Generated from src/mashov.mts by scripts/build-mashov.mjs. Don't edit.\n" + built);
+});
+
+test("a new login sends back Mashov's device key, directly and through the relay", async () => {
+  for (const via of ["relay", "direct"]) {
+    const { f, seen } = mashov(), relay = makeRelay({ fetch: f });
+    const transport = via === "relay" ? relayTransport("https://relay.example/", (async (url: string, init: any) =>
+      relay(new Request(url, { ...init, headers: { ...init.headers, origin: ORIGIN } }), env)) as typeof fetch) : undefined;
+    const real = globalThis.fetch; if (!transport) globalThis.fetch = f;
+    try {
+      const creds = { semel: 1, username: "u", password: "p" };
+      const first = await runSync({ creds, snap: null, inbox: null, session: {}, transport });
+      assert.deepEqual(first.session!.devicePass, { id: "dev-1", key: "k" }, via);
+      const firstLogin = seen.find(x => x.url.endsWith("/login"))!;
+      assert.equal(firstLogin.init.headers.devicePass, undefined, via);             // nothing to send the first time
+      // The saved session is refused (401 from a 404 route here), so it logs in again, now with the key.
+      const stale = { ...first.session!, kids: [{ guid: "ffffffff-0000-0000-0000-000000000000", name: "x", cls: "" }] };
+      await runSync({ creds, snap: first.snap, inbox: null, session: stale, transport });
+      const logins = seen.filter(x => x.url.endsWith("/login"));
+      assert.equal(logins.length, 2, via);
+      assert.equal(logins[1].init.headers.devicePass, JSON.stringify({ id: "dev-1", key: "k" }), via);
+    } finally { globalThis.fetch = real; }
+  }
 });

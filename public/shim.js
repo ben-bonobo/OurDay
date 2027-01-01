@@ -123,7 +123,7 @@
       if (!app?.snap) error = r?.status === "login" ? "משו״ב לא קיבל את הפרטים. כדאי לבדוק את סמל המוסד, שם המשתמש והסיסמה." : r?.note || "ההתחברות לא הצליחה.";
     }
     bundle = appBundle(); aesKey = "app"; boxRaw = "app";
-    if (Date.now() - (app.at || 0) > 20 * 60e3) setTimeout(() => appSync(), 500);
+    setTimeout(() => appSync(), 300);   // every open: show the saved day at once, then fetch the fresh one
   }
   window.odApp = APP ? { signOut: async () => { localStorage.removeItem(APPC); localStorage.removeItem(localSlot); app = null; location.reload(); } } : null;
 
@@ -196,7 +196,7 @@
   }
   const emitAll = () => subs.forEach(s => { try { emit(s); } catch {} });
   async function refresh() {
-    if (APP) return Date.now() - (app?.at || 0) > 20 * 60e3 ? appSync() : undefined;   // at most every 20 minutes
+    if (APP) return Date.now() - (app?.at || 0) > 5 * 60e3 ? appSync() : undefined;    // on return to the app, at most every 5 minutes
     try { const got = await fetchBox(); if (!got || got.raw === boxRaw) return;
       if (!aesKey) return;
       const k = aesKey;
