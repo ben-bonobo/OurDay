@@ -29,7 +29,7 @@
 - `pickup`: the pickup line for two children: who walks to collect the other when finishing first.
 - Each sync makes a home-screen app file per child (`manifest-<id>.webmanifest`) for that run's Pages upload; they aren't committed.
 
-## Phone version (not open yet)
+## Phone version
 
 `?app` on the page address is the phone version: a parent signs in with Mashov on their own phone, with no GitHub or secrets. It needs the relay (`worker/relay.mjs`) running on a Cloudflare account:
 
