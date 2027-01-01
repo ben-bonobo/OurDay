@@ -2,7 +2,7 @@
 // Reuses the saved session (cookies + CSRF + fixed deviceUuid) and logs in again only when it is
 // rejected, so Mashov's "new device" email is not sent every night. Opens every inbox conversation so
 // OurDay can show it, which marks unread ones read in Mashov (OurDay keeps its own read status).
-import { createHash, randomUUID } from "node:crypto";
+// No Node-only imports: the same file, with its types stripped (public/mashov.js), runs in a browser through the relay.
 
 const B = "https://web.mashov.info/api/";
 const PAST = 14, AHEAD = 30;
@@ -12,14 +12,39 @@ export type Creds = { semel: number; username: string; password: string };
 type Kid = { guid: string; name: string; cls: string };
 export type Session = { cookies?: Record<string, string>; csrf?: string; deviceUuid?: string; year?: number; kids?: Kid[]; savedAt?: string };
 // kidId: names each child from its Mashov name and place (family.json via OurDaySchool.kidId); default kid1, kid2…
-export type SyncIn = { creds: Creds | null; snap: any; inbox: any; session: Session; kidId?: (name: string, i: number) => string };
+// Where requests go. Default: straight to Mashov (Node, GitHub Actions). A browser can't send Mashov's cookies or Origin,
+// so the phone version passes a transport to the relay (worker/relay.mjs), which adds them and keeps nothing.
+export type Transport = (q: { method: string; path: string; body?: unknown; cookies: Record<string, string>; csrf: string }) =>
+  Promise<{ status: number; headers: Record<string, string>; body: string; cookies?: Record<string, string> }>;
+export type SyncIn = { creds: Creds | null; snap: any; inbox: any; session: Session; kidId?: (name: string, i: number) => string; transport?: Transport };
 export type SyncOut = { snap?: any; inbox?: any; session?: Session; result: Record<string, unknown> };
 
 class Fail extends Error { status: string; note: string; constructor(status: string, note: string) { super(note); this.status = status; this.note = note; } }
 class Net extends Error {}
 
 const py = (v: unknown) => v === null || v === undefined ? "None" : v === true ? "True" : v === false ? "False" : String(v);
-const h12 = (...a: unknown[]) => createHash("sha1").update(a.map(py).join("|"), "utf8").digest("hex").slice(0, 12);
+// SHA-1 of a UTF-8 string in plain code (item keys only, never security), so a browser makes the same keys as Node.
+export function sha1hex(str: string): string {
+  const b = new TextEncoder().encode(str), l = b.length, n = ((l + 8) >> 6) + 1, w = new Uint32Array(n * 16), x = new Uint32Array(80);
+  for (let i = 0; i < l; i++) w[i >> 2] |= b[i] << (24 - (i % 4) * 8);
+  w[l >> 2] |= 0x80 << (24 - (l % 4) * 8);
+  w[n * 16 - 1] = l * 8;
+  let h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0;
+  for (let j = 0; j < w.length; j += 16) {
+    for (let t = 0; t < 16; t++) x[t] = w[j + t];
+    for (let t = 16; t < 80; t++) { const v = x[t - 3] ^ x[t - 8] ^ x[t - 14] ^ x[t - 16]; x[t] = (v << 1) | (v >>> 31); }
+    let a = h0, bb = h1, c = h2, d = h3, e = h4;
+    for (let t = 0; t < 80; t++) {
+      const f = t < 20 ? (bb & c) | (~bb & d) : t < 40 ? bb ^ c ^ d : t < 60 ? (bb & c) | (bb & d) | (c & d) : bb ^ c ^ d;
+      const k = t < 20 ? 0x5A827999 : t < 40 ? 0x6ED9EBA1 : t < 60 ? 0x8F1BBCDC : 0xCA62C1D6;
+      const tmp = (((a << 5) | (a >>> 27)) + f + e + k + x[t]) >>> 0;
+      e = d; d = c; c = ((bb << 30) | (bb >>> 2)) >>> 0; bb = a; a = tmp;
+    }
+    h0 = (h0 + a) >>> 0; h1 = (h1 + bb) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0; h4 = (h4 + e) >>> 0;
+  }
+  return [h0, h1, h2, h3, h4].map(v => v.toString(16).padStart(8, "0")).join("");
+}
+const h12 = (...a: unknown[]) => sha1hex(a.map(py).join("|")).slice(0, 12);
 const day = (s?: string | null) => (s || "").slice(0, 10) || null;
 // Israel wall-clock time, summer time included. Dates below read it with getUTC*.
 const IL = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Jerusalem", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -45,8 +70,8 @@ function textOf(h?: string | null) {
 }
 
 export class Client {
-  cookies: Record<string, string>; csrf: string;
-  constructor(cookies?: Record<string, string>, csrf?: string) { this.cookies = { ...(cookies || {}) }; this.csrf = csrf || ""; }
+  cookies: Record<string, string>; csrf: string; transport?: Transport;
+  constructor(cookies?: Record<string, string>, csrf?: string, transport?: Transport) { this.cookies = { ...(cookies || {}) }; this.csrf = csrf || ""; this.transport = transport; }
   private headers(): Record<string, string> {
     const h: Record<string, string> = { "Content-Type": "application/json", Accept: "application/json", Origin: "https://web.mashov.info",
       Referer: "https://web.mashov.info/students/main", "User-Agent": UA };
@@ -62,6 +87,13 @@ export class Client {
     }
   }
   async req(method: string, path: string, body?: unknown, timeout = 40000) {
+    if (this.transport) {
+      let a;
+      try { a = await this.transport({ method, path, body, cookies: this.cookies, csrf: this.csrf }); }
+      catch (e) { throw new Net(String((e as Error)?.message || e).slice(0, 200)); }
+      Object.assign(this.cookies, a.cookies || {});
+      return new Response(a.status === 204 || a.status === 304 ? null : a.body, { status: a.status, headers: a.headers });
+    }
     try {
       const r = await fetch(B + path, { method, headers: this.headers(), body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(timeout) });
       this.keep(r); return r;
@@ -69,8 +101,17 @@ export class Client {
   }
 }
 
-export async function login(cr: Creds, year: number, dev: string) {
-  const s = new Client();
+// The browser's way to Mashov: every request goes through the relay (worker/relay.mjs) at `url`.
+export function relayTransport(url: string, f: typeof fetch = fetch): Transport {
+  return async q => {
+    const r = await f(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(q), signal: AbortSignal.timeout(45000) });
+    if (!r.ok) throw new Error("relay " + r.status);
+    return await r.json();
+  };
+}
+
+export async function login(cr: Creds, year: number, dev: string, transport?: Transport) {
+  const s = new Client(undefined, undefined, transport);
   const r = await s.req("POST", "login", { semel: Number(cr.semel), year, username: cr.username, password: cr.password,
     IsBiometric: false, appName: "info.mashov.students", apiVersion: "4.20250101", appVersion: "4.20250101", appBuild: "4.20250101",
     deviceUuid: dev, devicePlatform: "chrome", deviceManufacturer: "win", deviceModel: "desktop", deviceVersion: "120" }, 30000);
@@ -83,20 +124,20 @@ export async function login(cr: Creds, year: number, dev: string) {
   return { s, kids };
 }
 
-export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: st0, kidId }: SyncIn): Promise<SyncOut> {
+export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: st0, kidId, transport }: SyncIn): Promise<SyncOut> {
   const old = old0 || {}, oldbox = oldbox0 || {}, st = st0 || {};
   const now = ilNow(); const today = isoDay(now);
   const year = now.getUTCMonth() + 1 >= 9 ? now.getUTCFullYear() + 1 : now.getUTCFullYear();
-  const dev = st.deviceUuid || randomUUID();
+  const dev = st.deviceUuid || globalThis.crypto.randomUUID();
   const res: Record<string, unknown> = { relogin: false };
   try {
     if (!cr || !cr.username || !cr.password) throw new Fail("login", "חסרים פרטי משו״ב.");
     let s: Client | null = null; let kids = st.kids;
     if (st.cookies && kids?.length && st.year === year) {
-      s = new Client(st.cookies, st.csrf);
+      s = new Client(st.cookies, st.csrf, transport);
       if ((await s.req("GET", `students/${kids[0].guid}/timetable`, undefined, 30000)).status !== 200) s = null;
     }
-    if (!s) { const l = await login(cr, year, dev); s = l.s; kids = l.kids; res.relogin = true; }
+    if (!s) { const l = await login(cr, year, dev, transport); s = l.s; kids = l.kids; res.relogin = true; }
     const S = s; const K = kids || [];
     // core = timetable, homework, holidays: a server error there keeps yesterday's data instead of publishing an empty day.
     const get = async (p: string, d: any = null, core = false) => {

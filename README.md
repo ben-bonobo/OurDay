@@ -61,7 +61,9 @@ GitHub Actions (night + 3 PM)          GitHub Pages
 | `src/widget.mts`, `scripts/widget-day.mts` | The Home screen widget's day file: what goes in, and writing it to the private repo |
 | `src/homework.mts` | Homework copy in git: reads, merges and restores each child's ticks |
 | `state/homework.enc` | Copy of the homework ticks, sealed with `DASH_PASSWORD` |
-| `src/mashov.mts` | Mashov client: timetable, homework, events, messages |
+| `src/mashov.mts` | Mashov client: timetable, homework, events, messages. No Node-only imports; requests go straight to Mashov or through a relay |
+| `public/mashov.js` | The same client with types stripped, for the phone version (`node scripts/build-mashov.mjs`; a test checks they match) |
+| `worker/relay.mjs` | Mashov relay for the phone version: forwards one read request (or the login) and keeps nothing |
 | `family.json` | Family settings: child ids by name, boy/girl wording, starting looks, custody, pickup |
 | `public/school.js` | Pure page helpers: family settings, custody, upcoming tests, homework streak, calendar events, Google Calendar links, calendar file |
 | `public/looks.js` | Personal looks catalog and rules (icons, colours, worlds, celebrations), shared with the sync |
@@ -69,6 +71,14 @@ GitHub Actions (night + 3 PM)          GitHub Pages
 | `src/crypto.mts` | PBKDF2 + AES-GCM, same format as the page uses |
 | `public/` | The page, icons, app manifests (one per child), `shim.js` (data layer, password gate, install and share QR) and `sw.js` |
 | `docs/setup.md` | Setting it up on your own repo |
+
+## Phone version (in progress)
+
+The aim: any parent opens a link, signs in with their Mashov login on their phone, and gets OurDay, with no GitHub, secrets or setup. The login and the data stay on the phone.
+
+- **Done:** nothing in the code names a child (`family.json`); the Mashov client runs in a browser (`public/mashov.js`); `worker/relay.mjs` forwards the browser's requests to Mashov, since a browser can't send Mashov's cookies or Origin itself. It allows only the paths the sync reads (read-only, plus the login), answers only the page origins in `ALLOW_ORIGINS`, stores and logs nothing, and returns Mashov's session to the phone. Tests run the whole sync through it against a fake Mashov.
+- **Not yet:** the relay isn't deployed; the sign-in page; sharing a child's view from the phone.
+- **Keep in mind:** the login passes through the relay on its way to Mashov (over HTTPS, never stored), so whoever runs the relay must be trusted, as with any app that signs in for you. It is an unofficial use of Mashov's web API: if Mashov changes it, the phone version stops until it's updated, as the nightly sync would.
 
 ## Setup
 
