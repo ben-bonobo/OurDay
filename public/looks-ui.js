@@ -3,16 +3,20 @@
 // Who can change what: a child's page changes only that child's look (its link carries no other channel);
 // the parent page changes the parents' looks and, for setting up or undoing, each child's too.
 const LK = window.OurDayLooks;
-const LK_NAMES = { gil: "גיל", libby: "ליבי", dad: "אבא", mom: "אמא" };
-const LK_SELF = { gil: ["יכול", "שלו", "אתה יכול"], libby: ["יכולה", "שלה", "את יכולה"] };
+// Names and boy/girl wording come from the data (first name; "g" from family.json), never from the code.
+const LK_PARENT = { dad: "אבא", mom: "אמא" };
+const lkKid = w => allKids().find(k => k.id === w);
+const lkName = w => LK_PARENT[w] || (lkKid(w)?.name || "").split(" ")[0];
+const lkSelf = w => ({ m: ["יכול", "שלו", "אתה יכול"], f: ["יכולה", "שלה", "את יכולה"] })[lkKid(w)?.g] || ["יכול/ה", "שלו/שלה", "את/ה יכול/ה"];
 const lkReduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Synced choices (the "looks" collection, "<who>.<field>" -> {value}) on top of the copy in the nightly data.
 function lookOf(who) {
   return LK.resolve(who, S.snap?.looks?.[who], LK.group(S.lookDocs || {})[who]);
 }
-const lookSig = () => JSON.stringify(["gil", "libby", "dad", "mom", "parents"].map(lookOf));
+const lookSig = () => JSON.stringify([...LK.KIDS, "dad", "mom", "parents"].map(w => [w, lookOf(w)]));
 function applyLooks() {
+  LK.configure(allKids(), S.snap?.family);
   let el = document.getElementById("lookCss");
   if (!el) { el = document.createElement("style"); el.id = "lookCss"; document.head.append(el); }
   const looks = Object.fromEntries([...LK.KIDS, ...LK.PARENTS].map(w => [w, lookOf(w)]));
@@ -23,7 +27,7 @@ function applyLooks() {
   return true;
 }
 // Sounds follow the person using the device: the child on its own page, the parents' setting on the parent page.
-const soundOn = () => lookOf(S.lock || (S.parent ? "parents" : "gil")).sound !== "off";
+const soundOn = () => lookOf(S.lock || (S.parent ? "parents" : LK.KIDS[0] || "parents")).sound !== "off";
 
 // ---- header worlds (built once per world, reused so animations don't restart on re-render) ----
 const WORLD_HTML = {};
@@ -55,7 +59,7 @@ function lookParty(kid, { preview = false, canvas = null } = {}) {
   c.width = innerWidth * dpr; c.height = innerHeight * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cs = getComputedStyle(document.documentElement);
   const kc = cs.getPropertyValue("--" + kid).trim() || "#5B45C2";
-  const cols = [kc, "#FFC53D", "#3FB950", "#58A6FF", "#FF7A45", cs.getPropertyValue("--" + (kid === "gil" ? "libby" : "gil")).trim()];
+  const cols = [kc, "#FFC53D", "#3FB950", "#58A6FF", "#FF7A45", cs.getPropertyValue("--" + (LK.KIDS.find(k => k !== kid) || kid)).trim() || kc];
   const emojis = [icon, "⭐", "✨"], P = [], W = innerWidth, H = innerHeight;
   let life = 170;
   if (party === "confetti") {
@@ -91,7 +95,7 @@ function lookParty(kid, { preview = false, canvas = null } = {}) {
 }
 
 // ---- the picker ----
-const editableLooks = () => S.parent ? ["gil", "libby", "dad", "mom"].filter(w => LK.PARENTS.includes(w) || allKids().some(k => k.id === w)) : S.lock ? [S.lock] : [];
+const editableLooks = () => S.parent ? [...LK.KIDS.filter(w => allKids().some(k => k.id === w)), ...LK.PARENTS] : S.lock ? [S.lock] : [];
 function setLook(who, field, value) {
   const id = who + "." + field;
   S.lookDocs = { ...(S.lookDocs || {}), [id]: { value } };   // show it now; the shim syncs it
@@ -114,8 +118,8 @@ function openLooks(who) {
     `<button type="button" class="lko ${extra}" data-f="${field}" data-v="${esc(value)}" aria-pressed="${lookOf(cur)[field] === value}" aria-label="${esc(label)}" title="${esc(label)}">${inner}</button>`;
   function preview(l) {
     if (LK.PARENTS.includes(cur))
-      return `<div class="note lkpn" data-p="home" data-c="${cur}"><span class="ic" aria-hidden="true">${l.icon}</span><span class="txt"><b>אצל ${LK_NAMES[cur]}</b> · ככה זה מופיע ביומן</span></div>`;
-    return `<div class="sheet kid lkpk" data-k="${cur}"><div class="kh" data-w="${l.world}">${worldDeco(l.world)}<span class="em" aria-hidden="true">${l.icon}</span><span class="who2"><b>${LK_NAMES[cur]}</b><span class="hi">ככה זה ייראה</span></span></div>
+      return `<div class="note lkpn" data-p="home" data-c="${cur}"><span class="ic" aria-hidden="true">${l.icon}</span><span class="txt"><b>אצל ${lkName(cur)}</b> · ככה זה מופיע ביומן</span></div>`;
+    return `<div class="sheet kid lkpk" data-k="${cur}"><div class="kh" data-w="${l.world}">${worldDeco(l.world)}<span class="em" aria-hidden="true">${l.icon}</span><span class="who2"><b>${lkName(cur)}</b><span class="hi">ככה זה ייראה</span></span></div>
       <div class="prog" style="--p:66%"><i></i><span class="rider" aria-hidden="true">${l.icon}</span><span class="goal" aria-hidden="true">🏁</span></div></div>`;
   }
   function draw() {
@@ -123,7 +127,7 @@ function openLooks(who) {
     const sect = (title, body, id, cls = "") => `<section class="lks"><h3 id="${id}">${title}</h3><div class="lkg ${cls}" role="group" aria-labelledby="${id}">${body}</div></section>`;
     d.innerHTML = `<form method="dialog" class="lk">
       <div class="lkh"><h2 id="lkT">${S.parent ? "הסגנון של כולם" : "הסגנון שלי"}</h2><button class="ib" value="close" aria-label="סגירה"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      ${list.length > 1 ? `<div class="seg lkwho" role="group" aria-label="של מי">${list.map(w => `<button type="button" data-who="${w}" ${LK.KIDS.includes(w) ? `data-k="${w}"` : ""} aria-pressed="${w === cur}"><span aria-hidden="true">${lookOf(w).icon}</span>${LK_NAMES[w]}</button>`).join("")}</div>` : ""}
+      ${list.length > 1 ? `<div class="seg lkwho" role="group" aria-label="של מי">${list.map(w => `<button type="button" data-who="${w}" ${LK.KIDS.includes(w) ? `data-k="${w}"` : ""} aria-pressed="${w === cur}"><span aria-hidden="true">${lookOf(w).icon}</span>${lkName(w)}</button>`).join("")}</div>` : ""}
       <div class="lkp">${preview(l)}</div>
       ${sect("אייקון", LK.ICONS.map(i => opt("icon", i, i, i, "lki")).join(""), "lk-i")}
       ${sect("צבע", Object.entries(LK.COLORS).map(([k, c]) => opt("color", k, c.name, `<i style="--sw:${c.l};--swd:${c.d}"></i>`, "lkc")).join(""), "lk-c", "lkg4")}
@@ -131,7 +135,7 @@ function openLooks(who) {
       ${kid ? sect("חגיגה כשכל שיעורי הבית בוצעו", Object.entries(LK.PARTIES).map(([k, n]) => opt("party", k, n, n)).join(""), "lk-p", "lkg2") + `<button type="button" class="lktry" data-try>▶ לנסות את החגיגה</button>` : ""}
       ${kid ? sect("צלילים", Object.entries(LK.SOUNDS).map(([k, n]) => opt("sound", k, n, n)).join(""), "lk-s") : ""}
       ${!kid ? sect("צלילים בעמוד ההורים", Object.entries(LK.SOUNDS).map(([k, n]) => `<button type="button" class="lko" data-f="sound" data-who="parents" data-v="${k}" aria-pressed="${lookOf("parents").sound === k}">${n}</button>`).join(""), "lk-ps") : ""}
-      <p class="lkn">${S.parent ? (kid ? `${LK_NAMES[cur]} ${LK_SELF[cur][0]} לשנות את זה גם מהטלפון ${LK_SELF[cur][1]}.` : "משותף לכל המכשירים של ההורים.") : `נשמר בכל המכשירים שלך. רק ${LK_SELF[cur][2]} לשנות את זה.`}</p>
+      <p class="lkn">${S.parent ? (kid ? `${lkName(cur)} ${lkSelf(cur)[0]} לשנות את זה גם מהטלפון ${lkSelf(cur)[1]}.` : "משותף לכל המכשירים של ההורים.") : `נשמר בכל המכשירים שלך. רק ${lkSelf(cur)[2]} לשנות את זה.`}</p>
       <div class="lkf"><button type="button" class="lkr" data-reset>חזרה להתחלה</button><button class="btn pri" value="done">סיום</button></div>
     </form>`;
   }

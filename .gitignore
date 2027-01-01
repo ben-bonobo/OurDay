@@ -3,3 +3,4 @@ node_modules/
 parts/
 .parts/
 scripts/seed.json
+public/manifest-*.webmanifest

@@ -19,10 +19,15 @@
   const PARTIES = { confetti: "קונפטי", fireworks: "זיקוקים", rain: "גשם אייקונים", calm: "רגוע" };
   const SOUNDS = { on: "עם צלילים", off: "בשקט" };
 
-  const KIDS = ["gil", "libby"], PARENTS = ["dad", "mom"];
+  // The children come from the data (configure). Each gets a starting look from family.json, else one from this
+  // list by its place, so two children never start alike.
+  const KIDS = [], PARENTS = ["dad", "mom"];
+  const STARTS = [
+    { icon: "🚀", color: "blue",   world: "space" }, { icon: "🐱", color: "pink",  world: "paws" },
+    { icon: "🦊", color: "orange", world: "garden" }, { icon: "🐼", color: "teal",  world: "ocean" },
+    { icon: "🦄", color: "purple", world: "space" }, { icon: "🐶", color: "green", world: "paws" },
+  ];
   const DEFAULTS = {
-    gil:     { icon: "🚀", color: "blue",   world: "space", party: "confetti", sound: "on" },
-    libby:   { icon: "🐱", color: "pink",   world: "paws",  party: "confetti", sound: "on" },
     dad:     { icon: "🏠", color: "purple" },
     mom:     { icon: "🏠", color: "gray" },
     parents: { sound: "on" },   // sounds on the parent page (all parent devices)
@@ -30,6 +35,22 @@
   const CHOICES = { icon: ICONS, color: Object.keys(COLORS), world: Object.keys(WORLDS), party: Object.keys(PARTIES), sound: Object.keys(SOUNDS) };
   const fields = who => Object.keys(DEFAULTS[who] || {});
   const ok = (field, value) => typeof value === "string" && (CHOICES[field] || []).includes(value);
+
+  const KID_ID = /^[a-z][a-z0-9]{0,15}$/, NOT_KIDS = [...PARENTS, "parents", "both", "kid"];
+  // kids: [{ id }] in page order (snap.kids); family: snap.family ({ kids: [{ id, look }] }). Safe to call again.
+  function configure(kids, family) {
+    for (const id of KIDS) delete DEFAULTS[id];
+    KIDS.length = 0;
+    (kids || []).map(k => k && k.id).filter(id => typeof id === "string" && KID_ID.test(id) && !NOT_KIDS.includes(id)).forEach((id, i) => {
+      if (KIDS.includes(id)) return;
+      KIDS.push(id);
+      const start = { ...STARTS[i % STARTS.length], party: "confetti", sound: "on" };
+      const look = (family?.kids || []).find(k => k && k.id === id)?.look || {};
+      for (const f of ["icon", "color", "world", "party", "sound"]) if (ok(f, look[f])) start[f] = look[f];
+      DEFAULTS[id] = start;
+    });
+    return KIDS;
+  }
 
   // Later layers win; anything outside the catalog is dropped.
   function resolve(who, ...layers) {
@@ -58,13 +79,13 @@
     for (const [key, e] of Object.entries(entries || {})) {
       if (!e || e.done === false || typeof e.value !== "string") continue;
       const doc = channel ? (validId(channel, key) ? toDoc(channel, key) : null) : key;
-      const m = /^(gil|libby|dad|mom|parents)\.(\w+)$/.exec(doc || "");
-      if (m && ok(m[2], e.value) && fields(m[1]).includes(m[2])) (out[m[1]] ||= {})[m[2]] = e.value;
+      const m = /^([a-z][a-z0-9]{0,15})\.(\w+)$/.exec(doc || "");
+      if (m && (KIDS.includes(m[1]) || PARENTS.includes(m[1]) || m[1] === "parents") && ok(m[2], e.value) && fields(m[1]).includes(m[2])) (out[m[1]] ||= {})[m[2]] = e.value;
     }
     return out;
   }
 
-  // CSS custom properties for the chosen colours (the page's selectors already use --gil, --libby, --dad, --mom).
+  // CSS custom properties for the chosen colours (--<id>, --<id>-soft; --dad, --mom), and each child's card colours.
   function css(looks) {
     const light = [], dark = [];
     for (const who of [...KIDS, ...PARENTS]) {
@@ -73,9 +94,10 @@
       dark.push(`--${who}:${c.d};--${who}-soft:${c.ds}`);
     }
     // html:root outranks the page's own :root defaults, wherever the page's styles sit.
-    return `html:root{${light.join(";")}}html:root[data-theme="dark"]{${dark.join(";")}}`;
+    const cards = KIDS.map(k => `html [data-k="${k}"]{--kc:var(--${k});--ks:var(--${k}-soft)}`).join("");
+    return `html:root{${light.join(";")}}html:root[data-theme="dark"]{${dark.join(";")}}${cards}`;
   }
 
-  root.OurDayLooks = { ICONS, COLORS, WORLDS, PARTIES, SOUNDS, KIDS, PARENTS, DEFAULTS, fields, ok, resolve,
+  root.OurDayLooks = { ICONS, COLORS, WORLDS, PARTIES, SOUNDS, KIDS, PARENTS, DEFAULTS, STARTS, configure, fields, ok, resolve,
     channelOf, channelIds, validId, toDoc, fromDoc, group, css };
 })(typeof window !== "undefined" ? window : globalThis);

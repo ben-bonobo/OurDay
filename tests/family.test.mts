@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { open } from "../src/crypto.mts";
-import { sealFamily } from "../src/family.mts";
+import { sealFamily, rotateInvites } from "../src/family.mts";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
@@ -89,4 +89,16 @@ test("the teacher chat token is parent-only and stays the same across syncs", as
   }
   const again = await open(await sealFamily(parent, "test", box.salt), "test");
   assert.deepEqual(again.meta.chat, parent.meta.chat);
+});
+
+test("any number of children: one private view each, and rotating 'all' renews every link", async () => {
+  const kids = ["kid1", "kid2", "kid3"].map(id => ({ id, name: id, dated: [], tt: {} }));
+  const parent = { docs: { "snap/current": { kids, status: "ok" } }, collections: {}, meta: {} as Record<string, any> };
+  const box = await sealFamily(parent, "test");
+  assert.deepEqual(Object.keys(box.views).sort(), ["kid1", "kid2", "kid3"]);
+  const before = Object.fromEntries(Object.entries(parent.meta.invites).map(([k, v]: any) => [k, v.secret]));
+  assert.deepEqual(rotateInvites(parent.meta, "all").sort(), ["kid1", "kid2", "kid3"]);
+  await sealFamily(parent, "test", box.salt);
+  for (const id of ["kid1", "kid2", "kid3"]) assert.notEqual(parent.meta.invites[id].secret, before[id]);
+  assert.deepEqual(rotateInvites(parent.meta, "nobody"), []);
 });

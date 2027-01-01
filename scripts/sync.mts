@@ -11,7 +11,8 @@ import { createKeys, readBirthdays } from "../src/birthdays.mts";
 import { sealFamily, rotateInvites } from "../src/family.mts";
 import { backupTicks, readBackup, sealBackup, backupChanged, type Backup } from "../src/homework.mts";
 import "../public/looks.js";
-const Looks = (globalThis as any).OurDayLooks;
+import "../public/school.js";
+const Looks = (globalThis as any).OurDayLooks, School = (globalThis as any).OurDaySchool;
 
 const BUNDLE = "public/data/ourday.enc", SESSION = "state/session.enc", TICKS = "state/homework.enc", TICKS_URL = "state/ticks-url.txt", CHAT_URL = "state/chat-url.txt", SEED = "scripts/seed.json"; // optional, never committed
 const env = (k: string) => (process.env[k] || "").trim();
@@ -45,8 +46,11 @@ let session = {};
 const sessBox: Box | null = creds ? await readJson(SESSION) : null;
 if (sessBox) { try { session = await open(sessBox, sessPw); } catch { /* login changed: log in fresh */ } }
 
+// Family settings (names → ids, boy/girl wording, default looks, custody, pickup) from family.json. Without it the
+// children are kid1, kid2… and there are no custody days or pickup line. It holds first names only, no school data.
+const family = School.familyOf(await readJson("family.json"));
 const prevLooks = bundle.docs["snap/current"]?.looks;
-const out = await runSync({ creds, snap: bundle.docs["snap/current"] ?? null, inbox: bundle.docs["inbox/current"] ?? null, session });
+const out = await runSync({ creds, snap: bundle.docs["snap/current"] ?? null, inbox: bundle.docs["inbox/current"] ?? null, session, kidId: (name: string, i: number) => School.kidId(name, i, family) });
 if (out.snap) bundle.docs["snap/current"] = out.snap;
 if (out.inbox) bundle.docs["inbox/current"] = out.inbox;
 const keyFile = "state/family-key.json";
@@ -65,11 +69,27 @@ if (!keys && !dates) {
     console.warn("::warning::Family dates could not be opened. Check the encrypted file and dashboard password.");
   }
 }
-// Custody anchor (a Friday whose weekend is with Dad), from the CUSTODY_ANCHOR repo variable, shared with every device.
-const anchor = env("CUSTODY_ANCHOR");
-if (bundle.docs["snap/current"]) {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(anchor) && new Date(anchor + "T12:00:00Z").getUTCDay() === 5) bundle.docs["snap/current"].custody = { anchor };
-  else { delete bundle.docs["snap/current"].custody; if (anchor) console.warn("::warning::CUSTODY_ANCHOR must be a Friday as YYYY-MM-DD."); }
+// Custody days: on when family.json has "custody". Its anchor (a Friday whose weekend is with Dad) can be moved with the
+// CUSTODY_ANCHOR repo variable. Shared with every device, kids' phones too.
+const anchor = env("CUSTODY_ANCHOR"), snapNow = bundle.docs["snap/current"];
+if (snapNow) {
+  const anchorOk = /^\d{4}-\d{2}-\d{2}$/.test(anchor) && new Date(anchor + "T12:00:00Z").getUTCDay() === 5;
+  if (anchor && !anchorOk) console.warn("::warning::CUSTODY_ANCHOR must be a Friday as YYYY-MM-DD.");
+  if (family.custody) snapNow.custody = { anchor: anchorOk ? anchor : family.custody.anchor }; else delete snapNow.custody;
+  // Boy/girl wording per child, default looks and who collects whom: the page reads them from the data.
+  for (const k of snapNow.kids ?? []) { const f = family.kids.find((x: any) => x.id === k.id); if (f?.gender) k.g = f.gender; else delete k.g; }
+  // Each child's starting look, settled here (family.json, else by place) so a child's phone starts like the parent page.
+  Looks.configure(snapNow.kids ?? [], { kids: family.kids });
+  const start = (id: string) => { const { icon, color, world } = Looks.DEFAULTS[id]; return { icon, color, world }; };
+  snapNow.family = { kids: Looks.KIDS.map((id: string) => ({ id, look: start(id) })), ...(family.pickup ? { pickup: family.pickup } : {}) };
+} else Looks.configure([], null);
+// One home-screen app per child (manifest-<id>.webmanifest, opening that child's page), made from the parent one.
+// Written into public/ for this run's Pages upload only; not committed.
+const baseManifest = await readJson("public/manifest.webmanifest");
+if (baseManifest) for (const k of snapNow?.kids ?? []) {
+  if (!/^[a-z][a-z0-9]{0,15}$/.test(k.id)) continue;
+  const first = String(k.name || "").split(" ")[0] || k.id;
+  await writeFile(`public/manifest-${k.id}.webmanifest`, JSON.stringify({ ...baseManifest, name: `OurDay · ${first}`, short_name: first, start_url: `./#${k.id}`, id: `./?app=${k.id}` }, null, 1) + "\n");
 }
 // Homework ticks live on the ticks Worker (worker/ticks.mjs, deployed by .github/workflows/worker.yml, which
 // writes its address to state/ticks-url.txt). The address travels inside the encrypted data to every device.
@@ -95,7 +115,7 @@ else {
       : kid.startsWith("look-") ? Looks.validId(kid, id)
       : !!kids.find((k: any) => k.id === kid)?.dated?.some((t: any) => t.kind === "hw" && t.key === id);
     const owner = (env("GITHUB_REPOSITORY_OWNER") || "ben-bonobo").toLowerCase();
-    // Personal looks ride the same Worker and the same git copy, as "look-gil", "look-libby" and "look-parents".
+    // Personal looks ride the same Worker and the same git copy, as "look-<child id>" and "look-parents".
     const lookChannels = Object.fromEntries(Object.entries(bundle.meta.looks ?? {}).map(([who, a]) => [who === "parents" ? "look-parents" : "look-" + who, a]));
     const { backup, results, reasons } = await backupTicks({ backup: stored, tasks: { ...bundle.meta.tasks, ...(bundle.meta.inbox ? { inbox: bundle.meta.inbox } : {}), ...lookChannels }, valid, url: bundle.meta.tasksUrl, origin: `https://${owner}.github.io` });
     if (!box || backupChanged(stored, backup)) await save(TICKS, await sealBackup(backup, dashPw));

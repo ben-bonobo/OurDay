@@ -10,6 +10,9 @@ const ctx = {};
 runInNewContext(readFileSync("public/looks.js", "utf8"), ctx);
 const L = ctx.OurDayLooks;
 const kids = () => ["gil", "libby"].map(id => ({ id, name: id, dated: [], tt: {} }));
+// The children come from the data; family.json gives their starting looks (as the sync does).
+const familyJson = JSON.parse(readFileSync("family.json", "utf8"));
+L.configure(kids(), familyJson);
 
 test("looks fall back to today's defaults and ignore anything outside the catalog", () => {
   assert.deepEqual({ ...L.resolve("gil") }, { icon: "🚀", color: "blue", world: "space", party: "confetti", sound: "on" });
@@ -114,4 +117,19 @@ test("a child's page syncs its own look and can't reach a sibling's", async () =
   const state = await openPayload(rows.get(mine.token).payload, "look-gil", mine);
   assert.equal(state.icon.value, "🦖");
   assert.deepEqual(Object.keys(state), ["icon"]);
+});
+
+test("any family: children from the data get distinct starting looks and their own card colours", () => {
+  const c = {}; runInNewContext(readFileSync("public/looks.js", "utf8"), c);
+  const M = c.OurDayLooks;
+  M.configure([{ id: "kid1" }, { id: "kid2" }, { id: "kid3" }, { id: "dad" }, { id: "x y" }]);
+  assert.deepEqual([...M.KIDS], ["kid1", "kid2", "kid3"]);
+  assert.notEqual(M.resolve("kid1").icon, M.resolve("kid2").icon);
+  assert.equal(M.channelOf("kid3"), "look-kid3");
+  assert.deepEqual(JSON.parse(JSON.stringify(M.group({ "kid2.icon": { value: "🐼" }, "gil.icon": { value: "🐼" } }))), { kid2: { icon: "🐼" } });
+  assert.match(M.css({}), /html \[data-k="kid3"\]\{--kc:var\(--kid3\)/);
+  M.configure([{ id: "noa" }], { kids: [{ id: "noa", look: { icon: "🦄", color: "red", world: "lava" } }] });
+  assert.deepEqual([...M.KIDS], ["noa"]);
+  assert.equal(M.resolve("noa").icon, "🦄"); assert.equal(M.resolve("noa").world, "space");   // unknown world ignored
+  assert.equal(M.DEFAULTS.kid1, undefined);
 });

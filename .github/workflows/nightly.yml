@@ -7,10 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       rotate_link:
-        description: "Issue a new link for one child (the old link stops opening)"
-        type: choice
+        description: "New link for one child: its id as in the share dialog's link (#<id>), or all. The old link stops opening."
+        type: string
         default: none
-        options: [none, gil, libby, both]
   push:
     branches: [main]
     paths-ignore: ["status/**"]   # the status commit below must never start another run

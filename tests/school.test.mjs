@@ -154,3 +154,18 @@ test("what's new: only grades, behaviour notes and homework this device hasn't s
   assert.equal(fresh[1].kid, "b");
   assert.deepEqual([...whatsNew(kids, new Set(freshKeys(kids)))], []);
 });
+
+test("family settings: ids from names, optional custody and pickup, nothing needed", () => {
+  const { familyOf, kidId } = ctx.OurDaySchool;
+  const none = familyOf(null);
+  assert.equal(none.kids.length, 0); assert.equal(none.custody, null); assert.equal(none.pickup, null);
+  assert.equal(kidId("נועה כהן", 0, none), "kid1");
+  assert.equal(kidId("דני", 1, none), "kid2");
+  const f = familyOf({ kids: [{ id: "noa", match: "נועה|noa", gender: "f" }, { id: "Bad Id", match: "x" }, { id: "dad" }, { id: "dan", match: "(" }],
+    custody: { anchor: "2026-12-02" }, pickup: { by: "noa", of: "ghost" } });
+  assert.deepEqual([...f.kids.map(k => k.id)], ["noa", "dan"]);       // bad and reserved ids dropped
+  assert.equal(f.custody.anchor, "2026-11-27");                        // not a Friday: the default anchor
+  assert.equal(f.pickup, null);                                        // pickup must name two known children
+  assert.equal(kidId("נועה כהן", 1, f), "noa");
+  assert.equal(kidId("דן", 0, f), "kid1");                             // a broken pattern never throws
+});

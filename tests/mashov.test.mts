@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { runSync, nowStamp } from "../src/mashov.mts";
+import "../public/school.js";
+const School = (globalThis as any).OurDaySchool, family = School.familyOf(JSON.parse(readFileSync("family.json", "utf8")));
+const kidId = (name: string, i: number) => School.kidId(name, i, family);
 
 const creds = { semel: 123456, username: "parent", password: "secret" };
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -36,7 +40,7 @@ test("Israel timestamps follow summer time", () => {
 test("a good night builds the day and drops unsafe board links", async () => {
   const restore = fakeMashov(base);
   try {
-    const out = await runSync({ creds, snap: null, inbox: null, session: {} });
+    const out = await runSync({ creds, snap: null, inbox: null, session: {}, kidId });
     assert.equal(out.result.ok, true);
     assert.equal(out.snap.status, "ok");
     assert.match(out.snap.updatedAt, /\+0[23]:00$/);
@@ -52,7 +56,7 @@ test("a Mashov server error on the timetable keeps yesterday's data", async () =
   const old = { v: 2, status: "ok", updatedAt: "2026-12-24T00:10:00+02:00", bells: [], holidays: [], kids: [{ id: "gil", tt: { "1": [{ n: 1, g: 7, subject: "מתמטיקה" }] }, dated: [] }] };
   const restore = fakeMashov({ ...base, "students/g1/timetable": () => json({}, 500) });
   try {
-    const out = await runSync({ creds, snap: old, inbox: null, session: {} });
+    const out = await runSync({ creds, snap: old, inbox: null, session: {}, kidId });
     assert.equal(out.result.ok, false);
     assert.equal(out.snap.status, "error");
     assert.deepEqual(out.snap.kids, old.kids);
@@ -63,7 +67,7 @@ test("a Mashov server error on the timetable keeps yesterday's data", async () =
 test("a rejected login is reported as a login failure", async () => {
   const restore = fakeMashov({ login: () => json({}, 401) });
   try {
-    const out = await runSync({ creds, snap: null, inbox: null, session: {} });
+    const out = await runSync({ creds, snap: null, inbox: null, session: {}, kidId });
     assert.equal(out.result.ok, false);
     assert.equal(out.result.status, "login");
     assert.equal(out.snap.status, "login");
@@ -79,7 +83,7 @@ test("every inbox message opens in OurDay, read or unread in Mashov; new replies
     "mail/conversations/u1": body("u1"), "mail/conversations/r1": body("r1"), "mail/conversations/c2": body("c2") });
   try {
     const old = { messages: [{ cid: "c1", key: "mold1", body: "שמור" }, { cid: "c2", key: "mold2", body: "ישן" }] };
-    const out = await runSync({ creds, snap: null, inbox: old, session: {} });
+    const out = await runSync({ creds, snap: null, inbox: old, session: {}, kidId });
     const by = Object.fromEntries(out.inbox.messages.filter((m: any) => m.cid).map((m: any) => [m.cid, m]));
     assert.equal(by.u1.body, "תוכן u1");          // unread in Mashov: still opened, so it shows in OurDay
     assert.equal(by.u1.unread, true);
