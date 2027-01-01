@@ -94,3 +94,18 @@ test("every inbox message opens in OurDay, read or unread in Mashov; new replies
     assert.deepEqual(opened.sort(), ["c2", "r1", "u1"]);
   } finally { restore(); }
 });
+
+test("teachers by subject come from the groups list, whatever it is missing", async () => {
+  const restore = fakeMashov({ ...base, "students/g1/groups": () => json([
+    { groupId: 7, subjectName: "מתמטיקה", groupTeachers: [{ teacherName: "רונית כהן" }, { teacherName: "רונית כהן" }] },
+    { groupId: 8, groupName: "אנגלית ו2", teacherName: "דנה לוי" },
+    { groupId: 9, subjectName: "מתמטיקה", groupTeachers: [{ teacherName: "יוסי" }] },
+    { groupId: 10, subjectName: "ספורט" }, null,
+  ]) });
+  try {
+    const out = await runSync({ creds, snap: null, inbox: null, session: {}, kidId });
+    assert.deepEqual(out.snap.kids[0].teachers, [{ subject: "אנגלית ו2", names: ["דנה לוי"] }, { subject: "מתמטיקה", names: ["רונית כהן", "יוסי"] }]);
+  } finally { restore(); }
+  const r2 = fakeMashov(base);
+  try { const out = await runSync({ creds, snap: null, inbox: null, session: {}, kidId }); assert.equal(out.snap.kids[0].teachers, undefined); } finally { r2(); }
+});

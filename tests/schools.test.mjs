@@ -34,3 +34,17 @@ test("the committed school list is usable", () => {
   assert.ok(list.length > 1000);
   assert.ok(list.every(s => Number.isInteger(s[0]) && typeof s[1] === "string" && s[1]));
 });
+
+test("behaviour summary: grouped by Mashov's own names, notes first, praise after, only recent days", () => {
+  const { behaviorSummary } = globalThis.OurDaySchool;
+  const e = (date, text, tone, subject) => ({ kind: "event", date, text, tone, subject });
+  const kids = [{ id: "a", name: "א", dated: [
+    e("2027-01-01", "איחור", "neg", "חשבון"), e("2026-12-30", "איחור", "neg", "אנגלית"), e("2026-12-31", "חיזוק חיובי - השתתפות", "pos", "מדעים"),
+    e("2026-12-29", "חוסר ציוד", "neg"), e("2026-12-10", "הפרעה", "neg"), { kind: "hw", date: "2027-01-01", text: "x" }] },
+    { id: "b", name: "ב", dated: [] }];
+  const out = behaviorSummary(kids, "2027-01-01");
+  assert.equal(out.length, 1);
+  assert.deepEqual(out[0].items.map(i => [i.text, i.n, i.pos]), [["איחור", 2, false], ["חוסר ציוד", 1, false], ["חיזוק חיובי - השתתפות", 1, true]]);
+  assert.deepEqual(out[0].items[0].subjects, ["חשבון", "אנגלית"]);
+  assert.equal(out[0].items[0].last, "2027-01-01");
+});
