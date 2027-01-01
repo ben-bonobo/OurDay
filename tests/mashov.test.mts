@@ -109,3 +109,17 @@ test("teachers by subject come from the groups list, whatever it is missing", as
   const r2 = fakeMashov(base);
   try { const out = await runSync({ creds, snap: null, inbox: null, session: {}, kidId }); assert.equal(out.snap.kids[0].teachers, undefined); } finally { r2(); }
 });
+
+test("a student's own login: the student is the one child", async () => {
+  const restore = fakeMashov({ ...base,
+    login: () => json({ credential: { userId: "a1b2c3d4-0000-1111-2222-333344445555" }, accessToken: { children: [], displayName: "ליבי כהן" } }, 200, { "x-csrf-token": "t" }),
+    "students/a1b2c3d4-0000-1111-2222-333344445555/timetable": base["students/g1/timetable"] });
+  try {
+    const out = await runSync({ creds, snap: null, inbox: null, session: {} });
+    assert.equal(out.result.ok, true);
+    assert.equal(out.snap.kids.length, 1);
+    assert.equal(out.snap.kids[0].name, "ליבי כהן");
+    assert.equal(out.snap.kids[0].self, true);
+    assert.equal(out.snap.kids[0].tt["1"][0].subject, "מתמטיקה");
+  } finally { restore(); }
+});

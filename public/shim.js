@@ -86,39 +86,56 @@
       return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.iv }, await idbKey(), b.ct)));
     } catch { return null; }
   }
-  const appBundle = () => ({ docs: { "snap/current": { ...app.snap, app: true }, "inbox/current": app.inbox || { messages: [] } }, collections: {}, meta: { configured: true, app: true } });
+  // app = { accounts: [{ creds, snap, inbox, session }], at }: one Mashov login per school; a child in another school
+  // is a second login. The page sees them merged (OurDaySchool.mergeAccounts).
+  const accountsOf = a => a?.accounts || (a?.snap ? [{ creds: a.creds, snap: a.snap, inbox: a.inbox, session: a.session }] : []);
+  const merged = () => window.OurDaySchool.mergeAccounts(accountsOf(app)) || { snap: null, inbox: { messages: [] } };
+  const appBundle = () => { const m = merged(); return { docs: { "snap/current": { ...m.snap, app: true }, "inbox/current": m.inbox }, collections: {}, meta: { configured: true, app: true } }; };
   async function relayUrl() {
     if (relay) return relay;
     try { const j = await (await fetch("app.json", { cache: "no-store" })).json(); if (/^https?:\/\/[^\s]+$/.test(j.relay || "")) relay = j.relay; } catch {}
     return relay;
   }
-  async function appSync(creds) {
+  // Sync every login in turn (or, with `add`, sign in one more school). A failed first sign-in keeps nothing.
+  async function appSync(add) {
     if (appBusy) return appBusy;
     appBusy = (async () => {
       const url = await relayUrl(); if (!url) return { ok: false, note: "הגרסה לטלפון עוד לא פתוחה." };
-      const m = await import("./mashov.js");
-      const c = creds || app?.creds;
-      const out = await m.runSync({ creds: c, snap: app?.snap ?? null, inbox: app?.inbox ?? null, session: app?.session ?? {}, transport: m.relayTransport(url) });
-      if (!out.result.ok && !app?.snap) return out.result;            // first sign-in failed: keep nothing
-      app = { creds: c, snap: out.snap ?? app.snap, inbox: out.inbox ?? app.inbox, session: out.session ?? app.session, at: Date.now() };
-      try { await appSave(); } catch { out.result.note ||= "לא הצלחנו לשמור במכשיר, אז בפעם הבאה תצטרכו להיכנס שוב."; }
+      const m = await import("./mashov.js"), S = window.OurDaySchool, accts = accountsOf(app).map(a => ({ ...a }));
+      const one = (a, i) => m.runSync({ creds: a.creds, snap: a.snap ?? null, inbox: a.inbox ?? null, session: a.session ?? {},
+        kidId: (_name, n) => S.accountKidId(i, n), transport: m.relayTransport(url) });
+      let result = { ok: true };
+      if (add) {
+        if (accts.some(a => a.creds.semel === add.semel && a.creds.username.toLowerCase() === add.username.toLowerCase())) return { ok: false, note: "בית הספר הזה כבר מחובר." };
+        const out = await one({ creds: add }, accts.length);
+        if (!out.result.ok) return out.result;                     // a failed sign-in keeps nothing of it
+        accts.push({ creds: add, snap: out.snap, inbox: out.inbox, session: out.session }); result = out.result;
+      } else {
+        for (const [i, a] of accts.entries()) {
+          const out = await one(a, i);
+          Object.assign(a, { snap: out.snap ?? a.snap, inbox: out.inbox ?? a.inbox, session: out.session ?? a.session });
+          if (!out.result.ok && result.ok) result = out.result;
+        }
+      }
+      app = { accounts: accts, at: Date.now() };
+      try { await appSave(); } catch { result.note ||= "לא הצלחנו לשמור במכשיר, אז בפעם הבאה תצטרכו להיכנס שוב."; }
       if (aesKey) { bundle = appBundle(); emitAll(); }
-      return out.result;
+      return result;
     })().catch(e => ({ ok: false, note: "אין אינטרנט כרגע. ננסה שוב כשיחזור." })).finally(() => { appBusy = null; });
     return appBusy;
   }
   let schools = null;   // [[semel, name], ...] from schools.json, loaded once for the picker
   const loadSchools = () => schools || (schools = fetch("schools.json").then(r => r.ok ? r.json() : []).catch(() => []));
-  function askLogin(error, last = {}) {
+  function askLogin(error, last = {}, more = false) {
     return new Promise(res => {
       const esc = t => String(t ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-      const d = gate(`<p>היי! נכנסים פעם אחת עם הפרטים של משו״ב, של ההורה. הם נשארים רק בטלפון הזה.</p>
+      const d = gate(`<p>${more ? "מוסיפים בית ספר: נכנסים עם הפרטים של משו״ב של בית הספר השני." : "היי! נכנסים פעם אחת עם הפרטים של משו״ב. הם נשארים רק בטלפון הזה."}</p>
         <div class="g-sch"><input name="school" autocomplete="off" enterkeyhint="search" placeholder="בית ספר: שם, עיר או סמל" aria-label="בית ספר" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gSchList" required>
         <input type="hidden" name="semel" value="${Number(last.semel) || ""}"><div id="gSchList" class="g-list" role="listbox" hidden></div></div>
         <input name="user" autocomplete="username" placeholder="שם משתמש" aria-label="שם משתמש" required dir="ltr" value="${esc(last.username)}">
         <input name="pass" type="password" autocomplete="current-password" placeholder="סיסמה" aria-label="סיסמה" required>
         <p class="g-e" role="alert"${error ? "" : " hidden"}>${esc(error)}</p><button>כניסה</button>
-        <p class="g-s">מקלידים שם של בית ספר, עיר או סמל, ובוחרים מהרשימה.</p><button type="button" class="g-l" data-priv>מה קורה עם הפרטים שלי?</button>`);
+        <p class="g-s">מקלידים שם של בית ספר, עיר או סמל, ובוחרים מהרשימה.</p>${more ? `<button type="button" class="g-l" data-cancel>ביטול</button>` : `<button type="button" class="g-l" data-priv>מה קורה עם הפרטים שלי?</button>`}`);
       const f = d.querySelector("form"), box = f.elements.school, code = f.elements.semel, list = f.querySelector("#gSchList"), err = f.querySelector(".g-e");
       let shown = [];
       const pick = s => { box.value = s[1]; code.value = s[0]; close(); err.hidden = true; (f.elements.user.value ? f.elements.pass : f.elements.user).focus(); };
@@ -132,7 +149,8 @@
         list.hidden = !list.innerHTML; box.setAttribute("aria-expanded", String(!list.hidden));
       };
       box.oninput = draw;
-      f.querySelector("[data-priv]").onclick = () => window.odInfo?.("priv");
+      const pv = f.querySelector("[data-priv]"); if (pv) pv.onclick = () => window.odInfo?.("priv");
+      const cx = f.querySelector("[data-cancel]"); if (cx) cx.onclick = () => { d.remove(); res(null); };
       list.onclick = e => { const b = e.target.closest("button[data-i]"); if (b) pick(shown[+b.dataset.i]); };
       if (code.value) loadSchools().then(all => { const s = all.find(x => x[0] === +code.value); box.value = s ? s[1] : code.value; });
       (last.semel ? (last.username ? f.elements.pass : f.elements.user) : box).focus();
@@ -152,16 +170,33 @@
   async function appReady() {
     app = await appLoad();
     let error = "", creds = {};
-    while (!app?.snap) {
+    while (!accountsOf(app).length) {
       creds = await askLogin(error, creds);
       const wait = gate("<p>רגע, מביאים ממשו״ב את היום של הילדים…</p>");
       const r = await appSync(creds); wait.remove();
-      if (!app?.snap) error = r?.status === "login" ? "משו״ב לא הכיר את הפרטים. שווה לבדוק את בית הספר, שם המשתמש והסיסמה." : r?.note || "לא הצלחנו להתחבר. ננסה שוב?";
+      if (!accountsOf(app).length) error = r?.status === "login" ? "משו״ב לא הכיר את הפרטים. שווה לבדוק את בית הספר, שם המשתמש והסיסמה." : r?.note || "לא הצלחנו להתחבר. ננסה שוב?";
     }
     bundle = appBundle(); aesKey = "app"; boxRaw = "app";
-    setTimeout(() => appSync(), 300);   // every open: show the saved day at once, then fetch the fresh one
+    // every open: show the saved day at once, then fetch the fresh one (not right after a sign-in, which just did)
+    if (Date.now() - (app.at || 0) > 60e3) setTimeout(() => appSync(), 300);
   }
-  window.odApp = APP ? { signOut: async () => { app = null; localStorage.removeItem(APPC); localStorage.removeItem(localSlot); try { await idbDo("readwrite", st => st.clear()); } catch {} location.reload(); } } : null;
+  async function addSchool() {
+    let error = "", creds = {};
+    for (;;) {
+      creds = await askLogin(error, creds, true); if (!creds) return false;
+      const wait = gate("<p>רגע, מביאים את בית הספר הנוסף…</p>");
+      const r = await appSync(creds); wait.remove();
+      if (r?.ok) return true;
+      error = r?.status === "login" ? "משו״ב לא הכיר את הפרטים. שווה לבדוק את בית הספר, שם המשתמש והסיסמה." : r?.note || "לא הצלחנו להתחבר. ננסה שוב?";
+    }
+  }
+  window.odApp = APP ? { addSchool, schools: () => accountsOf(app).map(a => a.creds.semel), signOut: async () => {
+    // Everything this app keeps on the device: the sealed login and data, settings, ticks, what was seen. Only the
+    // separate password-page key (ourday.key*, ourday.kid) stays, since that belongs to the family dashboard, not to ?app.
+    app = null; for (const k of Object.keys(localStorage)) if (!/^ourday\.(key|kid)/.test(k)) localStorage.removeItem(k);
+    try { await idbDo("readwrite", st => st.clear()); } catch {}
+    try { for (const c of await caches.keys()) await caches.delete(c); } catch {}
+    location.reload(); } } : null;
 
   // ---- password gate ----
   const ready = (async () => {
