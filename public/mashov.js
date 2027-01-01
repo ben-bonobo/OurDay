@@ -11,11 +11,13 @@ const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120 Safari/537.36";
 
                                                                           
                                                        
-                                                                                                                                              
+// devicePass: the device key Mashov returns on login (header "devicePass"). Sent back on the next login, as Mashov's own
+// app does, so Mashov knows the device (and, we expect, sends no new-device email).
+                                                                                                                                                                    
 // kidId: names each child from its Mashov name and place (family.json via OurDaySchool.kidId); default kid1, kid2…
 // Where requests go. Default: straight to Mashov (Node, GitHub Actions). A browser can't send Mashov's cookies or Origin,
 // so the phone version passes a transport to the relay (worker/relay.mjs), which adds them and keeps nothing.
-                                                                                                                               
+                                                                                                                                                    
                                                                                                                
                                                                                                                                                           
                                                                                                       
@@ -73,12 +75,14 @@ function textOf(h                ) {
 export class Client {
   cookies                        ; csrf        ; transport            ;
   constructor(cookies                         , csrf         , transport            ) { this.cookies = { ...(cookies || {}) }; this.csrf = csrf || ""; this.transport = transport; }
+  devicePass = "";   // set only for the login request
           headers()                         {
     const h                         = { "Content-Type": "application/json", Accept: "application/json", Origin: "https://web.mashov.info",
       Referer: "https://web.mashov.info/students/main", "User-Agent": UA };
     const c = Object.entries(this.cookies).map(([k, v]) => `${k}=${v}`).join("; ");
     if (c) h.Cookie = c;
     if (this.csrf) h["X-Csrf-Token"] = this.csrf;
+    if (this.devicePass) h.devicePass = this.devicePass;
     return h;
   }
           keep(r          ) {
@@ -90,7 +94,7 @@ export class Client {
   async req(method        , path        , body          , timeout = 40000) {
     if (this.transport) {
       let a;
-      try { a = await this.transport({ method, path, body, cookies: this.cookies, csrf: this.csrf }); }
+      try { a = await this.transport({ method, path, body, cookies: this.cookies, csrf: this.csrf, ...(this.devicePass ? { devicePass: this.devicePass } : {}) }); }
       catch (e) { throw new Net(String((e         )?.message || e).slice(0, 200)); }
       Object.assign(this.cookies, a.cookies || {});
       return new Response(a.status === 204 || a.status === 304 ? null : a.body, { status: a.status, headers: a.headers });
@@ -111,18 +115,23 @@ export function relayTransport(url        , f               = fetch)            
   };
 }
 
-export async function login(cr       , year        , dev        , transport            ) {
+export async function login(cr       , year        , dev        , transport            , devicePass          ) {
   const s = new Client(undefined, undefined, transport);
+  if (devicePass) s.devicePass = JSON.stringify(devicePass);
   const r = await s.req("POST", "login", { semel: Number(cr.semel), year, username: cr.username, password: cr.password,
     IsBiometric: false, appName: "info.mashov.students", apiVersion: "4.20250101", appVersion: "4.20250101", appBuild: "4.20250101",
     deviceUuid: dev, devicePlatform: "chrome", deviceManufacturer: "win", deviceModel: "desktop", deviceVersion: "120" }, 30000);
   if (r.headers.get("reason") === "changepass") throw new Fail("login", "משו״ב דורש החלפת סיסמה.");
   if (r.status === 401 || r.status === 403) throw new Fail("login", `פרטי ההתחברות נדחו (${r.status}).`);
   if (r.status !== 200) throw new Fail("error", `התחברות נכשלה (${r.status}).`);
+  s.devicePass = "";
   s.csrf = r.headers.get("x-csrf-token") || "";
+  let pass          = devicePass;
+  const dp = r.headers.get("devicepass");
+  if (dp && dp.length > 4) { try { pass = JSON.parse(dp); } catch {} }
   const j      = await r.json();
   const kids        = (j?.accessToken?.children || []).map((c     ) => ({ guid: c.childGuid, name: c.privateName || "", cls: `${c.classCode ?? ""}${c.classNum ?? ""}` }));
-  return { s, kids };
+  return { s, kids, devicePass: pass };
 }
 
 export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: st0, kidId, transport }        )                   {
@@ -138,7 +147,8 @@ export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: 
       s = new Client(st.cookies, st.csrf, transport);
       if ((await s.req("GET", `students/${kids[0].guid}/timetable`, undefined, 30000)).status !== 200) s = null;
     }
-    if (!s) { const l = await login(cr, year, dev, transport); s = l.s; kids = l.kids; res.relogin = true; }
+    let devicePass = st.devicePass;
+    if (!s) { const l = await login(cr, year, dev, transport, devicePass); s = l.s; kids = l.kids; devicePass = l.devicePass; res.relogin = true; }
     const S = s; const K = kids || [];
     // core = timetable, homework, holidays: a server error there keeps yesterday's data instead of publishing an empty day.
     const get = async (p        , d      = null, core = false) => {
@@ -244,7 +254,7 @@ export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: 
     const snap = { v: 2, source: "mashov", status: "ok", note: "", semel: Number(cr.semel), updatedAt: stamp, bells, holidays, kids: outKids };
     Object.assign(res, { ok: true, kids: Object.fromEntries(outKids.map(k => [k.id, k.dated.length])), messages: msgs.length, board: board.length });
     return { snap, inbox: { updatedAt: stamp, messages: [...msgs, ...board] },
-      session: { cookies: S.cookies, csrf: S.csrf, deviceUuid: dev, year, kids: K, savedAt: stamp }, result: res };
+      session: { cookies: S.cookies, csrf: S.csrf, deviceUuid: dev, ...(devicePass ? { devicePass } : {}), year, kids: K, savedAt: stamp }, result: res };
   } catch (e) {
     if (e instanceof Fail) {
       const snap = Object.keys(old).length ? { ...old } : { v: 2, kids: [], bells: [], holidays: [] };

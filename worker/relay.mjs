@@ -3,8 +3,8 @@
 // bodies, logins or cookies. The Mashov session (cookies, CSRF token) lives on the parent's phone and comes with
 // every request. Read-only except the login: only the paths the sync reads are allowed.
 //
-// POST / with JSON { method, path, body?, cookies?, csrf? }
-//   -> { status, headers: { "x-csrf-token"?, reason?, "content-type"? }, body (text), cookies: { name: value } }
+// POST / with JSON { method, path, body?, cookies?, csrf?, devicePass? }   (devicePass: the login only, as Mashov's app sends it)
+//   -> { status, headers: { "x-csrf-token"?, reason?, "content-type"?, devicepass? }, body (text), cookies: { name: value } }
 // Env: ALLOW_ORIGINS, a comma-separated list of page origins that may call it (e.g. https://ben-bonobo.github.io).
 
 const MASHOV = "https://web.mashov.info/api/";
@@ -53,6 +53,7 @@ export function makeRelay({ fetch: f = fetch, now = () => Date.now() } = {}) {
     if (method === "POST") headers["Content-Type"] = "application/json";
     if (cookies.length) headers.Cookie = cookies.map(([k, v]) => `${k}=${v}`).join("; ");
     if (typeof q.csrf === "string" && /^[\x21-\x7E]{1,512}$/.test(q.csrf)) headers["X-Csrf-Token"] = q.csrf;
+    if (q.path === "login" && typeof q.devicePass === "string" && /^[\x20-\x7E]{1,4096}$/.test(q.devicePass)) headers.devicePass = q.devicePass;
     let r;
     try {
       r = await f(MASHOV + q.path, { method, headers, redirect: "manual", signal: AbortSignal.timeout(30000),
@@ -66,7 +67,7 @@ export function makeRelay({ fetch: f = fetch, now = () => Date.now() } = {}) {
       if (i > 0) set[pair.slice(0, i).trim()] = pair.slice(i + 1).trim();
     }
     const out = {};
-    for (const h of ["x-csrf-token", "reason", "content-type"]) { const v = r.headers.get(h); if (v) out[h] = v; }
+    for (const h of ["x-csrf-token", "reason", "content-type", "devicepass"]) { const v = r.headers.get(h); if (v) out[h] = v; }
     return answer(200, { status: r.status, headers: out, body, cookies: set }, origin);
   };
 }
