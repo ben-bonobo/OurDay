@@ -131,8 +131,32 @@ p,.txt{text-wrap:pretty}
 #infoDlg .dots{display:flex;justify-content:center;gap:6px}#infoDlg .dots:empty{display:none}#infoDlg .dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}#infoDlg .dots i.on{background:var(--accent)}
 #infoDlg .row{display:flex;gap:10px}#infoDlg .row button{flex:1;height:48px;border-radius:12px;font-weight:600}
 #infoDlg .close{background:var(--accent);color:#fff}#infoDlg .sec2{background:var(--surface);border:1px solid var(--line);color:var(--hi)}#infoDlg .sec2[hidden]{display:none}
+#tour{position:fixed;inset:0;z-index:120;direction:rtl;animation:fadeIn .2s ease-out}#tour.out{opacity:0;transition:opacity .2s}
+#tour .spot{position:fixed;border-radius:16px;box-shadow:0 0 0 200vmax rgba(10,4,30,.66);transition:top .35s var(--ease),left .35s var(--ease),width .35s var(--ease),height .35s var(--ease),opacity .2s;pointer-events:none}
+#tour .spot::after{content:"";position:absolute;inset:-3px;border-radius:18px;border:2px solid #ffdf09;animation:ring 1.6s ease-out infinite}
+#tour .tb{position:fixed;inset-inline:16px;max-width:420px;margin-inline:auto;background:var(--bg);color:var(--hi);border-radius:18px;padding:18px;display:grid;gap:8px;box-shadow:0 18px 50px rgba(0,0,0,.35);transition:top .35s var(--ease)}
+#tour .tb[data-c="1"]{top:50%;transform:translateY(-50%)}#tour .tb.in{animation:bubIn .28s var(--ease)}
+#tour .tb .e{font-size:40px;line-height:1;text-align:center}#tour .tb .e:empty{display:none}
+#tour .tb .t{font:700 20px var(--ui)}#tour .tb .b{margin:0;font-size:17px;line-height:1.5}
+#tour .dots{display:flex;gap:5px;justify-content:center}#tour .dots i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:width .2s}#tour .dots i.on{width:18px;border-radius:3px;background:var(--accent)}
+#tour .row{display:flex;gap:8px;margin-top:4px}#tour .row button{height:46px;border-radius:12px;font-weight:600;padding:0 14px}
+#tour .nx{flex:1;background:var(--accent);color:#fff}#tour .skip{background:transparent;color:var(--lo)}#tour .sh{background:var(--accent-soft);color:var(--accent)}#tour [hidden]{display:none}
+@keyframes bubIn{from{opacity:0;transform:translateY(8px) scale(.98)}}#tour .tb[data-c="1"].in{animation:bubInC .28s var(--ease)}@keyframes bubInC{from{opacity:0;transform:translateY(calc(-50% + 8px)) scale(.98)}}
+@keyframes fadeIn{from{opacity:0}}
+.shr{display:grid;gap:12px;justify-items:center;text-align:center}.shr p{margin:0;color:var(--lo);font-size:15px}
+.shr .qrw{position:relative;width:min(220px,60vw);aspect-ratio:1;padding:14px;border-radius:22px;background:#fff;box-shadow:0 10px 30px rgba(91,69,194,.25);animation:qrIn .45s var(--ease)}
+.shr .qr svg{display:block;width:100%;height:100%}.shr .qstar{position:absolute;left:50%;top:50%;width:22%;height:22%;transform:translate(-50%,-50%);background:#fff;border-radius:30%;padding:4%;box-sizing:border-box;animation:odBounce 2.4s ease-in-out infinite;transform-origin:50% 85%}
+@keyframes qrIn{from{opacity:0;transform:scale(.9) rotate(-3deg)}}
+.shr .url{font:500 15px var(--ui);color:var(--accent);background:var(--accent-soft);padding:8px 12px;border-radius:10px;word-break:break-all}
+.shr .btns{display:flex;gap:10px;width:100%}.shr .btns button{flex:1;height:48px;border-radius:12px;font-weight:600;background:var(--surface);border:1px solid var(--line);color:var(--hi)}.shr .btns .go{background:var(--accent);color:#fff;border:0}
+.shr .how{margin:0;padding-inline-start:20px;text-align:start;font-size:15px;color:var(--hi);display:grid;gap:4px;justify-self:stretch}
+dialog[open] > .p{animation:dlgIn .26s var(--ease)}dialog[open]::backdrop{animation:fadeIn .2s ease-out}@keyframes dlgIn{from{opacity:0;transform:translateY(10px) scale(.97)}}
+#gate form > *{animation:in .35s var(--ease) both}#gate form > :nth-child(2){animation-delay:40ms}#gate form > :nth-child(3){animation-delay:80ms}#gate form > :nth-child(4){animation-delay:120ms}#gate form > :nth-child(5){animation-delay:160ms}#gate form > :nth-child(n+6){animation-delay:200ms}
+#gate .g-t svg{animation:odPop .7s var(--ease) both}@keyframes odPop{0%{transform:scale(.3) rotate(-30deg);opacity:0}60%{transform:scale(1.12) rotate(8deg);opacity:1}100%{transform:none}}
+.top h1 .mark{transition:transform .2s}.top h1:hover .mark,.top h1.wink .mark{animation:odBounce .9s ease-in-out}
+@media (prefers-reduced-motion:reduce){#tour .spot,#tour .tb{transition:none}#tour .spot::after,.shr .qstar,.shr .qrw,dialog[open]>.p,#gate form>*,#gate .g-t svg,.top h1.wink .mark{animation:none}}
 #about{margin:36px 4px 8px;color:var(--lo);font-size:16px}
-#about .sch{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:6px;color:var(--hi)}
+#about .schs{display:grid;gap:10px}#about .sch{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:6px;color:var(--hi)}
 #about .sch b{font-size:18px}#about .sch small{color:var(--lo);font-size:14px}
 #about .sch a{color:var(--accent);font-weight:500;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
 #about details{border-top:1px solid var(--line);padding-top:8px}#about summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:500}
@@ -543,9 +567,11 @@ a,.msg *{overflow-wrap:anywhere}
   <label><span class="tx"><b>הודעות בתפריט</b><small>הודעות ממשו״ב, רק במכשירים של ההורים</small></span><input type="checkbox" id="setMsg"></label>
   <label class="sel"><span class="tx"><b>חזרה מבית הספר</b><small>שעות סיום, ומי אוסף את מי</small></span><select id="setPick" aria-label="חזרה מבית הספר"></select></label>
   <button class="lkrow" id="setLooks"><span class="tx"><b>אייקון, צבע ואפקטים</b><small>לכל אחד במשפחה</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-  <button class="lkrow" data-info="tour"><span class="tx"><b>איך זה עובד</b><small>סיור קצר, דקה אחת</small></span></button>
+  <button class="lkrow" data-info="share"><span class="tx"><b>שיתוף עם הורים אחרים</b><small>קישור להתקנה, בלי שום פרט אישי</small></span></button>
+  <button class="lkrow" id="setAdd" hidden><span class="tx"><b>הוספת בית ספר נוסף</b><small>לילד שלומד בבית ספר אחר</small></span></button>
+  <button class="lkrow" data-info="tour"><span class="tx"><b>איך זה עובד</b><small>סיור קצר על הכפתורים עצמם</small></span></button>
   <button class="lkrow" data-info="priv"><span class="tx"><b>פרטיות ואבטחה</b><small>מה נשמר, איפה, ומי רואה</small></span></button>
-  <button class="lkrow" id="setOut" hidden><span class="tx"><b>התנתקות מהמכשיר</b><small>מוחק מהמכשיר את פרטי משו״ב והנתונים</small></span></button>
+  <button class="lkrow" id="setOut" hidden><span class="tx"><b>התנתקות ומחיקה מהטלפון</b><small>מוחק את פרטי משו״ב, הנתונים וההגדרות</small></span></button>
   <div class="lkrow asrow"><span class="tx"><b>תצוגה כמו אצל הילדים</b><small>בדיוק מה שהקישור של כל אחד מראה, לצפייה בלבד</small></span><span class="kb" id="setAs"></span></div>
   <button class="close" id="setClose">סגירה</button></div></dialog>
 <dialog id="calDlg" aria-labelledby="calTitle"><div class="p"><h2 id="calTitle">הוספה ליומן גוגל</h2>
@@ -585,7 +611,7 @@ const wd = iso => D(iso).getUTCDay();
 const toMin = t => { const [h,m] = String(t||"").split(":"); return h ? +h*60 + (+m||0) : null; };
 const ago = ts => { const m = Math.round((Date.now()-new Date(ts))/60000); if (m<1) return "עכשיו"; if (m<60) return `לפני ${m} דק׳`; const h=Math.floor(m/60); return h<24?`לפני ${h} ש׳`:`לפני ${Math.floor(h/24)} ימים`; };
 const emo = id => OurDayLooks.DEFAULTS[id] ? lookOf(id).icon : "🎒";
-const bell = n => (S.snap?.bells||[]).find(b => b.n === n) || {};
+const bell = (n, k) => ((k?.bells?.length ? k.bells : null) || S.snap?.bells || []).find(b => b.n === n) || {};   // a child's own school's bells first
 const tm = b => b.end ? `${b.est?"~":""}${b.end}` : "";
 const allKids = () => S.snap?.kids || [];
 // First name and boy/girl wording from the data (family.json sets "g"); no child is named in the code.
@@ -596,7 +622,7 @@ const lessonsOf = (k, iso) => (k.tt?.[String(wd(iso)+1)]||[]).slice().sort((a,b)
 const birthdayNames = iso => (S.snap?.birthdays || []).filter(b => b.date === iso.slice(5)).map(b => b.name);
 const holidayOn = iso => (S.snap?.holidays||[]).find(h => h.start <= iso && iso <= (h.end||h.start));
 const hasLessons = iso => allKids().some(k => lessonsOf(k,iso).length);
-const lastEnd = (k, iso) => toMin(bell(lessonsOf(k,iso).at(-1)?.n).end);
+const lastEnd = (k, iso) => toMin(bell(lessonsOf(k,iso).at(-1)?.n, k).end);
 
 // strip: fixed Sun–Fri week (RTL). Saturday, or Friday after school → next week.
 function weekStart(){
@@ -713,7 +739,7 @@ function pickup(iso){
   if (S.lock) return "";
   const mode = pickMode();
   if (mode === "ends") {
-    const ends = kidsShown().map(k => ({ k, b: bell(lessonsOf(k,iso).at(-1)?.n) })).filter(x => x.b.end);
+    const ends = kidsShown().map(k => ({ k, b: bell(lessonsOf(k,iso).at(-1)?.n, k) })).filter(x => x.b.end);
     if (!ends.length) return "";
     return `<div class="note" data-p="wait"><span class="ic" aria-hidden="true">🏠</span><span class="txt"><b>סיום היום</b> · ${ends.map(x => `${esc(kidName(x.k.id))} <span class="t">${esc(tm(x.b))}</span>`).join(" · ")}</span></div>`;
   }
@@ -722,7 +748,7 @@ function pickup(iso){
   if (!pk) return "";
   const g = allKids().find(k=>k.id===pk.by), l = allKids().find(k=>k.id===pk.of);
   if (!g || !l) return "";
-  const endOf = k => { const last = lessonsOf(k,iso).at(-1); return last ? bell(last.n) : null; };
+  const endOf = k => { const last = lessonsOf(k,iso).at(-1); return last ? bell(last.n, k) : null; };
   const G = endOf(g), L = endOf(l);
   if (!G?.end && !L?.end) return "";
   const t = b => `<span class="t">${esc(tm(b))}</span>`, gn = esc(kidName(g.id)), ln = esc(kidName(l.id));
@@ -740,7 +766,7 @@ function greet(k, iso, lessons){
   const { iso:today, min } = nowIL();
   const name = k.name.split(" ")[0];
   if (iso !== today) { const n = lessons.length; return n ? `${n} שיעורים ביום ${DAYS[wd(iso)]}` : "יום חופשי"; }
-  const end = toMin(bell(lessons.at(-1)?.n).end);
+  const end = toMin(bell(lessons.at(-1)?.n, k).end);
   if (min < 12*60 && (!end || min < end)) return `בוקר טוב ${name} ☀️`;
   if (end && min < end) return `בהצלחה בשיעורים 💪`;
   if (min < 17*60) return `צהריים טובים ${name} 🍉`;
@@ -791,7 +817,7 @@ function renderTT(){
     const pack = packFor(lessons, plans);
     const alerts = items.filter(x => (x.kind==="event" && x.tone!=="pos") || x.kind==="grade");
     const rows = lessons.map(l => {
-      const b = bell(l.n), st = toMin(b.start), en = toMin(b.end);
+      const b = bell(l.n, k), st = toMin(b.start), en = toMin(b.end);
       const now = iso===today && st!=null && en!=null && min>=st && min<en, past = iso===today && en!=null && min>=en;
       const pl = [...new Set(plans.filter(p => planRow(p, lessons) === l).map(p=>p.text))].map(esc).join(" · ");
       return `<li class="${now?"now":past?"past":""}"><span class="n">${l.n}</span><span class="tm">${esc(b.start||"")}</span><span class="se" aria-hidden="true">${subjEmoji(l.subject)}</span><span class="s">${esc(l.subject)}${pl?`<span class="pl" dir="auto">${pl}</span>`:""}</span></li>`;
@@ -808,7 +834,7 @@ function renderTT(){
     const recHtml = rec.length ? `<div class="rech">📓 מה למדנו בכיתה</div><ul class="rec">${rec.map(x => `<li><b>${esc(x.subject||"")}</b>${x.subject?" · ":""}<span dir="auto">${esc(x.text)}</span></li>`).join("")}</ul>` : "";
     const packHtml = pack.length ? `<div class="pack"><b><span aria-hidden="true">🎒</span> לתיק</b>${pack.map(p => `<span class="chip">${esc(p)}</span>`).join("")}</div>` : "";
     const alHtml = alerts.length ? `<ul class="alerts">${alerts.map(x => `<li ${x.tone?`data-tone="${esc(x.tone)}"`:""}><span aria-hidden="true">${ICON[x.kind]||"•"}</span><span><b>${esc(x.subject||"")}</b>${x.subject?" · ":""}<span class="x" dir="auto">${esc(x.text)}</span></span></li>`).join("")}</ul>` : "";
-    const end = bell(lessons.at(-1)?.n);
+    const end = bell(lessons.at(-1)?.n, k);
     return `<article class="sheet kid ${S.enter?"enter":""}" data-k="${esc(k.id)}" data-day="${iso}" style="--i:${i}">
       <div class="kh" data-w="${lookOf(k.id).world}">${deco(k.id)}<span class="em" data-spin aria-hidden="true">${emo(k.id)}</span><span class="who2"><b>${esc(k.name)}</b><span class="hi">${greet(k, iso, lessons)}</span></span>${stars?`<span class="stars" title="חיזוקים חיוביים">⭐ ${stars}</span>`:""}${streakHtml(k)}${end.end?`<span class="end">עד<span>${esc(tm(end))}</span></span>`:""}</div>
       ${rows?`<ol class="rows">${rows}</ol>`:`<div class="off">אין לימודים</div>`}
@@ -894,13 +920,15 @@ const schoolName = semel => (schoolList ||= fetch("schools.json").then(r => r.ok
 function renderAbout(sn){
   const host = $("#about");
   if (!S.parent || S.preview) { host.innerHTML = ""; return; }
-  const kids = allKids().filter(k => k.teachers?.length);
-  const teach = kids.map(k => `<details><summary>המורים של ${esc(kidName(k.id))}</summary><ul>${k.teachers.map(t => `<li><b>${esc(t.subject)}</b> · ${t.names.map(esc).join(", ")}</li>`).join("")}</ul></details>`).join("");
-  const draw = name => { host.innerHTML = `${sn?.semel ? `<h2 class="sec">בית הספר</h2><div class="sch"><b>${esc(name || "בית הספר")}</b><small>סמל מוסד ${esc(sn.semel)}</small>
-      <a href="https://web.mashov.info/students/login" target="_blank" rel="noopener">לכתוב למורים דרך משו״ב ↗</a>${teach}</div>` : ""}
-    <div class="links"><button data-info="tour">איך זה עובד</button><button data-info="priv">פרטיות ואבטחה</button></div>
+  const list = sn?.schools?.length ? sn.schools : sn?.semel ? [{ semel: sn.semel, kids: allKids().map(k => k.id) }] : [];
+  const one = (sc, name) => { const kids = allKids().filter(k => sc.kids.includes(k.id));
+    const teach = kids.filter(k => k.teachers?.length).map(k => `<details><summary>המורים של ${esc(kidName(k.id))}</summary><ul>${k.teachers.map(t => `<li><b>${esc(t.subject)}</b> · ${t.names.map(esc).join(", ")}</li>`).join("")}</ul></details>`).join("");
+    return `<div class="sch"><b>${esc(name || "בית הספר")}</b><small>${list.length > 1 ? esc(kids.map(k => kidName(k.id)).join(", ")) + " · " : ""}סמל מוסד ${esc(sc.semel)}</small>
+      <a href="https://web.mashov.info/students/login" target="_blank" rel="noopener">לכתוב למורים דרך משו״ב ↗</a>${teach}</div>`; };
+  const draw = names => { host.innerHTML = `${list.length ? `<h2 class="sec">${list.length > 1 ? "בתי הספר" : "בית הספר"}</h2><div class="schs">${list.map((sc, i) => one(sc, names[i])).join("")}</div>` : ""}
+    <div class="links"><button data-info="share">ספרו להורים אחרים 💜</button><button data-info="tour">איך זה עובד</button><button data-info="priv">פרטיות ואבטחה</button></div>
     <p class="made">OurDay · אפליקציה של הורים, להורים · <a href="https://github.com/ben-bonobo/OurDay" target="_blank" rel="noopener">קוד פתוח</a></p>`; };
-  draw(""); if (sn?.semel) schoolName(Number(sn.semel)).then(n => { if (n) draw(n); });
+  draw([]); if (list.length) Promise.all(list.map(sc => schoolName(Number(sc.semel)))).then(draw);
 }
 
 // Tour and privacy: one small dialog, pages from data. The tour opens once on the first visit of the phone version.
@@ -909,23 +937,21 @@ function infoPages(kind){
   if (kind === "priv") return [{ e: "🔒", t: "פרטיות ואבטחה, בקצרה", b: `
     <p>בנינו את OurDay כהורים, וחשבנו קודם כל על מה שהיינו רוצים לדעת בעצמנו.</p>
     <ul>
-      <li><b>הכל נשאר בטלפון שלכם.</b> פרטי משו״ב, הנתונים של הילדים וההתחברות נשמרים רק במכשיר הזה, נעולים במפתח שאי אפשר להוציא מהדפדפן.</li>
-      <li><b>אין לנו שרת שאוסף מידע.</b> אין חשבון אצלנו, אין מסד נתונים, אין פרסומות ואין כלי מעקב.</li>
+      <li><b>הכל נשאר בטלפון שלכם.</b> פרטי משו״ב, הנתונים של הילדים וההגדרות נשמרים רק במכשיר הזה, נעולים במפתח שאי אפשר להוציא מהדפדפן. שום דבר מזה לא נשמר אצלנו, לא בשרת ולא ב־GitHub.</li>
+      <li><b>למה שומרים את הסיסמה?</b> כדי שהאפליקציה תתחבר שוב לבד כשמשו״ב מנתק, בלי להקליד כל פעם. היא נשמרת נעולה, רק בטלפון.</li>
+      <li><b>אין לנו שרת שאוסף מידע.</b> אין חשבון אצלנו, אין מסד נתונים, אין פרסומות, אין אנליטיקס ואין כלי מעקב. לכן גם אין מה לאשר.</li>
       <li><b>הדרך למשו״ב.</b> הדפדפן לא יכול לדבר עם משו״ב ישירות, אז כל בקשה עוברת דרך ממסר קטן ב־Cloudflare. הוא מעביר אותה כמו שהיא ולא שומר כלום. בזמן שהבקשה עוברת הוא רואה אותה, כולל הסיסמה ברגע הכניסה, כמו כל שרת שמעביר מידע. Cloudflare רואה כתובת IP כמו בכל אתר.</li>
       <li><b>רק קוראים.</b> OurDay לא שולח הודעות ולא משנה כלום במשו״ב. דבר אחד כדאי לדעת: כשהודעה חדשה נפתחת כאן, משו״ב מסמן אותה כנקראה.</li>
-      <li><b>מוחקים בלחיצה.</b> ⚙ ← התנתקות מוחק מהטלפון את פרטי משו״ב ואת כל הנתונים.</li>
+      <li><b>שיתוף בלי פרטים.</b> הקישור שמשתפים עם הורים אחרים הוא הכתובת של האפליקציה בלבד, בלי שמות, בית ספר או סיסמה.</li>
+      <li><b>מוחקים בלחיצה.</b> ⚙ ← התנתקות ומחיקה מהטלפון מוחק את פרטי משו״ב, הנתונים וההגדרות.</li>
       <li><b>הכל פתוח.</b> אפשר לקרוא את כל הקוד, כולל הממסר, ב־<a href="https://github.com/ben-bonobo/OurDay" target="_blank" rel="noopener">GitHub</a>.</li>
     </ul><small>זה הסבר פשוט של איך האפליקציה עובדת, לא מסמך משפטי.</small>` }];
-  return [
-    { e: "👋", t: "היי, נעים להכיר!", b: `<p>OurDay מרכז את היום של ${esc(kidsTxt)} במקום אחד: מערכת, שיעורי בית, מבחנים, הערות והודעות מבית הספר. הכל מגיע ישר ממשו״ב.</p>` },
-    { e: "📅", t: "יום אחרי יום", b: `<p>למעלה בוחרים ילד${names.length > 1 ? " או את כולם" : ""}. בפס הימים בוחרים יום, והחיצים מעבירים שבוע.</p>` },
-    { e: "✅", t: "שיעורי בית", b: `<p>מסמנים ✓ כשמשימה גמורה, ורואים כמה נשאר. מבחן קרוב מופיע גם ביום עצמו וגם ברשימה למטה.</p>` },
-    { e: "✨", t: "מה חדש", b: `<p>כרטיס "חדש מאז הפעם הקודמת" מראה ציונים, הערות ושיעורי בית שנוספו. למטה יש סיכום התנהגות של השבועיים האחרונים, חגים ופרטי בית הספר.</p>` },
-    { e: "🔄", t: "הכל מתעדכן לבד", b: `<p>כל פתיחה מביאה נתונים טריים ממשו״ב, אין מה לרענן. בגלגל ⚙ יש שעות סיום ואיסוף, פרטיות, והתנתקות.</p><p><small>טיפ: בתפריט השיתוף של הדפדפן בוחרים "הוספה למסך הבית", ו־OurDay נפתח כמו אפליקציה.</small></p>` },
-  ];
+  return [];
 }
 function openInfo(kind){
-  const pages = infoPages(kind); let i = 0;
+  if (kind === "tour") return openTour();
+  if (kind === "share") return openParentShare();
+  const pages = kind === "news" ? newsPages() : infoPages(kind); let i = 0;
   const d = $("#infoDlg"), draw = () => { const p = pages[i];
     $("#infoE").textContent = p.e; $("#infoT").textContent = p.t; $("#infoB").innerHTML = p.b;
     $("#infoDots").innerHTML = pages.length > 1 ? pages.map((_, j) => `<i class="${j===i?"on":""}"></i>`).join("") : "";
@@ -936,6 +962,95 @@ function openInfo(kind){
   draw(); if ($("#setDlg").open) $("#setDlg").close(); if (!d.open) d.showModal();
 }
 window.odInfo = openInfo;
+
+// Interactive tour: a spotlight walks over the real buttons. Steps whose button isn't on screen are skipped, so it
+// fits any family (one child, several, a student's own login). Once on the first visit of the phone version; ⚙ replays it.
+function openTour(){
+  if ($("#setDlg").open) $("#setDlg").close();
+  const many = allKids().length > 1;
+  const steps = [
+    { e: "👋", t: "היי, נעים להכיר!", b: "בואו נעבור דקה על הכפתורים. אפשר לדלג מתי שרוצים." },
+    { sel: "#kidSeg", t: many ? "ילד אחד או כולם" : "התפריט", b: many ? "כאן בוחרים את מי רואים. \"הורים\" מראה את כולם יחד." : "כאן עוברים בין היום להודעות מבית הספר." },
+    { sel: "#strip", t: "בוחרים יום", b: "כל יום בשבוע בלחיצה. 🎉 זה חג, 🎂 יום הולדת." },
+    { sel: ".wkn", t: "שבוע קודם, שבוע הבא", b: "החיצים עוברים שבוע, ולחיצה על התאריך קופצת לכל יום." },
+    { sel: ".sheet.kid .hwh", t: "שיעורי בית", b: "מסמנים ✓ כשמשימה גמורה. כשהכל מסומן, מחכה הפתעה קטנה." },
+    { sel: "#fresh .fr", t: "מה חדש", b: "ציונים, הערות ושיעורי בית שנוספו מאז הפעם הקודמת." },
+    { sel: ".hl[data-k=beh]", t: "התנהגות", b: "סיכום של השבועיים האחרונים. לחיצה על שורה פותחת את היום." },
+    { sel: "#setBtn", t: "הגדרות", b: "שעות סיום ואיסוף, בית ספר נוסף, שיתוף, פרטיות, ומחיקה מהטלפון." },
+    { e: "🚀", t: "זהו, מוכנים", b: "הכל מתעדכן לבד בכל פתיחה. טיפ: בתפריט השיתוף של הדפדפן, \"הוספה למסך הבית\".", share: true },
+  ].filter(st => { if (!st.sel) return true; const el = document.querySelector(st.sel); if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+  document.getElementById("tour")?.remove();
+  const o = document.createElement("div"); o.id = "tour"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "סיור");
+  o.innerHTML = `<div class="spot"></div><div class="tb" role="document"><div class="e" aria-hidden="true"></div><b class="t"></b><p class="b"></p><div class="dots" aria-hidden="true"></div>
+    <div class="row"><button class="skip">דילוג</button><button class="sh" hidden>שיתוף עם הורים 💜</button><button class="nx">הבא</button></div></div>`;
+  document.body.appendChild(o);
+  const spot = o.querySelector(".spot"), bub = o.querySelector(".tb");
+  let i = 0, el = null;
+  const place = () => {
+    if (!el) { spot.style.cssText = "opacity:0;top:50%;left:50%;width:0;height:0"; bub.dataset.c = "1"; bub.style.top = ""; return; }
+    const r = el.getBoundingClientRect(), pad = 6, vh = innerHeight;
+    spot.style.cssText = `opacity:1;top:${r.top - pad}px;left:${r.left - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px`;
+    bub.dataset.c = "";
+    const bh = bub.offsetHeight, below = r.bottom + pad + 14, above = r.top - pad - 14 - bh;
+    bub.style.top = (below + bh < vh - 8 || above < 8 ? Math.min(below, vh - bh - 8) : above) + "px";
+  };
+  const draw = () => {
+    const st = steps[i]; el = st.sel ? document.querySelector(st.sel) : null;
+    bub.querySelector(".e").textContent = st.e || ""; bub.querySelector(".t").textContent = st.t; bub.querySelector(".b").textContent = st.b;
+    bub.querySelector(".dots").innerHTML = steps.map((_, j) => `<i class="${j === i ? "on" : ""}"></i>`).join("");
+    bub.querySelector(".nx").textContent = i < steps.length - 1 ? "הבא" : "יאללה, מתחילים";
+    bub.querySelector(".skip").hidden = i === steps.length - 1; bub.querySelector(".sh").hidden = !st.share;
+    bub.classList.remove("in"); void bub.offsetWidth; bub.classList.add("in");
+    if (el) { el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); setTimeout(place, 380); }
+    place(); bub.querySelector(".nx").focus({ preventScroll: true });
+  };
+  const end = () => { o.classList.add("out"); removeEventListener("resize", place); removeEventListener("scroll", place); setTimeout(() => o.remove(), 220); };
+  bub.querySelector(".nx").onclick = () => { if (i < steps.length - 1) { i++; draw(); } else end(); };
+  bub.querySelector(".skip").onclick = end;
+  bub.querySelector(".sh").onclick = () => { end(); openParentShare(); };
+  o.addEventListener("keydown", e => { if (e.key === "Escape") end(); if (e.key === "ArrowLeft") bub.querySelector(".nx").click(); });
+  addEventListener("resize", place); addEventListener("scroll", place, { passive: true });
+  draw();
+}
+
+// Share with other parents: the plain ?app address (no name, school, code or anything of this family), by the phone's
+// share sheet, a copied link or a QR to scan from another phone.
+function openParentShare(){
+  if ($("#setDlg").open) $("#setDlg").close();
+  const url = location.origin + location.pathname + "?app";
+  const text = "מצאתי אפליקציה שמרכזת את היום של הילדים ממשו״ב: מערכת, שיעורי בית, מבחנים והודעות. נכנסים עם הפרטים של משו״ב, והם נשארים רק בטלפון. חינם, בלי פרסומות.";
+  const d = $("#infoDlg");
+  $("#infoE").textContent = ""; $("#infoT").textContent = "שיתוף עם הורים אחרים"; $("#infoDots").innerHTML = "";
+  $("#infoB").innerHTML = `<div class="shr">
+    <div class="qrw"><div class="qr" aria-label="קוד QR לקישור"></div><svg class="qstar" aria-hidden="true" viewBox="85 95 1084 1084"><use href="#ourday-star"/></svg></div>
+    <p>סורקים מטלפון אחר, או שולחים קישור. בקישור אין שום פרט שלכם: לא שמות, לא בית ספר, לא סיסמה.</p>
+    <div class="url" dir="ltr">${esc(url.replace(/^https:\/\//, ""))}</div>
+    <div class="btns">${navigator.share ? `<button class="go" data-sh="send">שליחה</button>` : ""}<button data-sh="copy">העתקת קישור</button></div>
+    <ol class="how"><li>פותחים את הקישור בטלפון</li><li>בוחרים בית ספר ונכנסים עם משו״ב</li><li>בתפריט השיתוף: "הוספה למסך הבית"</li></ol></div>`;
+  $("#infoBack").hidden = true; $("#infoNext").textContent = "סגירה"; $("#infoNext").onclick = () => d.close();
+  d.onclick = e => { if (e.target === d) d.close(); };
+  $("#infoB").onclick = async e => { const b = e.target.closest("[data-sh]"); if (!b) return;
+    if (b.dataset.sh === "send") { try { await navigator.share({ title: "OurDay", text, url }); } catch {} return; }
+    try { await navigator.clipboard.writeText(url); b.textContent = "הועתק ✓"; } catch { prompt("הקישור:", url); } };
+  const qr = () => { const q = qrcode(0, "H"); q.addData(url); q.make(); $("#infoB .qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); };
+  if (window.qrcode) qr(); else { const sc = document.createElement("script"); sc.src = "vendor/qrcode.js"; sc.onload = qr; sc.onerror = () => $("#infoB .qrw")?.remove(); document.head.appendChild(sc); }
+  if (!d.open) d.showModal();
+}
+
+// What's new in the app: changelog.json (newest first, written with each release). The page already reloads itself
+// when a new version is out (sw.js); after that, the changes since the last version seen show once. A first visit only
+// remembers the newest version, since the tour covers everything.
+let news = [];
+const newsPages = () => [{ e: "🎁", t: "מה חדש באפליקציה", b: news.map(v => `<p><b>${esc(v.title)}</b></p><ul>${v.items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`).join("") }];
+async function checkNews(){
+  let log = []; try { log = await (await fetch("changelog.json", { cache: "no-store" })).json(); } catch { return; }
+  if (!Array.isArray(log) || !log.length) return;
+  const seen = ls.get("appVer", null); ls.set("appVer", log[0].v);
+  if (!seen || seen === log[0].v) return;
+  const at = log.findIndex(v => v.v === seen);
+  news = (at < 0 ? log.slice(0, 1) : log.slice(0, at)).slice(0, 3);
+  if (news.length) openInfo("news");
+}
 document.addEventListener("click", e => { const b = e.target.closest("[data-info]"); if (b && !b.closest("#gate")) openInfo(b.dataset.info); });
 
 // Google Calendar, one date at a time: each row opens Google's own add-event screen, where the parent picks the
@@ -1145,7 +1260,7 @@ function setTab(t){ if (t==="msg" && !showMsg()) t = "tt"; S.tab = t; ls.set("ta
 $("#kidSeg").onclick = e => {
   if (e.target.closest("[data-msg]")) { setTab("msg"); return; }
   const b = e.target.closest("[data-kid]"); if (!b) return; S.kid = b.dataset.kid; ls.set("kid",S.kid); S.tab = "tt"; ls.set("tab","tt"); render(); };
-$("#setBtn").onclick = () => { if (!S.parent) return; $("#setMsg").checked = ls.get("showMsg", true); $("#setOut").hidden = !window.odApp;
+$("#setBtn").onclick = () => { if (!S.parent) return; $("#setMsg").checked = ls.get("showMsg", true); $("#setOut").hidden = !window.odApp; $("#setAdd").hidden = !window.odApp;
   const m = pickMode(); $("#setPick").innerHTML = pickOptions().map(([v,t]) => `<option value="${esc(v)}" ${v===m?"selected":""}>${esc(t)}</option>`).join("");
   $("#setAs").innerHTML = allKids().map(k => `<button data-as="${esc(k.id)}" data-k="${esc(k.id)}">${esc(k.name.split(" ")[0])}</button>`).join("");
   $("#setDlg").showModal(); };
@@ -1164,8 +1279,9 @@ $("#pvX").onclick = () => viewAs(null);
 $("#setLooks").onclick = () => { $("#setDlg").close(); openLooks(S.kid !== "*" ? S.kid : undefined); };
 $("#setMsg").onchange = e => { ls.set("showMsg", e.target.checked); renderHead(); toast(e.target.checked ? "ההודעות מופיעות בתפריט" : "ההודעות הוסתרו מהתפריט"); };
 $("#setClose").onclick = () => $("#setDlg").close();
+$("#setAdd").onclick = async () => { $("#setDlg").close(); if (await window.odApp?.addSchool()) toast("בית הספר נוסף 🎉"); };
 $("#setPick").onchange = e => { ls.set("pickup", e.target.value); renderTT(); toast(e.target.value === "off" ? "שורת החזרה מבית הספר כבויה" : "מעכשיו רואים את זה בכל יום"); };
-$("#setOut").onclick = () => { if (confirm("להתנתק? זה מוחק מהטלפון את פרטי משו״ב ואת כל הנתונים.")) window.odApp?.signOut(); };
+$("#setOut").onclick = () => { if (confirm("למחוק הכל מהטלפון? פרטי משו״ב, הנתונים וההגדרות יימחקו, ואפשר להיכנס שוב מתי שרוצים.")) window.odApp?.signOut(); };
 $("#setDlg").onclick = e => { if (e.target.id === "setDlg") $("#setDlg").close(); };
 function goWeek(n, sel){ S.wk = n; S.sel = sel || null; renderTT(); const k = $("#kids"); k.classList.remove("slide-l","slide-r"); void k.offsetWidth; k.classList.add(n > (goWeek.last??0) ? "slide-l" : "slide-r"); goWeek.last = n; haptic(); }
 $("#wkPrev").onclick = () => goWeek(S.wk-1);
@@ -1195,7 +1311,7 @@ applyTheme(); renderHead();
 (async () => {
   const db = await claude.use("db"); S.db = db;
   if (!db) { S.loaded = true; render(); $("#stTxt").textContent = "לא מחובר"; return; }
-  db.doc("snap/current").onSnapshot(s => { S.loaded = true; S.snap = s.exists ? s.data() : null;
+  db.doc("snap/current").onSnapshot(s => { S.loaded = true; S.snap = s.exists ? s.data() : null; { const h = $(".top h1"); if (h && S.snapAt !== S.snap?.updatedAt) { if (S.snapAt !== undefined) { h.classList.remove("wink"); void h.offsetWidth; h.classList.add("wink"); } S.snapAt = S.snap?.updatedAt; } }
       applyLooks(); render(); },
     err => { S.loaded = true; render(); toast("טעינת הנתונים נכשלה: " + err.code); });
   const local = ls.get("done", {});
@@ -1224,7 +1340,9 @@ applyTheme(); renderHead();
   db.collection("looks").onSnapshot(qs => { const n = {}; qs.docs.forEach(d => n[d.id] = d.data()); S.lookDocs = n; if (applyLooks()) render(); }, () => {});
   $("#lookBtn").hidden = S.parent || !editableLooks().length;
   render();
-  if (window.odApp && S.parent && !ls.get("tour1", false)) { const t = setInterval(() => { if (!S.snap || document.getElementById("gate")) return; clearInterval(t); ls.set("tour1", true); openInfo("tour"); }, 500); }
+  if (S.parent) { const t = setInterval(() => { if (!S.snap || document.getElementById("gate") || document.querySelector("dialog[open]")) return; clearInterval(t);
+    if (window.odApp && !ls.get("tour1", false)) { ls.set("tour1", true); fetch("changelog.json", { cache: "no-store" }).then(r => r.json()).then(l => ls.set("appVer", l[0]?.v)).catch(() => {}); setTimeout(openTour, 600); }
+    else checkNews(); }, 500); }
 })();
 </script>
 

@@ -9,7 +9,7 @@ const PAST = 14, AHEAD = 30;
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120 Safari/537.36";
 
 export type Creds = { semel: number; username: string; password: string };
-type Kid = { guid: string; name: string; cls: string };
+type Kid = { guid: string; name: string; cls: string; self?: boolean };
 // devicePass: the device key Mashov returns on login (header "devicePass"). Sent back on the next login, as Mashov's own
 // app does, so Mashov knows the device (and, we expect, sends no new-device email).
 export type Session = { cookies?: Record<string, string>; csrf?: string; deviceUuid?: string; devicePass?: unknown; year?: number; kids?: Kid[]; savedAt?: string };
@@ -109,7 +109,8 @@ export class Client {
 export function relayTransport(url: string, f: typeof fetch = fetch): Transport {
   return async q => {
     const r = await f(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(q), signal: AbortSignal.timeout(45000) });
-    if (!r.ok) throw new Error("relay " + r.status);
+    if (r.status === 429) throw new Error("רגע, הרבה בקשות בבת אחת. ננסה שוב בעוד דקה.");
+    if (!r.ok) throw new Error("החיבור למשו״ב לא הצליח כרגע. ננסה שוב עוד מעט.");
     return await r.json();
   };
 }
@@ -129,7 +130,10 @@ export async function login(cr: Creds, year: number, dev: string, transport?: Tr
   const dp = r.headers.get("devicepass");
   if (dp && dp.length > 4) { try { pass = JSON.parse(dp); } catch {} }
   const j: any = await r.json();
-  const kids: Kid[] = (j?.accessToken?.children || []).map((c: any) => ({ guid: c.childGuid, name: c.privateName || "", cls: `${c.classCode ?? ""}${c.classNum ?? ""}` }));
+  let kids: Kid[] = (j?.accessToken?.children || []).map((c: any) => ({ guid: c.childGuid, name: c.privateName || "", cls: `${c.classCode ?? ""}${c.classNum ?? ""}` }));
+  // A student's own login has no children: the student is the one child (Mashov's own web app reads students/<userId>/…).
+  const uid = String(j?.credential?.userId || j?.accessToken?.userId || "");
+  if (!kids.length && /^[0-9a-fA-F-]{8,40}$/.test(uid)) kids = [{ guid: uid, name: String(j?.accessToken?.displayName || "").trim() || "אני", cls: "", self: true }];
   return { s, kids, devicePass: pass };
 }
 
@@ -229,7 +233,7 @@ export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: 
       teachers.sort((a, b) => a.subject.localeCompare(b.subject, "he"));
       const kindOrd = (a: any, b: any) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0;
       dated.sort(kindOrd);
-      outKids.push({ id: kid, name: k.name, cls: k.cls, tt, dated, ...(teachers.length ? { teachers } : {}), _guid: k.guid });
+      outKids.push({ id: kid, name: k.name, cls: k.cls, tt, dated, ...(teachers.length ? { teachers } : {}), ...(k.self ? { self: true } : {}), _guid: k.guid });
     }
 
     // inbox: fetch the body of every new or uncached conversation, so each message opens in OurDay.

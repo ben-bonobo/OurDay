@@ -21,7 +21,7 @@ const ALLOW = [
 export const allowedPath = (method, path) => typeof path === "string" && ALLOW.some(([m, r]) => m === method && r.test(path));
 
 const COOKIE_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,64}$/, COOKIE_VALUE = /^[\x21\x23-\x2B\x2D-\x3A\x3C-\x5B\x5D-\x7E]{0,4096}$/;
-const MAX_IN = 16 * 1024, MAX_OUT = 4 * 1024 * 1024, PER_MINUTE = 240;
+const MAX_IN = 16 * 1024, MAX_OUT = 4 * 1024 * 1024, PER_MINUTE = 600;
 
 export function makeRelay({ fetch: f = fetch, now = () => Date.now() } = {}) {
   const hits = new Map();   // per-IP count for the current minute, in memory only (best effort, per isolate)

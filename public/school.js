@@ -189,7 +189,7 @@
       const items = (k.dated || []).filter(x => x.date === day), ls = lessonsOf(k);
       const hw = items.filter(x => x.kind === "hw" && hwType(x.text) !== "info").length;
       const pack = packFor(ls, items.filter(x => x.kind === "plan"));
-      const end = bell(ls.at(-1).n).end;
+      const end = ((k.bells?.length ? k.bells : snap.bells || []).find(b => b.n === ls.at(-1).n) || {}).end;
       lines.push(`${k.name.split(" ")[0]}: ${end ? "עד " + end : ls.length + " שיעורים"}${hw ? ` · שיעורי בית ${hw}` : ""}${pack.length ? ` · לתיק: ${pack.join(", ")}` : ""}`);
     }
     for (const t of upcomingTests(kids, day, 3)) lines.push(`מבחן${t.subject ? " ב" + t.subject : ""} (${t.name.split(" ")[0]}) ${t.date === day ? rel : "ב־" + dm(t.date)}`);
@@ -217,6 +217,28 @@
     }).filter(k => k.items.length);
   }
 
+  // Phone version with more than one Mashov login (children in different schools, one login per school): each login
+  // gets its own child ids (kid1… for the first, kidb1… for the second, and so on), and the logins are merged into one
+  // day. Each child keeps its own school's bell times; holidays are joined; the oldest update time is shown, and a
+  // login that failed shows its note. The same child reached by two logins (same name and class) shows once. Pure.
+  const accountKidId = (a, i) => a === 0 ? `kid${i + 1}` : `kid${String.fromCharCode(97 + Math.min(a, 25))}${i + 1}`;
+  function mergeAccounts(list) {
+    const ok = (list || []).filter(x => x && x.snap && Array.isArray(x.snap.kids));
+    if (!ok.length) return null;
+    const kids = [], hol = new Map(), schools = [], seen = new Set();
+    for (const { snap } of ok) {
+      for (const k of snap.kids) { const twin = `${k.name}|${k.cls || ""}`; if (seen.has(k.id) || (k.name && seen.has(twin))) continue; seen.add(k.id); if (k.name) seen.add(twin); kids.push({ ...k, ...(snap.bells?.length && !k.bells ? { bells: snap.bells } : {}), ...(snap.semel ? { semel: snap.semel } : {}) }); }
+      for (const h of snap.holidays || []) hol.set(h.name + "|" + h.start, h);
+      if (snap.semel) schools.push({ semel: snap.semel, kids: snap.kids.map(k => k.id).filter(id => kids.some(x => x.id === id)), status: snap.status || "ok" });
+    }
+    const snaps = ok.map(x => x.snap), bad = snaps.find(x => x.status && x.status !== "ok");
+    const times = snaps.map(x => x.updatedAt).filter(Boolean).sort();
+    const snap = { ...snaps[0], kids, holidays: [...hol.values()].sort((a, b) => String(a.start).localeCompare(String(b.start))), schools,
+      updatedAt: times[0] || snaps[0].updatedAt, status: bad ? bad.status : snaps[0].status, note: bad ? bad.note : snaps[0].note };
+    const messages = ok.flatMap(x => (x.inbox && x.inbox.messages) || []);
+    return { snap, inbox: { updatedAt: snap.updatedAt, messages } };
+  }
+
   // School picker for the phone sign-in: list is [[semel, name], ...] (public/schools.json). Every word of the query
   // must appear in the name (quotes dropped, so חטב finds חט"ב; dashes and brackets ignored); digits alone match the start of the school code.
   const normSchool = t => String(t ?? "").toLowerCase().replace(/["'״׳`]/g, "").replace(/[\-–—()+.,/\\]/g, " ").replace(/\s+/g, " ").trim();
@@ -234,5 +256,5 @@
     return hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, limit).map(h => h[2]);
   }
 
-  root.OurDaySchool = { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs, calendarEvents, googleCalendarUrl, packFor, hwType, buildDigest, whatsNew, freshKeys, familyOf, kidId, schoolSearch, behaviorSummary, DEFAULT_ANCHOR };
+  root.OurDaySchool = { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs, calendarEvents, googleCalendarUrl, packFor, hwType, buildDigest, whatsNew, freshKeys, familyOf, kidId, schoolSearch, behaviorSummary, mergeAccounts, accountKidId, DEFAULT_ANCHOR };
 })(typeof window !== "undefined" ? window : globalThis);
