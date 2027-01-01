@@ -198,5 +198,22 @@
     return lines.join("\n");
   }
 
-  root.OurDaySchool = { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs, calendarEvents, googleCalendarUrl, packFor, hwType, buildDigest, whatsNew, freshKeys, familyOf, kidId, DEFAULT_ANCHOR };
+  // School picker for the phone sign-in: list is [[semel, name], ...] (public/schools.json). Every word of the query
+  // must appear in the name (quotes dropped, so חטב finds חט"ב; dashes and brackets ignored); digits alone match the start of the school code.
+  const normSchool = t => String(t ?? "").toLowerCase().replace(/["'״׳`]/g, "").replace(/[\-–—()+.,/\\]/g, " ").replace(/\s+/g, " ").trim();
+  function schoolSearch(list, q, limit = 8) {
+    const query = normSchool(q);
+    if (!query || !Array.isArray(list)) return [];
+    if (/^\d+$/.test(query)) return list.filter(s => String(s[0]).startsWith(query)).slice(0, limit);
+    const words = query.split(" "), hits = [];
+    for (const s of list) {
+      const n = normSchool(s[1]);
+      if (!words.every(w => n.includes(w))) continue;
+      const at = n.indexOf(words[0]);
+      hits.push([at === 0 ? 0 : n[at - 1] === " " ? 1 : 2, at, s]);
+    }
+    return hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, limit).map(h => h[2]);
+  }
+
+  root.OurDaySchool = { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs, calendarEvents, googleCalendarUrl, packFor, hwType, buildDigest, whatsNew, freshKeys, familyOf, kidId, schoolSearch, DEFAULT_ANCHOR };
 })(typeof window !== "undefined" ? window : globalThis);

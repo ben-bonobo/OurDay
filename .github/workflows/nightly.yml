@@ -61,6 +61,9 @@ jobs:
           DASH_PASSWORD: ${{ secrets.DASH_PASSWORD }}
           WIDGET_GITHUB_TOKEN: ${{ secrets.WIDGET_GITHUB_TOKEN }}
         run: node scripts/widget-day.mts
+      - name: Refresh the school list for the phone sign-in
+        continue-on-error: true
+        run: node scripts/schools.mjs
       - name: Stamp app release for automatic updates
         run: node scripts/stamp-release.mjs
       - name: Is GitHub Pages on?

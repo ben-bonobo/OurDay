@@ -100,17 +100,45 @@
     })().catch(e => ({ ok: false, note: "אין חיבור כרגע." })).finally(() => { appBusy = null; });
     return appBusy;
   }
+  let schools = null;   // [[semel, name], ...] from schools.json, loaded once for the picker
+  const loadSchools = () => schools || (schools = fetch("schools.json").then(r => r.ok ? r.json() : []).catch(() => []));
   function askLogin(error, last = {}) {
     return new Promise(res => {
+      const esc = t => String(t ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
       const d = gate(`<p>כניסה עם פרטי משו״ב של ההורה. הם נשמרים רק במכשיר הזה.</p>
-        <input name="semel" inputmode="numeric" pattern="[0-9]{4,8}" placeholder="סמל מוסד" aria-label="סמל מוסד" required value="${last.semel || ""}">
-        <input name="user" autocomplete="username" placeholder="שם משתמש" aria-label="שם משתמש" required dir="ltr" value="${String(last.username || "").replace(/[&<>"']/g, "")}">
+        <div class="g-sch"><input name="school" autocomplete="off" enterkeyhint="search" placeholder="בית ספר: שם, עיר או סמל" aria-label="בית ספר" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gSchList" required>
+        <input type="hidden" name="semel" value="${Number(last.semel) || ""}"><div id="gSchList" class="g-list" role="listbox" hidden></div></div>
+        <input name="user" autocomplete="username" placeholder="שם משתמש" aria-label="שם משתמש" required dir="ltr" value="${esc(last.username)}">
         <input name="pass" type="password" autocomplete="current-password" placeholder="סיסמה" aria-label="סיסמה" required>
-        ${error ? `<p class="g-e" role="alert">${error.replace(/[&<>"']/g, "")}</p>` : ""}<button>כניסה</button>
-        <p class="g-s">סמל המוסד: המספר של בית הספר במסך הכניסה של משו״ב.</p>`);
-      const f = d.querySelector("form"); (f.querySelector("input:placeholder-shown") || f.querySelector("[name=pass]")).focus();
-      f.onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(f)); d.remove();
-        res({ semel: Number(v.semel), username: String(v.user).trim(), password: String(v.pass) }); };
+        <p class="g-e" role="alert"${error ? "" : " hidden"}>${esc(error)}</p><button>כניסה</button>
+        <p class="g-s">אפשר לחפש לפי שם בית הספר, העיר או סמל המוסד, ולבחור מהרשימה.</p>`);
+      const f = d.querySelector("form"), box = f.elements.school, code = f.elements.semel, list = f.querySelector("#gSchList"), err = f.querySelector(".g-e");
+      let shown = [];
+      const pick = s => { box.value = s[1]; code.value = s[0]; close(); err.hidden = true; (f.elements.user.value ? f.elements.pass : f.elements.user).focus(); };
+      const close = () => { list.hidden = true; box.setAttribute("aria-expanded", "false"); };
+      const draw = async () => {
+        code.value = "";
+        const all = await loadSchools(), q = box.value;
+        shown = (window.OurDaySchool?.schoolSearch || (() => []))(all, q, 6);
+        list.innerHTML = shown.map((s, i) => `<button type="button" role="option" data-i="${i}"><b>${esc(s[1])}</b><small>${s[0]}</small></button>`).join("")
+          || (q.trim().length > 1 ? `<p class="g-none">לא נמצא בית ספר בשם הזה</p>` : "");
+        list.hidden = !list.innerHTML; box.setAttribute("aria-expanded", String(!list.hidden));
+      };
+      box.oninput = draw;
+      list.onclick = e => { const b = e.target.closest("button[data-i]"); if (b) pick(shown[+b.dataset.i]); };
+      if (code.value) loadSchools().then(all => { const s = all.find(x => x[0] === +code.value); box.value = s ? s[1] : code.value; });
+      (last.semel ? (last.username ? f.elements.pass : f.elements.user) : box).focus();
+      f.onsubmit = async e => {
+        e.preventDefault();
+        if (!code.value) {
+          const q = box.value.trim(), hits = (window.OurDaySchool?.schoolSearch || (() => []))(await loadSchools(), q, 2);
+          if (/^\d{4,8}$/.test(q)) code.value = q;
+          else if (hits.length === 1) pick(hits[0]);
+          else { err.textContent = "כדאי לבחור את בית הספר מהרשימה."; err.hidden = false; box.focus(); if (hits.length) draw(); return; }
+        }
+        const v = Object.fromEntries(new FormData(f)); d.remove();
+        res({ semel: Number(v.semel), username: String(v.user).trim(), password: String(v.pass) });
+      };
     });
   }
   async function appReady() {
@@ -120,7 +148,7 @@
       creds = await askLogin(error, creds);
       const wait = gate("<p>מתחבר למשו״ב ומביא את המערכת…</p>");
       const r = await appSync(creds); wait.remove();
-      if (!app?.snap) error = r?.status === "login" ? "משו״ב לא קיבל את הפרטים. כדאי לבדוק את סמל המוסד, שם המשתמש והסיסמה." : r?.note || "ההתחברות לא הצליחה.";
+      if (!app?.snap) error = r?.status === "login" ? "משו״ב לא קיבל את הפרטים. כדאי לבדוק את בית הספר, שם המשתמש והסיסמה." : r?.note || "ההתחברות לא הצליחה.";
     }
     bundle = appBundle(); aesKey = "app"; boxRaw = "app";
     setTimeout(() => appSync(), 300);   // every open: show the saved day at once, then fetch the fresh one
