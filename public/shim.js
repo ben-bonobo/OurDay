@@ -9,10 +9,12 @@
   // A child's link is "#<id>&i=<secret>": any child id from the data (the page can't know them before it decrypts).
   const kidView = KID_ROUTE.test(route) && !["dad", "mom", "parents", "both", "kid"].includes(route) ? route : null;
   let invite = new URLSearchParams(params.join("&")).get("i");
+  // Phone version (?app): the parent signs in with Mashov on this device; the data and the login stay here.
+  const APP = !kidView && new URLSearchParams(location.search).has("app");
   if (kidView && params.length) history.replaceState(null, "", location.pathname + "#" + kidView);
   window.addEventListener("hashchange", () => location.reload());
   const keySlot = kidView ? KEYC + "." + kidView : KEYC;
-  const localSlot = kidView ? LOCAL + "." + kidView : LOCAL;
+  const localSlot = kidView ? LOCAL + "." + kidView : APP ? LOCAL + ".app" : LOCAL;
   if (kidView && localStorage.getItem(KIDC)) localStorage.removeItem(KEYC);
   const te = new TextEncoder(), td = new TextDecoder();
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -45,8 +47,89 @@
     const raw = await r.text(); return { raw, box: JSON.parse(raw) };
   }
 
+  // ---- phone version: sign in with Mashov here, sync through the relay, keep everything on this device ----
+  // The saved state (Mashov session, data and login) is sealed with a key that never leaves this browser
+  // (IndexedDB, not extractable), so the stored text alone opens nothing.
+  const APPC = "ourday.app";
+  let app = null, appBusy = null, relay = null;
+  function idbKey() {
+    return new Promise((res, rej) => {
+      const rq = indexedDB.open("ourday-app", 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore("k");
+      rq.onerror = () => rej(rq.error);
+      rq.onsuccess = () => {
+        const get = rq.result.transaction("k").objectStore("k").get("k");
+        get.onsuccess = async () => {
+          if (get.result) return res(get.result);
+          const k = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+          const put = rq.result.transaction("k", "readwrite").objectStore("k").put(k, "k");
+          put.onsuccess = () => res(k); put.onerror = () => rej(put.error);
+        };
+        get.onerror = () => rej(get.error);
+      };
+    });
+  }
+  async function appSave() {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await idbKey(), te.encode(JSON.stringify(app)));
+    localStorage.setItem(APPC, JSON.stringify({ iv: tob64(iv), ct: tob64(ct) }));
+  }
+  async function appLoad() {
+    try { const b = JSON.parse(localStorage.getItem(APPC)); if (!b) return null;
+      return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(b.iv) }, await idbKey(), b64(b.ct)))); }
+    catch { return null; }
+  }
+  const appBundle = () => ({ docs: { "snap/current": { ...app.snap, app: true }, "inbox/current": app.inbox || { messages: [] } }, collections: {}, meta: { configured: true, app: true } });
+  async function relayUrl() {
+    if (relay) return relay;
+    try { const j = await (await fetch("app.json", { cache: "no-store" })).json(); if (/^https?:\/\/[^\s]+$/.test(j.relay || "")) relay = j.relay; } catch {}
+    return relay;
+  }
+  async function appSync(creds) {
+    if (appBusy) return appBusy;
+    appBusy = (async () => {
+      const url = await relayUrl(); if (!url) return { ok: false, note: "הגרסה לטלפון עוד לא פתוחה." };
+      const m = await import("./mashov.js");
+      const c = creds || app?.creds;
+      const out = await m.runSync({ creds: c, snap: app?.snap ?? null, inbox: app?.inbox ?? null, session: app?.session ?? {}, transport: m.relayTransport(url) });
+      if (!out.result.ok && !app?.snap) return out.result;            // first sign-in failed: keep nothing
+      app = { creds: c, snap: out.snap ?? app.snap, inbox: out.inbox ?? app.inbox, session: out.session ?? app.session, at: Date.now() };
+      await appSave();
+      if (aesKey) { bundle = appBundle(); emitAll(); }
+      return out.result;
+    })().catch(e => ({ ok: false, note: "אין חיבור כרגע." })).finally(() => { appBusy = null; });
+    return appBusy;
+  }
+  function askLogin(error, last = {}) {
+    return new Promise(res => {
+      const d = gate(`<p>כניסה עם פרטי משו״ב של ההורה. הם נשמרים רק במכשיר הזה.</p>
+        <input name="semel" inputmode="numeric" pattern="[0-9]{4,8}" placeholder="סמל מוסד" aria-label="סמל מוסד" required value="${last.semel || ""}">
+        <input name="user" autocomplete="username" placeholder="שם משתמש" aria-label="שם משתמש" required dir="ltr" value="${String(last.username || "").replace(/[&<>"']/g, "")}">
+        <input name="pass" type="password" autocomplete="current-password" placeholder="סיסמה" aria-label="סיסמה" required>
+        ${error ? `<p class="g-e" role="alert">${error.replace(/[&<>"']/g, "")}</p>` : ""}<button>כניסה</button>
+        <p class="g-s">סמל המוסד: המספר של בית הספר במסך הכניסה של משו״ב.</p>`);
+      const f = d.querySelector("form"); (f.querySelector("input:placeholder-shown") || f.querySelector("[name=pass]")).focus();
+      f.onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(f)); d.remove();
+        res({ semel: Number(v.semel), username: String(v.user).trim(), password: String(v.pass) }); };
+    });
+  }
+  async function appReady() {
+    app = await appLoad();
+    let error = "", creds = {};
+    while (!app?.snap) {
+      creds = await askLogin(error, creds);
+      const wait = gate("<p>מתחבר למשו״ב ומביא את המערכת…</p>");
+      const r = await appSync(creds); wait.remove();
+      if (!app?.snap) error = r?.status === "login" ? "משו״ב לא קיבל את הפרטים. כדאי לבדוק את סמל המוסד, שם המשתמש והסיסמה." : r?.note || "ההתחברות לא הצליחה.";
+    }
+    bundle = appBundle(); aesKey = "app"; boxRaw = "app";
+    if (Date.now() - (app.at || 0) > 20 * 60e3) setTimeout(() => appSync(), 500);
+  }
+  window.odApp = APP ? { signOut: async () => { localStorage.removeItem(APPC); localStorage.removeItem(localSlot); app = null; location.reload(); } } : null;
+
   // ---- password gate ----
   const ready = (async () => {
+    if (APP) return appReady();
     let wrong = false;
     for (;;) {
       let got;
@@ -113,6 +196,7 @@
   }
   const emitAll = () => subs.forEach(s => { try { emit(s); } catch {} });
   async function refresh() {
+    if (APP) return Date.now() - (app?.at || 0) > 20 * 60e3 ? appSync() : undefined;   // at most every 20 minutes
     try { const got = await fetchBox(); if (!got || got.raw === boxRaw) return;
       if (!aesKey) return;
       const k = aesKey;
@@ -354,7 +438,7 @@
   }
   ready.then(() => {
     showInstall();
-    if (kidView) return;
+    if (kidView || APP) return;                  // the phone version has no child links yet
     const top = document.querySelector(".top"), theme = document.getElementById("themeBtn"); if (!top || !theme) return;
     const b = document.createElement("button"); b.className = "ib"; b.id = "shareBtn"; b.setAttribute("aria-label", "שיתוף עם הילדים"); b.title = "שיתוף עם הילדים";
     b.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>`;

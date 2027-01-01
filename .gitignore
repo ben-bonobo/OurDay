@@ -4,3 +4,4 @@ parts/
 .parts/
 scripts/seed.json
 public/manifest-*.webmanifest
+!public/manifest-app.webmanifest

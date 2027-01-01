@@ -29,6 +29,16 @@
 - `pickup`: the pickup line for two children: who walks to collect the other when finishing first.
 - Each sync makes a home-screen app file per child (`manifest-<id>.webmanifest`) for that run's Pages upload; they aren't committed.
 
+## Phone version (not open yet)
+
+`?app` on the page address is the phone version: a parent signs in with Mashov on their own phone, with no GitHub or secrets. It needs the relay (`worker/relay.mjs`) running on a Cloudflare account:
+
+1. Deploy `worker/relay.mjs` as a Worker (for example `ourday-relay`, free plan). No secrets, no storage.
+2. Set its variable `ALLOW_ORIGINS` to the page origin, for example `https://ben-bonobo.github.io` (comma-separated for more than one).
+3. Put its address in `public/app.json`: `{"relay": "https://ourday-relay.<account>.workers.dev/"}` and merge.
+
+The relay refuses every path except what the sync reads, and stores nothing; the parent's login passes through it on the way to Mashov, so only run one you trust.
+
 ## Replacing a child's link
 
 Actions → *OurDay nightly sync* → Run workflow → type the child's id in `rotate_link` (what follows `#` in its link, for example `gil`), or `all`. After the run and the Pages deploy, the old link shows "צריך קישור אישי חדש" and the share dialog has the new one. Homework ticks move to the new link the next time the parent page opens.

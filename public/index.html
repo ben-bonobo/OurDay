@@ -34,8 +34,8 @@ function finishLaunch(){
 }
 </script>
 <title>OurDay</title>
-<script>(()=>{let k=location.hash.slice(1).split("&")[0];const K=x=>/^[a-z][a-z0-9]{0,15}$/.test(x||"")&&!["dad","mom","parents","both","kid"].includes(x);if(!K(k)){try{k=localStorage.getItem("ourday.kid")}catch{}if(K(k)&&!location.hash)history.replaceState(null,"","#"+k)}const l=document.createElement("link");l.rel="manifest";l.href=K(k)?"manifest-"+k+".webmanifest":"manifest.webmanifest";document.head.appendChild(l)})()</script>
-<style>#gate{z-index:99;overflow:auto;font-family:Heebo,system-ui,sans-serif}#gate form{display:grid;gap:12px;width:min(320px,86vw);text-align:center;direction:rtl;padding-block:24px}#gate .g-t svg{display:block;margin:0 auto 10px;width:90px;height:90px}#gate .g-t{font-size:28px;font-weight:750;color:white}#gate input{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:0;background:white;color:#301055;min-width:0}#gate button{font:inherit;font-size:17px;font-weight:700;padding:12px;border:0;border-radius:12px;background:#ffdf09;color:#3a0b6c;cursor:pointer}#gate p{margin:0;color:white}#gate .g-e{color:#fff2a8}body:has(#gate) #launch{visibility:hidden}</style>
+<script>(()=>{let k=location.hash.slice(1).split("&")[0];const K=x=>/^[a-z][a-z0-9]{0,15}$/.test(x||"")&&!["dad","mom","parents","both","kid"].includes(x);if(!K(k)){try{k=localStorage.getItem("ourday.kid")}catch{}if(K(k)&&!location.hash)history.replaceState(null,"","#"+k)}const l=document.createElement("link");l.rel="manifest";l.href=K(k)?"manifest-"+k+".webmanifest":/[?&]app\b/.test(location.search)?"manifest-app.webmanifest":"manifest.webmanifest";document.head.appendChild(l)})()</script>
+<style>#gate{z-index:99;overflow:auto;font-family:Heebo,system-ui,sans-serif}#gate form{display:grid;gap:12px;width:min(320px,86vw);text-align:center;direction:rtl;padding-block:24px}#gate .g-t svg{display:block;margin:0 auto 10px;width:90px;height:90px}#gate .g-t{font-size:28px;font-weight:750;color:white}#gate input{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:0;background:white;color:#301055;min-width:0}#gate button{font:inherit;font-size:17px;font-weight:700;padding:12px;border:0;border-radius:12px;background:#ffdf09;color:#3a0b6c;cursor:pointer}#gate p{margin:0;color:white}#gate .g-e{color:#fff2a8}#gate .g-s{font-size:14px;opacity:.85}body:has(#gate) #launch{visibility:hidden}</style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap">
@@ -518,6 +518,7 @@ a,.msg *{overflow-wrap:anywhere}
 <dialog id="setDlg" aria-labelledby="setTitle"><div class="p"><h2 id="setTitle">הגדרות</h2>
   <label><span class="tx"><b>הודעות בתפריט</b><small>הודעות ממשו״ב, רק במכשירים של ההורים</small></span><input type="checkbox" id="setMsg"></label>
   <button class="lkrow" id="setLooks"><span class="tx"><b>אייקון, צבע ואפקטים</b><small>לכל אחד במשפחה</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <button class="lkrow" id="setOut" hidden><span class="tx"><b>התנתקות מהמכשיר</b><small>מוחק מהמכשיר את פרטי משו״ב והנתונים</small></span></button>
   <div class="lkrow asrow"><span class="tx"><b>תצוגה כמו אצל הילדים</b><small>בדיוק מה שהקישור של כל אחד מראה, לצפייה בלבד</small></span><span class="kb" id="setAs"></span></div>
   <button class="close" id="setClose">סגירה</button></div></dialog>
 <dialog id="calDlg" aria-labelledby="calTitle"><div class="p"><h2 id="calTitle">הוספה ליומן גוגל</h2>
@@ -665,10 +666,10 @@ function renderHead(){
   st.title = sn?.updatedAt ? "עודכן " + new Date(sn.updatedAt).toLocaleString("he-IL",{timeZone:"Asia/Jerusalem"}) : "";
   const staleD = sn?.updatedAt ? Math.floor((Date.now()-new Date(sn.updatedAt))/864e5) : 0;
   $("#alert").hidden = !bad && staleD < 2;
-  if (!bad && staleD >= 2) { $("#alertT").textContent = `הנתונים מלפני ${staleD} ימים.`; $("#alertP").textContent = "הסנכרון עם משו״ב מתבצע בכל לילה. כדאי לבדוק את הריצה האחרונה ב־GitHub."; }
+  if (!bad && staleD >= 2) { $("#alertT").textContent = `הנתונים מלפני ${staleD} ימים.`; $("#alertP").textContent = sn.app ? "הנתונים מתעדכנים כשהאפליקציה פתוחה ויש חיבור." : "הסנכרון עם משו״ב מתבצע בכל לילה. כדאי לבדוק את הריצה האחרונה ב־GitHub."; }
   if (bad) {
     $("#alertT").textContent = sn.status === "login" ? "משו״ב דחה את פרטי ההתחברות." : "הסנכרון לא הצליח.";
-    $("#alertP").textContent = (sn.status === "login" ? "יש לעדכן את פרטי משו״ב ב־GitHub." : (sn.note || "")) + " מוצגים הנתונים האחרונים.";
+    $("#alertP").textContent = (sn.status === "login" ? (sn.app ? "אפשר להתנתק ב־⚙ ולהתחבר שוב." : "יש לעדכן את פרטי משו״ב ב־GitHub.") : (sn.note || "")) + " מוצגים הנתונים האחרונים.";
   }
 }
 
@@ -1042,7 +1043,7 @@ function setTab(t){ if (t==="msg" && !showMsg()) t = "tt"; S.tab = t; ls.set("ta
 $("#kidSeg").onclick = e => {
   if (e.target.closest("[data-msg]")) { setTab("msg"); return; }
   const b = e.target.closest("[data-kid]"); if (!b) return; S.kid = b.dataset.kid; ls.set("kid",S.kid); S.tab = "tt"; ls.set("tab","tt"); render(); };
-$("#setBtn").onclick = () => { if (!S.parent) return; $("#setMsg").checked = ls.get("showMsg", true);
+$("#setBtn").onclick = () => { if (!S.parent) return; $("#setMsg").checked = ls.get("showMsg", true); $("#setOut").hidden = !window.odApp;
   $("#setAs").innerHTML = allKids().map(k => `<button data-as="${esc(k.id)}" data-k="${esc(k.id)}">${esc(k.name.split(" ")[0])}</button>`).join("");
   $("#setDlg").showModal(); };
 // View as child: the parent sees exactly the child's page (S.lock), read-only, until "back to parents". Not saved, so a reload is the parent page again.
@@ -1060,6 +1061,7 @@ $("#pvX").onclick = () => viewAs(null);
 $("#setLooks").onclick = () => { $("#setDlg").close(); openLooks(S.kid !== "*" ? S.kid : undefined); };
 $("#setMsg").onchange = e => { ls.set("showMsg", e.target.checked); renderHead(); toast(e.target.checked ? "ההודעות מופיעות בתפריט" : "ההודעות הוסתרו מהתפריט"); };
 $("#setClose").onclick = () => $("#setDlg").close();
+$("#setOut").onclick = () => { if (confirm("להתנתק ולמחוק מהמכשיר את פרטי משו״ב והנתונים?")) window.odApp?.signOut(); };
 $("#setDlg").onclick = e => { if (e.target.id === "setDlg") $("#setDlg").close(); };
 function goWeek(n, sel){ S.wk = n; S.sel = sel || null; renderTT(); const k = $("#kids"); k.classList.remove("slide-l","slide-r"); void k.offsetWidth; k.classList.add(n > (goWeek.last??0) ? "slide-l" : "slide-r"); goWeek.last = n; haptic(); }
 $("#wkPrev").onclick = () => goWeek(S.wk-1);
