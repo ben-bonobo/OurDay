@@ -18,7 +18,7 @@
   if (kidView && localStorage.getItem(KIDC)) localStorage.removeItem(KEYC);
   const te = new TextEncoder(), td = new TextDecoder();
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  const tob64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
+  const tob64 = u => { const a = new Uint8Array(u); let s = ""; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode(...a.subarray(i, i + 0x8000)); return btoa(s); };
 
   let bundle = { docs: {}, collections: {}, meta: {} }, boxRaw = "", aesKey = null;
   const local = (() => { try { return JSON.parse(localStorage.getItem(localSlot)) || {}; } catch { return {}; } })();
@@ -52,32 +52,39 @@
   // (IndexedDB, not extractable), so the stored text alone opens nothing.
   const APPC = "ourday.app";
   let app = null, appBusy = null, relay = null;
-  function idbKey() {
+  // IndexedDB "ourday-app": store "k" holds the key ("k") and the sealed state ("state", binary, no size limit that
+  // matters here; localStorage tops out around 5 MB and a busy inbox went past what it could hold).
+  function idb() {
     return new Promise((res, rej) => {
       const rq = indexedDB.open("ourday-app", 1);
       rq.onupgradeneeded = () => rq.result.createObjectStore("k");
-      rq.onerror = () => rej(rq.error);
-      rq.onsuccess = () => {
-        const get = rq.result.transaction("k").objectStore("k").get("k");
-        get.onsuccess = async () => {
-          if (get.result) return res(get.result);
-          const k = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-          const put = rq.result.transaction("k", "readwrite").objectStore("k").put(k, "k");
-          put.onsuccess = () => res(k); put.onerror = () => rej(put.error);
-        };
-        get.onerror = () => rej(get.error);
-      };
+      rq.onerror = () => rej(rq.error); rq.onsuccess = () => res(rq.result);
     });
+  }
+  const idbDo = (mode, fn) => idb().then(db => new Promise((res, rej) => {
+    const t = db.transaction("k", mode), r = fn(t.objectStore("k"));
+    t.oncomplete = () => res(r?.result); t.onerror = t.onabort = () => rej(t.error);
+  }));
+  async function idbKey() {
+    const k = await idbDo("readonly", st => st.get("k"));
+    if (k) return k;
+    const nk = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    await idbDo("readwrite", st => st.put(nk, "k"));
+    return nk;
   }
   async function appSave() {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await idbKey(), te.encode(JSON.stringify(app)));
-    localStorage.setItem(APPC, JSON.stringify({ iv: tob64(iv), ct: tob64(ct) }));
+    await idbDo("readwrite", st => st.put({ iv, ct }, "state"));
+    localStorage.removeItem(APPC);      // older versions kept it here
   }
   async function appLoad() {
-    try { const b = JSON.parse(localStorage.getItem(APPC)); if (!b) return null;
-      return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(b.iv) }, await idbKey(), b64(b.ct)))); }
-    catch { return null; }
+    try {
+      let b = await idbDo("readonly", st => st.get("state"));
+      if (!b) { const old = JSON.parse(localStorage.getItem(APPC) || "null"); if (old) b = { iv: b64(old.iv), ct: b64(old.ct) }; }
+      if (!b) return null;
+      return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.iv }, await idbKey(), b.ct)));
+    } catch { return null; }
   }
   const appBundle = () => ({ docs: { "snap/current": { ...app.snap, app: true }, "inbox/current": app.inbox || { messages: [] } }, collections: {}, meta: { configured: true, app: true } });
   async function relayUrl() {
@@ -94,7 +101,7 @@
       const out = await m.runSync({ creds: c, snap: app?.snap ?? null, inbox: app?.inbox ?? null, session: app?.session ?? {}, transport: m.relayTransport(url) });
       if (!out.result.ok && !app?.snap) return out.result;            // first sign-in failed: keep nothing
       app = { creds: c, snap: out.snap ?? app.snap, inbox: out.inbox ?? app.inbox, session: out.session ?? app.session, at: Date.now() };
-      await appSave();
+      try { await appSave(); } catch { out.result.note ||= "לא הצלחנו לשמור במכשיר, אז בפעם הבאה תצטרכו להיכנס שוב."; }
       if (aesKey) { bundle = appBundle(); emitAll(); }
       return out.result;
     })().catch(e => ({ ok: false, note: "אין חיבור כרגע." })).finally(() => { appBusy = null; });
@@ -153,11 +160,14 @@
     bundle = appBundle(); aesKey = "app"; boxRaw = "app";
     setTimeout(() => appSync(), 300);   // every open: show the saved day at once, then fetch the fresh one
   }
-  window.odApp = APP ? { signOut: async () => { localStorage.removeItem(APPC); localStorage.removeItem(localSlot); app = null; location.reload(); } } : null;
+  window.odApp = APP ? { signOut: async () => { app = null; localStorage.removeItem(APPC); localStorage.removeItem(localSlot); try { await idbDo("readwrite", st => st.clear()); } catch {} location.reload(); } } : null;
 
   // ---- password gate ----
   const ready = (async () => {
-    if (APP) return appReady();
+    if (APP) {
+      try { return await appReady(); }
+      catch { gate(`<p>משהו השתבש בפתיחה. הנתונים שלכם שמורים.</p><button type="button" onclick="location.reload()">לנסות שוב</button>`); return new Promise(() => {}); }
+    }
     let wrong = false;
     for (;;) {
       let got;
