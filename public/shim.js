@@ -2,11 +2,12 @@
 // The nightly job publishes data/ourday.enc, encrypted with the dashboard password; it is decrypted
 // here in the browser. Homework ticks, inbox read status, dates added to Google Calendar and personal looks sync through the ticks Worker (tasks.js); other preferences remain local.
 (() => {
-  const KIDS = ["gil", "libby"], DATA = "data/ourday.enc", KEYC = "ourday.key", LOCAL = "ourday.local", KIDC = "ourday.kid";
+  const KID_ROUTE = /^[a-z][a-z0-9]{0,15}$/, DATA = "data/ourday.enc", KEYC = "ourday.key", LOCAL = "ourday.local", KIDC = "ourday.kid";
   // Scrub invitation fragments before any asynchronous work. A child never
   // needs a family key. Old family QR codes must be replaced by a new invite.
   const [route, ...params] = location.hash.slice(1).split("&");
-  const kidView = KIDS.includes(route) ? route : null;
+  // A child's link is "#<id>&i=<secret>": any child id from the data (the page can't know them before it decrypts).
+  const kidView = KID_ROUTE.test(route) && !["dad", "mom", "parents", "both", "kid"].includes(route) ? route : null;
   let invite = new URLSearchParams(params.join("&")).get("i");
   if (kidView && params.length) history.replaceState(null, "", location.pathname + "#" + kidView);
   window.addEventListener("hashchange", () => location.reload());
@@ -144,6 +145,8 @@
     }
   }
   function connectTasks(){
+    // The children are known only now, from the decrypted data: tell the looks catalog before any look channel opens.
+    globalThis.OurDayLooks?.configure(bundle.docs?.["snap/current"]?.kids || [], bundle.docs?.["snap/current"]?.family);
     if(typeof startTaskSync!=="function") return;
     for(const {client} of taskClients.values()) client.stop();
     taskClients.clear();taskStatus.clear();
@@ -232,7 +235,7 @@
 
   const user = {
     isOwner: async () => !kidView, can: async () => true, canEdit: async () => !kidView,
-    me: async () => kidView ? { id: "kid-" + kidView, name: kidView } : { id: "owner", name: "Ben" }, id: async () => "owner",
+    me: async () => kidView ? { id: "kid-" + kidView, name: kidView } : { id: "owner", name: "parent" }, id: async () => "owner",
   };
   const permissions = { state: async () => "granted", request: async () => "granted" };
 
@@ -314,15 +317,16 @@
       <div class="row"></div><p class="w" role="status">כל מי שמקבל את הקישור יכול לצפות במערכת. לא להעביר הלאה.</p>
       <p class="w">קישור הגיע למי שלא צריך? <a class="rot" target="_blank" rel="noopener">החלפת הקישור של ילד אחד</a> ב־GitHub: Run workflow ← rotate_link.</p>
       <button class="close">סגירה</button></div>`;
-    for (const [id, name] of [["gil", "גיל"], ["libby", "ליבי"]]) {
+    for (const [id, name] of (bundle.docs["snap/current"]?.kids || []).map(k => [k.id, (k.name || "").split(" ")[0]])) {
       const secret = bundle.meta.invites?.[id]?.secret;
       const card = document.createElement("div"); card.className = "c";
-      card.innerHTML = `<b>${name}</b>`;
+      const nm = String(name).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+      card.innerHTML = `<b>${nm}</b>`;
       d.querySelector(".row").append(card);
       if (!secret) { card.append("אין קישור זמין כרגע"); continue; }
       const url = location.origin + location.pathname + "#" + id + "&i=" + secret;
       card.insertAdjacentHTML("beforeend", `<div class="qr"></div>
-        <button class="send">שיתוף עם ${name}</button><button class="copy" aria-label="העתקת קישור עבור ${name}">העתקת קישור</button>`);
+        <button class="send">שיתוף עם ${nm}</button><button class="copy" aria-label="העתקת קישור עבור ${nm}">העתקת קישור</button>`);
       for (const b of card.querySelectorAll("button")) {
         if (!navigator.share && b.classList.contains("send")) { b.remove(); continue; }
         b.onclick = () => shareLink(b, url, name, d.querySelector('[role="status"]'));

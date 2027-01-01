@@ -26,7 +26,7 @@ export function buildWidgetDay(snap: any, ticks: Ticks, today: string, days = DA
     days: range.map(d => {
       const hol = (snap.holidays || []).find((h: any) => h.start <= d && d <= (h.end || h.start));
       return {
-        d, home: School.custodyOn(d, snap.custody?.anchor), ...(hol ? { off: cut(hol.name, 40) } : {}),
+        d, ...(snap.custody ? { home: School.custodyOn(d, snap.custody.anchor) } : {}), ...(hol ? { off: cut(hol.name, 40) } : {}),
         kids: snap.kids.map((k: any) => {
           const items = (k.dated || []).filter((x: any) => x.date === d);
           const raw = hol ? [] : (k.tt?.[String(wd(d) + 1)] || []);

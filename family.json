@@ -1,0 +1,8 @@
+{
+  "kids": [
+    { "id": "gil", "match": "gil|גיל", "gender": "m", "look": { "icon": "🚀", "color": "blue", "world": "space" } },
+    { "id": "libby", "match": "libby|libi|ליבי", "gender": "f", "look": { "icon": "🐱", "color": "pink", "world": "paws" } }
+  ],
+  "custody": { "pattern": "weekdays-and-alternating-weekends", "anchor": "2026-11-27" },
+  "pickup": { "by": "gil", "of": "libby" }
+}

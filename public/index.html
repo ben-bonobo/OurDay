@@ -34,7 +34,7 @@ function finishLaunch(){
 }
 </script>
 <title>OurDay</title>
-<script>(()=>{let k=location.hash.slice(1).split("&")[0];const K=["gil","libby"];if(!K.includes(k)){try{k=localStorage.getItem("ourday.kid")}catch{}if(K.includes(k)&&!location.hash)history.replaceState(null,"","#"+k)}const l=document.createElement("link");l.rel="manifest";l.href=K.includes(k)?"manifest-"+k+".webmanifest":"manifest.webmanifest";document.head.appendChild(l)})()</script>
+<script>(()=>{let k=location.hash.slice(1).split("&")[0];const K=x=>/^[a-z][a-z0-9]{0,15}$/.test(x||"")&&!["dad","mom","parents","both","kid"].includes(x);if(!K(k)){try{k=localStorage.getItem("ourday.kid")}catch{}if(K(k)&&!location.hash)history.replaceState(null,"","#"+k)}const l=document.createElement("link");l.rel="manifest";l.href=K(k)?"manifest-"+k+".webmanifest":"manifest.webmanifest";document.head.appendChild(l)})()</script>
 <style>#gate{z-index:99;overflow:auto;font-family:Heebo,system-ui,sans-serif}#gate form{display:grid;gap:12px;width:min(320px,86vw);text-align:center;direction:rtl;padding-block:24px}#gate .g-t svg{display:block;margin:0 auto 10px;width:90px;height:90px}#gate .g-t{font-size:28px;font-weight:750;color:white}#gate input{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:0;background:white;color:#301055;min-width:0}#gate button{font:inherit;font-size:17px;font-weight:700;padding:12px;border:0;border-radius:12px;background:#ffdf09;color:#3a0b6c;cursor:pointer}#gate p{margin:0;color:white}#gate .g-e{color:#fff2a8}body:has(#gate) #launch{visibility:hidden}</style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,7 +47,6 @@ function finishLaunch(){
   --hi:#141418;--mid:#55555F;--lo:#8A8A94;
   --accent:#5B45C2;--accent-soft:rgba(91,69,194,.09);
   --pos:#1F8A3B;--neg:#C9372C;--warn:#A86B00;
-  --gil:#3446D4;--gil-soft:#EEF1FF;--libby:#B0287A;--libby-soft:#FFF0F7;
   --ok-soft:#EAF6EC;--wait-soft:#FFF4E0;--wait:#8A5A00;--hol-soft:#F1ECFF;
   --blob1:rgba(52,70,212,.10);--blob2:rgba(176,40,122,.08);--blob3:rgba(255,184,0,.10);--dot:rgba(20,20,40,.06);
   --ui:"Heebo",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
@@ -60,7 +59,6 @@ function finishLaunch(){
   --hi:#EDEDEF;--mid:#A1A1AA;--lo:#6B6B74;
   --accent:#8B76E0;--accent-soft:rgba(110,86,207,.16);
   --pos:#3FB950;--neg:#F85149;--warn:#D29922;
-  --gil:#8C9BFF;--gil-soft:rgba(110,125,255,.14);--libby:#FF7EC4;--libby-soft:rgba(255,110,190,.13);
   --ok-soft:rgba(63,185,80,.13);--wait-soft:rgba(210,153,34,.14);--wait:#E3B341;--hol-soft:rgba(139,118,224,.14);
   --blob1:rgba(110,125,255,.12);--blob2:rgba(255,110,190,.08);--blob3:rgba(255,184,0,.05);--dot:rgba(255,255,255,.04);
   color-scheme:dark;
@@ -185,7 +183,7 @@ p,.txt{text-wrap:pretty}
 .note .ic{font-size:20px;line-height:1.2;flex:none}
 .note b{font-weight:600;color:var(--hi)}
 .note[data-p=together]{background:var(--ok-soft)}.note[data-p=together] b{color:var(--pos)}
-.note[data-p=gil]{background:var(--gil-soft)}.note[data-p=gil] b{color:var(--gil)}
+.note[data-p=kid]{background:var(--ks)}.note[data-p=kid] b{color:var(--kc)}
 .note[data-p=wait]{background:var(--wait-soft)}.note[data-p=wait] b{color:var(--wait)}
 .note[data-p=hol]{background:var(--hol-soft)}.note[data-p=hol] b{color:var(--accent)}
 .note[data-p=bad]{background:var(--surface);border:1px solid var(--neg)}.note[data-p=bad] b{color:var(--neg)}
@@ -200,7 +198,7 @@ p,.txt{text-wrap:pretty}
 .sheet{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:12px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px -12px rgba(30,30,80,.12)}
 .sheet.enter{animation:in .35s var(--ease) both;animation-delay:calc(var(--i,0) * 50ms)}
 @keyframes in{from{opacity:.001;transform:translateY(6px)}}
-[data-k=gil]{--kc:var(--gil);--ks:var(--gil-soft)}[data-k=libby]{--kc:var(--libby);--ks:var(--libby-soft)}
+[data-k]{--kc:var(--accent);--ks:var(--accent-soft)}   /* each child's own colours: looks.js css() */
 .kid{border:1px solid color-mix(in srgb,var(--kc) 22%,var(--line))}
 .kid .kh{position:relative;overflow:hidden;background:linear-gradient(to left,var(--ks),transparent 85%);padding-block:18px 16px}
 .kh > *{position:relative;z-index:1}
@@ -210,18 +208,18 @@ p,.txt{text-wrap:pretty}
 .kh .em{cursor:pointer}
 .kh .em.spin{animation:spin2 .8s cubic-bezier(.34,1.56,.64,1)}
 @keyframes spin2{50%{transform:rotate(200deg) scale(1.3)}100%{transform:rotate(356deg)}}
-/* Gil: space */
-[data-k=gil] .kh{background:linear-gradient(to left,var(--gil-soft),color-mix(in srgb,var(--gil-soft) 40%,transparent) 70%,transparent),radial-gradient(120px 60px at 18% 30%,color-mix(in srgb,var(--gil) 10%,transparent),transparent)}
+/* space world */
+.sheet.kid .kh{background:linear-gradient(to left,var(--ks),color-mix(in srgb,var(--ks) 40%,transparent) 70%,transparent),radial-gradient(120px 60px at 20% 70%,color-mix(in srgb,var(--kc) 9%,transparent),transparent)}
+.sheet.kid .kh[data-w=space]{background:linear-gradient(to left,var(--ks),color-mix(in srgb,var(--ks) 40%,transparent) 70%,transparent),radial-gradient(120px 60px at 18% 30%,color-mix(in srgb,var(--kc) 10%,transparent),transparent)}
 [data-w=space] .em{animation:float 3.2s ease-in-out infinite}
 @keyframes float{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(4deg) translateY(-4px)}}
 .star{position:absolute;color:var(--kc);font-size:var(--s,10px);opacity:.15;animation:tw var(--d,2.4s) ease-in-out var(--dl,0s) infinite}
 @keyframes tw{50%{opacity:.75;transform:scale(1.35) rotate(20deg)}}
 .planet{position:absolute;left:14%;top:14%;font-size:22px;opacity:.55;animation:orb 9s ease-in-out infinite}
 @keyframes orb{50%{transform:translate(-10px,6px) rotate(-12deg)}}
-.trail{position:absolute;height:2px;width:46px;border-radius:2px;background:linear-gradient(to left,color-mix(in srgb,var(--gil) 60%,transparent),transparent);top:var(--t,40%);right:-50px;opacity:0;animation:shoot 7s linear var(--dl,0s) infinite}
+.trail{position:absolute;height:2px;width:46px;border-radius:2px;background:linear-gradient(to left,color-mix(in srgb,var(--kc) 60%,transparent),transparent);top:var(--t,40%);right:-50px;opacity:0;animation:shoot 7s linear var(--dl,0s) infinite}
 @keyframes shoot{0%,82%{opacity:0;transform:translateX(0)}86%{opacity:.8}100%{opacity:0;transform:translateX(calc(-1 * min(560px,90vw))) translateY(18px)}}
-/* Libby: cat */
-[data-k=libby] .kh{background:linear-gradient(to left,var(--libby-soft),color-mix(in srgb,var(--libby-soft) 40%,transparent) 70%,transparent),radial-gradient(120px 60px at 20% 70%,color-mix(in srgb,var(--libby) 9%,transparent),transparent)}
+/* cat (paws) world */
 [data-w=paws] .em,[data-w=ocean] .em,[data-w=garden] .em{animation:bob 2.8s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:rotate(-4deg)}25%{transform:rotate(6deg) translateY(-2px)}50%{transform:rotate(-2deg)}75%{transform:rotate(4deg) translateY(-1px)}}
 .paw{position:absolute;font-size:14px;opacity:0;animation:paw 6s ease-in-out var(--dl,0s) infinite}
@@ -537,7 +535,6 @@ a,.msg *{overflow-wrap:anywhere}
 <script src="chat.js"></script>
 <script src="looks-ui.js"></script>
 <script>
-const KID_NAME = [[/gil|גיל/i,"gil"],[/libby|libi|ליבי/i,"libby"]];
 const CHECK = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 const DAYS = ["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
 const DL = ["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
@@ -563,6 +560,9 @@ const emo = id => OurDayLooks.DEFAULTS[id] ? lookOf(id).icon : "🎒";
 const bell = n => (S.snap?.bells||[]).find(b => b.n === n) || {};
 const tm = b => b.end ? `${b.est?"~":""}${b.end}` : "";
 const allKids = () => S.snap?.kids || [];
+// First name and boy/girl wording from the data (family.json sets "g"); no child is named in the code.
+const kidName = id => (allKids().find(k => k.id === id)?.name || "").split(" ")[0];
+const gw = (id, m, f, n) => ({ m, f })[allKids().find(k => k.id === id)?.g] ?? n;
 const kidsShown = () => allKids().filter(k => S.lock ? k.id===S.lock : (S.kid==="*" || k.id===S.kid));
 const lessonsOf = (k, iso) => (k.tt?.[String(wd(iso)+1)]||[]).slice().sort((a,b)=>a.n-b.n);
 const birthdayNames = iso => (S.snap?.birthdays || []).filter(b => b.date === iso.slice(5)).map(b => b.name);
@@ -607,10 +607,11 @@ function applyTheme(){
 
 // ---- custody (matches the Shared Parenting calendar): Mon+Wed אבא, Sun+Tue אמא; Thu and Fri–Sat alternate.
 // The anchor Friday comes from the synced data (repo variable CUSTODY_ANCHOR), so every device agrees.
-const custody = iso => OurDaySchool.custodyOn(iso, S.snap?.custody?.anchor);
+const custody = iso => S.snap?.custody ? OurDaySchool.custodyOn(iso, S.snap.custody.anchor) : null;   // only with "custody" in family.json
 const CU = { dad:"אבא", mom:"אמא" };
 function custodyNote(iso){
   const c = custody(iso), n = custody(add(iso,1));
+  if (!c) return "";
   return `<div class="note" data-p="home" data-c="${c}"><span class="ic" aria-hidden="true">${lookOf(c).icon}</span><span class="txt"><b>אצל ${CU[c]}</b>${n!==c ? ` · למחרת עוברים ל${CU[n]}` : ""}</span></div>`;
 }
 const testsAhead = () => OurDaySchool.upcomingTests(kidsShown(), nowIL().iso);
@@ -672,19 +673,21 @@ function renderHead(){
 }
 
 function pickup(iso){
-  if (S.lock) return "";
-  const g = allKids().find(k=>k.id==="gil"), l = allKids().find(k=>k.id==="libby");
+  // Only with a "pickup" in family.json: which child walks to collect the other when finishing first.
+  const pk = S.snap?.family?.pickup;
+  if (S.lock || !pk) return "";
+  const g = allKids().find(k=>k.id===pk.by), l = allKids().find(k=>k.id===pk.of);
   if (!g || !l) return "";
   const endOf = k => { const last = lessonsOf(k,iso).at(-1); return last ? bell(last.n) : null; };
   const G = endOf(g), L = endOf(l);
   if (!G?.end && !L?.end) return "";
-  const t = b => `<span class="t">${esc(tm(b))}</span>`;
+  const t = b => `<span class="t">${esc(tm(b))}</span>`, gn = esc(kidName(g.id)), ln = esc(kidName(l.id));
   let p, ic, html;
-  if (!G || !L) { p="wait"; ic="👤"; html=`<b>רק ${!G?"ליבי":"גיל"} לומד/ת</b> · סיום ${t(G||L)}`; }
+  if (!G || !L) { const who = G ? g.id : l.id; p="wait"; ic="👤"; html=`<b>רק ${esc(kidName(who))} ${gw(who,"לומד","לומדת","לומד/ת")}</b> · סיום ${t(G||L)}`; }
   else if (toMin(G.end) === toMin(L.end)) { p="together"; ic="🤝"; html=`<b>יוצאים יחד</b> ב־${t(G)}`; }
-  else if (toMin(G.end) < toMin(L.end)) { p="gil"; ic="🚶"; html=`<b>גיל אוסף את ליבי</b> · גיל מסיים ${t(G)}, ליבי ${t(L)}`; }
-  else { p="wait"; ic="⏳"; html=`<b>ליבי צריכה ליווי</b> · היא מסיימת ${t(L)}, גיל ${t(G)}`; }
-  return `<div class="note" data-p="${p}"><span class="ic" aria-hidden="true">${ic}</span><span class="txt">${html}</span></div>`;
+  else if (toMin(G.end) < toMin(L.end)) { p="kid"; ic="🚶"; html=`<b>${gn} ${gw(g.id,"אוסף","אוספת","אוסף/ת")} את ${ln}</b> · ${gn} ${gw(g.id,"מסיים","מסיימת","מסיים/ת")} ${t(G)}, ${ln} ${t(L)}`; }
+  else { p="wait"; ic="⏳"; html=`<b>${ln} ${gw(l.id,"צריך","צריכה","צריך/ה")} ליווי</b> · ${gw(l.id,"הוא מסיים","היא מסיימת","מסיים/ת")} ${t(L)}, ${gn} ${t(G)}`; }
+  return `<div class="note" data-p="${p}" ${p==="kid"?`data-k="${esc(g.id)}"`:""}><span class="ic" aria-hidden="true">${ic}</span><span class="txt">${html}</span></div>`;
 }
 
 // header decorations follow each child's chosen world (looks-ui.js)
@@ -898,8 +901,8 @@ function renderInbox(){
   const todo = openItems(), today = nowIL().iso;
   $("#todoHead").hidden = $("#todo").hidden = !todo.length;
   $("#nTodo").textContent = todo.length || "";
-  $("#todo").innerHTML = todo.map(({m,t}) => { const n = t.due ? diff(today, t.due) : null, kn = { gil:"גיל", libby:"ליבי", both:"שניהם" }[t.kid];
-    return `<button data-open="${esc(m.key)}"><span class="dd ${t.due?(n<=2?"soon":""):"no"}">${t.due?dm(t.due):"פתוח"}</span><span class="g" dir="auto">${esc(t.gist || m.subject)}<small>${t.act?esc(t.act):esc(m.from)}${t.due?` · ${n===0?"היום":n===1?"מחר":`בעוד ${n} ימים`}`:""}</small></span>${kn?`<span class="kd" ${t.kid!=="both"?`data-k="${t.kid}"`:""}>${kn}</span>`:"<span></span>"}</button>`; }).join("");
+  $("#todo").innerHTML = todo.map(({m,t}) => { const n = t.due ? diff(today, t.due) : null, kn = t.kid === "both" ? "שניהם" : t.kid ? kidName(t.kid) : "";
+    return `<button data-open="${esc(m.key)}"><span class="dd ${t.due?(n<=2?"soon":""):"no"}">${t.due?dm(t.due):"פתוח"}</span><span class="g" dir="auto">${esc(t.gist || m.subject)}<small>${t.act?esc(t.act):esc(m.from)}${t.due?` · ${n===0?"היום":n===1?"מחר":`בעוד ${n} ימים`}`:""}</small></span>${kn?`<span class="kd" ${t.kid!=="both"?`data-k="${esc(t.kid)}"`:""}>${esc(kn)}</span>`:"<span></span>"}</button>`; }).join("");
   $("#nNew").textContent = fresh.length || "";
   $("#readAll").hidden = fresh.length < 2;
   host.innerHTML = fresh.length ? fresh.map(m => msgHtml(m,false)).join("") : `<div class="empty">✨ אין הודעות חדשות</div>`;
@@ -933,7 +936,7 @@ function render(){ try { renderHead(); renderTT(); renderInbox(); } finally { if
 
 function askWho(uid){
   const ov = document.createElement("div"); ov.className = "who";
-  ov.innerHTML = `<div class="whoc"><h2>מי פותח?</h2><div class="whob">${["gil","libby"].map(k=>`<button data-who="${k}" data-k="${k}"><span>${emo(k)}</span>${k==="gil"?"גיל":"ליבי"}</button>`).join("")}</div></div>`;
+  ov.innerHTML = `<div class="whoc"><h2>מי פותח?</h2><div class="whob">${allKids().map(k=>`<button data-who="${esc(k.id)}" data-k="${esc(k.id)}"><span>${emo(k.id)}</span>${esc(kidName(k.id))}</button>`).join("")}</div></div>`;
   document.body.append(ov);
   ov.onclick = async e => { const b = e.target.closest("[data-who]"); if (!b) return;
     S.lock = b.dataset.who; ov.remove(); render();
@@ -1095,10 +1098,11 @@ applyTheme(); renderHead();
   S.owner = (await user?.isOwner()) ?? false;
   if (!S.owner && (await user?.can("data.write")) === false) { S.localDone = true; S.done = { ...S.done, ...local }; patchAll(); }
   S.parent = S.owner || ((await user?.canEdit()) ?? false);
-  // child view: display name → link (#gil/#libby) → one-time pick remembered for this account
+  // child view: link (#<child id>) → one-time pick remembered for this account
   let me = null; try { me = await user?.me(); } catch {}
-  const byName = !S.owner ? (KID_NAME.find(([r]) => r.test(me?.name||"")) || [])[1] : null;
-  const byHash = ["gil","libby"].includes(location.hash.slice(1)) ? location.hash.slice(1) : null;
+  const isKidId = x => /^[a-z][a-z0-9]{0,15}$/.test(x || "") && !["dad","mom","parents","both","kid"].includes(x);
+  const byName = !S.owner && isKidId(me?.name) ? me.name : null;   // a child's link names its child
+  const byHash = isKidId(location.hash.slice(1)) ? location.hash.slice(1) : null;
   let byPick = null;
   if (!S.parent && !byName && me?.id) { try { const w = await db.collection("data/users/"+me.id).doc("whoami").get(); if (w.exists) byPick = w.data().kid; } catch {} }
   S.lock = S.owner ? null : (byName || byPick || (!S.parent ? byHash : null));

@@ -137,6 +137,26 @@
     return HW_DO.test(t) ? (/מי שלא|מי שטרם/.test(t) ? "ifnot" : "todo") : HW_RECAP.test(t) ? "info" : "todo";
   }
 
+  // Family settings (family.json in the repo; the same shape can come from a phone later). Nothing here is needed:
+  // without it kids are "kid1", "kid2"… in Mashov's order, with no custody days and no pickup line.
+  //   kids:    [{ id, match (names, "a|b"), gender ("m"/"f"), look: { icon, color, world } }]
+  //   custody: { anchor } a Friday whose weekend is with Dad (the only pattern so far: Mon+Wed Dad, Sun+Tue Mom, Thu and weekend alternate)
+  //   pickup:  { by, of } the child who walks to collect the other one when finishing first
+  const ID = /^[a-z][a-z0-9]{0,15}$/, RESERVED = ["dad", "mom", "parents", "both", "kid"];
+  function familyOf(cfg) {
+    const kids = (Array.isArray(cfg?.kids) ? cfg.kids : []).filter(k => k && ID.test(k.id) && !RESERVED.includes(k.id))
+      .map(k => ({ id: k.id, match: typeof k.match === "string" ? k.match : "", gender: k.gender === "f" ? "f" : k.gender === "m" ? "m" : "", look: k.look && typeof k.look === "object" ? k.look : {} }));
+    const a = cfg?.custody?.anchor, anchorOk = typeof a === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a) && wd(a) === 5;
+    const ids = kids.map(k => k.id), p = cfg?.pickup;
+    return { kids, custody: cfg?.custody ? { anchor: anchorOk ? a : DEFAULT_ANCHOR } : null,
+      pickup: p && ids.includes(p.by) && ids.includes(p.of) && p.by !== p.of ? { by: p.by, of: p.of } : null };
+  }
+  // The id for the i-th child in Mashov's list: the first family entry whose names match, else "kid<i+1>".
+  function kidId(name, i, fam) {
+    for (const k of fam?.kids || []) { if (!k.match) continue; try { if (new RegExp(k.match, "i").test(name || "")) return k.id; } catch {} }
+    return "kid" + (i + 1);
+  }
+
   // What's new since this device last looked: grades, behaviour notes and homework (not lesson recaps) whose key it
   // hasn't seen. Keys survive syncs for unchanged items, so only really new ones show. `known` null = first visit: nothing.
   const FRESH = { grade: 0, event: 1, hw: 2 };
@@ -164,7 +184,7 @@
     const bell = n => (snap.bells || []).find(b => b.n === n) || {};
     const kids = snap.kids.filter(k => lessonsOf(k).length);
     if (!kids.length) return null;
-    const lines = [head, `אצל ${custodyOn(day, snap.custody?.anchor) === "dad" ? "אבא" : "אמא"}`];
+    const lines = [head, ...(snap.custody ? [`אצל ${custodyOn(day, snap.custody.anchor) === "dad" ? "אבא" : "אמא"}`] : [])];
     for (const k of kids) {
       const items = (k.dated || []).filter(x => x.date === day), ls = lessonsOf(k);
       const hw = items.filter(x => x.kind === "hw" && hwType(x.text) !== "info").length;
@@ -178,5 +198,5 @@
     return lines.join("\n");
   }
 
-  root.OurDaySchool = { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs, calendarEvents, googleCalendarUrl, packFor, hwType, buildDigest, whatsNew, freshKeys, DEFAULT_ANCHOR };
+  root.OurDaySchool = { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs, calendarEvents, googleCalendarUrl, packFor, hwType, buildDigest, whatsNew, freshKeys, familyOf, kidId, DEFAULT_ANCHOR };
 })(typeof window !== "undefined" ? window : globalThis);

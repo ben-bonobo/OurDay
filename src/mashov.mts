@@ -5,14 +5,14 @@
 import { createHash, randomUUID } from "node:crypto";
 
 const B = "https://web.mashov.info/api/";
-const KID_ID: [RegExp, string][] = [[/gil|גיל/i, "gil"], [/libby|libi|ליבי/i, "libby"]];
 const PAST = 14, AHEAD = 30;
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120 Safari/537.36";
 
 export type Creds = { semel: number; username: string; password: string };
 type Kid = { guid: string; name: string; cls: string };
 export type Session = { cookies?: Record<string, string>; csrf?: string; deviceUuid?: string; year?: number; kids?: Kid[]; savedAt?: string };
-export type SyncIn = { creds: Creds | null; snap: any; inbox: any; session: Session };
+// kidId: names each child from its Mashov name and place (family.json via OurDaySchool.kidId); default kid1, kid2…
+export type SyncIn = { creds: Creds | null; snap: any; inbox: any; session: Session; kidId?: (name: string, i: number) => string };
 export type SyncOut = { snap?: any; inbox?: any; session?: Session; result: Record<string, unknown> };
 
 class Fail extends Error { status: string; note: string; constructor(status: string, note: string) { super(note); this.status = status; this.note = note; } }
@@ -83,7 +83,7 @@ export async function login(cr: Creds, year: number, dev: string) {
   return { s, kids };
 }
 
-export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: st0 }: SyncIn): Promise<SyncOut> {
+export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: st0, kidId }: SyncIn): Promise<SyncOut> {
   const old = old0 || {}, oldbox = oldbox0 || {}, st = st0 || {};
   const now = ilNow(); const today = isoDay(now);
   const year = now.getUTCMonth() + 1 >= 9 ? now.getUTCFullYear() + 1 : now.getUTCFullYear();
@@ -120,7 +120,7 @@ export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: 
 
     const outKids: any[] = []; const used = new Set<string>();
     for (const [i, k] of K.entries()) {
-      const kid = KID_ID.find(([r]) => r.test(k.name))?.[1] || `kid${i + 1}`;
+      const kid = kidId?.(k.name, i) || `kid${i + 1}`;
       const G = `students/${k.guid}/`;
       const ttRaw: any[] = (await get(G + "timetable", [], true)) || [];
       const subj: Record<string, string> = {};

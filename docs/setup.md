@@ -6,13 +6,32 @@
    - `DASH_PASSWORD` — a long passphrase; you type it once on each device to open the page
 2. **Variable** — same page → *Variables* → New repository variable:
    - `MASHOV_SEMEL` — the school's Mashov code (the number you pick the school by when logging in)
-   - `CUSTODY_ANCHOR` (optional) — a Friday, as `YYYY-MM-DD`, whose weekend is with Dad. Default `2026-11-27`. Change it when the alternation shifts; the next run updates every device.
+   - `CUSTODY_ANCHOR` (optional) — a Friday, as `YYYY-MM-DD`, whose weekend is with Dad. Overrides `custody.anchor` in `family.json`. Change it when the alternation shifts; the next run updates every device.
 3. **Pages** — Settings → Pages → Build and deployment → Source: **GitHub Actions**.
 4. **First run** — Actions → *OurDay nightly sync* → Run workflow. After it finishes, open `https://<user>.github.io/<repo>/` (the repo name is case-sensitive here: this one is `/OurDay/`).
 
+## Family settings
+
+`family.json` at the top of the repo. Every part is optional; delete the file and the children show as Mashov lists them, with ids `kid1`, `kid2`…
+
+```json
+{
+  "kids": [
+    { "id": "gil", "match": "gil|גיל", "gender": "m", "look": { "icon": "🚀", "color": "blue", "world": "space" } }
+  ],
+  "custody": { "anchor": "2026-11-27" },
+  "pickup": { "by": "gil", "of": "libby" }
+}
+```
+
+- `kids[].id`: short, lowercase English letters and digits; it is the end of the child's link (`#gil`) and names their look channel, so don't change it once links are out. `match`: part of the child's name in Mashov (a `|` between options). `gender`: `m` or `f`, for wording like *אוסף* / *אוספת*. `look`: the starting icon, colour and card background, from the catalog in `public/looks.js`; the child can change it.
+- `custody`: turns on the custody days (Mon+Wed Dad, Sun+Tue Mom, Thursday and the weekend alternate; the only pattern so far). `anchor` is a Friday whose weekend is with Dad.
+- `pickup`: the pickup line for two children: who walks to collect the other when finishing first.
+- Each sync makes a home-screen app file per child (`manifest-<id>.webmanifest`) for that run's Pages upload; they aren't committed.
+
 ## Replacing a child's link
 
-Actions → *OurDay nightly sync* → Run workflow → pick `rotate_link`: `gil`, `libby` or `both`. After the run and the Pages deploy, the old link shows "צריך קישור אישי חדש" and the share dialog has the new one. Homework ticks move to the new link the next time the parent page opens.
+Actions → *OurDay nightly sync* → Run workflow → type the child's id in `rotate_link` (what follows `#` in its link, for example `gil`), or `all`. After the run and the Pages deploy, the old link shows "צריך קישור אישי חדש" and the share dialog has the new one. Homework ticks move to the new link the next time the parent page opens.
 
 ## Evening digest
 
@@ -64,10 +83,10 @@ How it holds up:
 Nothing to set up: looks ride the same Worker, branch and git copy as the ticks.
 
 - **What each person picks:** on a child's phone the palette button at the top opens the picker; on the parent page it's ⚙ → *אייקון, צבע ואפקטים*. Kids pick an icon, a colour, the background world on their card (space, cats, sea, garden or none), the celebration when all homework is ticked (confetti, fireworks, icon rain or calm, with a preview) and sounds on or off. Parents pick an icon and colour for their custody days and whether the parent page plays sounds.
-- **Who can change what:** each child's look is its own encrypted channel, derived from that child's link (`meta.looks.gil`, `meta.looks.libby`), and a child's link carries only its own, so a child can't change (or read) a sibling's look. The parents' looks are one channel derived from the parent-only secret (`meta.looks.parents`). The parent page holds all three, so a parent can also set up or undo a child's look; the child sees the change on its next refresh.
+- **Who can change what:** each child's look is its own encrypted channel, derived from that child's link (`meta.looks.<id>`), and a child's link carries only its own, so a child can't change (or read) a sibling's look. The parents' looks are one channel derived from the parent-only secret (`meta.looks.parents`). The parent page holds all three, so a parent can also set up or undo a child's look; the child sees the change on its next refresh.
 - **Where it shows:** the child's icon and colour everywhere the child appears (switcher, card, progress bar, celebration); the parents' icon on the custody line and their colour on the custody labels. Kids' phones get the parents' looks from the data copy at each sync (night and afternoon), not live.
 - **Defaults** match the look before this feature (Gil 🚀 blue space, Libby 🐱 pink cats, confetti, sounds on). Anything outside the built-in list is ignored, so a bad value can never reach the page.
-- Each run backs the channels up as `look-gil`, `look-libby` and `look-parents` in `state/homework.enc` and copies the values (not the keys) into the data. After `rotate_link`, the child's look channel starts empty and the next run writes the saved look back. Reduced motion turns off the card worlds and the celebration animations.
+- Each run backs the channels up as `look-<id>` per child and `look-parents` in `state/homework.enc` and copies the values (not the keys) into the data. After `rotate_link`, the child's look channel starts empty and the next run writes the saved look back. Reduced motion turns off the card worlds and the celebration animations.
 
 ## Home screen widget
 
