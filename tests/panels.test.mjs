@@ -1,0 +1,31 @@
+// Settings, messages and the family sheets open under the fixed top menu: not modal, no close button,
+// and short button labels never break into two lines.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const panels = ["setDlg", "famDlg", "datesDlg", "gradesDlg"];
+
+test("panels open without a modal, so the top menu stays in use", () => {
+  for (const id of panels) assert.doesNotMatch(html, new RegExp(`#${id}"\\)\\.showModal\\(`), id);
+  assert.match(html, /function openPanel\(d\)/);
+  assert.match(html, /--hdr/);
+});
+
+test("no close button on the panels or the messages", () => {
+  for (const id of panels) {
+    const start = html.indexOf(`<dialog id="${id}"`), end = html.indexOf("</dialog>", start);
+    assert.doesNotMatch(html.slice(start, end), /class="dx"|>סגירה</, id);
+  }
+  assert.doesNotMatch(html, /id="msgX"/);
+});
+
+test("short button labels stay on one line", () => {
+  assert.match(html, /\.mini,\.ib,\.now,\.close,\.sec2,\.seg button,#pvX,\.dx\{white-space:nowrap\}/);
+});
+
+test("a child's view leaves out family-wide dates", () => {
+  assert.match(html, /const focusKid = \(\)/);
+  assert.match(html, /f \? all\.filter\(b => ownDate\(b, f\)\) : all/);
+});
