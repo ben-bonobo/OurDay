@@ -104,7 +104,7 @@ p,.txt{text-wrap:pretty}
 .seg button[aria-pressed=true]{background:var(--surface);color:var(--hi);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .seg button[aria-pressed=true][data-k]{color:var(--kc);background:var(--ks)}
 .seg button[data-msg][aria-pressed=true]{color:var(--accent);background:var(--accent-soft);box-shadow:none}
-.seg button{position:relative}.seg .badge{position:absolute;top:3px;inset-inline-end:3px;min-width:20px;height:20px;padding:0 5px;font-size:12px;line-height:20px}
+.seg button{position:relative}.seg .badge{position:absolute;top:-7px;inset-inline-end:-4px;box-shadow:0 0 0 2px var(--bg);min-width:20px;height:20px;padding:0 5px;font-size:12px;line-height:20px}
 @media (max-width:400px){.seg button{font-size:16px;gap:4px}}
 @media (max-width:340px){.par .top h1 .nm{display:none}}
 /* parent settings */
@@ -371,26 +371,29 @@ dialog[open] > .p{animation:dlgIn .26s var(--ease)}dialog[open]::backdrop{animat
 .whob button span{font-size:44px;line-height:1}
 .whob button:active{transform:scale(.96)}
 
-/* panels: settings and messages open full screen on a phone, as a floating window on a wider screen */
-.dh{display:flex;align-items:center;gap:8px}.dh h2{flex:1;margin:0}
-.dx{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--lo);background:transparent}.dx:hover{background:var(--raised);color:var(--hi)}
-#pane-msg:not([hidden]){position:fixed;z-index:60;background:var(--bg);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;animation:dlgIn .26s var(--ease)}
-#pane-msg .mhd{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 0 8px;margin:0 0 4px}
-#pane-msg .mhd h2{font:700 22px var(--ui)}
+/* panels: settings, messages and the family sheets open under the fixed top menu, which stays in use.
+   A phone gives them the rest of the screen, a wider screen a floating window. No close button: a tab, ⚙ again or Esc closes. */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bar{z-index:62}
+#setBtn[aria-expanded=true]{background:var(--raised);color:var(--hi)}
+#pane-msg:not([hidden]),dialog:is(#setDlg,#famDlg,#datesDlg,#gradesDlg)[open]{position:fixed;z-index:60;box-sizing:border-box;margin:0;max-width:none;max-height:none;animation:dlgIn .26s var(--ease)}
+#pane-msg:not([hidden]){background:var(--bg);overflow:auto;overscroll-behavior:contain}
+dialog:is(#setDlg,#famDlg,#datesDlg,#gradesDlg) .p{align-content:start;grid-auto-rows:max-content;overflow:hidden auto;overscroll-behavior:contain}
+dialog:is(#setDlg,#famDlg,#datesDlg,#gradesDlg) .dh{position:sticky;top:-20px;z-index:2;background:var(--bg);margin:-20px -20px 0;padding:14px 20px 8px}
 @media (max-width:719px){
-  :is(#setDlg,#famDlg,#datesDlg,#gradesDlg){width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0}
-  dialog:is(#setDlg,#famDlg,#datesDlg,#gradesDlg) .p{width:100vw;height:100dvh;max-height:none;border-radius:0;align-content:start;grid-auto-rows:max-content;overflow:hidden auto;padding:max(14px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))}
-  dialog:is(#setDlg,#famDlg,#datesDlg,#gradesDlg) .dh{position:sticky;top:calc(-1 * max(14px,env(safe-area-inset-top)));z-index:2;background:var(--bg);margin:0 -18px;padding:6px 18px 8px}
-  #pane-msg:not([hidden]){inset:0;padding:max(6px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
-  body.msg-open{overflow:hidden}
+  #pane-msg:not([hidden]),dialog:is(#setDlg,#famDlg,#datesDlg,#gradesDlg)[open]{inset:var(--hdr,120px) 0 0 0;width:100vw;border-radius:0}
+  #pane-msg:not([hidden]){padding:8px 16px max(24px,env(safe-area-inset-bottom))}
+  dialog:is(#setDlg,#famDlg,#datesDlg,#gradesDlg) .p{width:100vw;height:calc(100dvh - var(--hdr,120px));border-radius:0;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+  body.panel-open{overflow:hidden}
 }
 @media (min-width:720px){
-  :is(#setDlg,#famDlg,#datesDlg,#gradesDlg){position:fixed;inset:72px 24px auto auto;margin:0;max-width:none;max-height:none;box-shadow:0 18px 50px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.12);border-radius:18px}
-  [dir=rtl] :is(#setDlg,#famDlg,#datesDlg,#gradesDlg){inset:72px auto auto 24px}
-  :is(#setDlg,#famDlg,#datesDlg,#gradesDlg)::backdrop{background:rgba(0,0,0,.16)}
-  dialog:is(#setDlg,#famDlg,#datesDlg,#gradesDlg) .p{width:420px;max-height:calc(100vh - 96px);overflow:hidden auto;grid-auto-rows:max-content;border:1px solid var(--line)}
-  #pane-msg:not([hidden]){top:72px;inset-inline-end:24px;width:460px;max-height:calc(100vh - 96px);padding:6px 18px 18px;border-radius:18px;border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.12)}
+  #pane-msg:not([hidden]),dialog:is(#setDlg,#famDlg,#datesDlg,#gradesDlg)[open]{top:calc(var(--hdr,120px) + 8px);inset-inline-end:24px;left:auto;right:auto;border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.12)}
+  [dir=rtl] #pane-msg:not([hidden]),[dir=rtl] dialog:is(#setDlg,#famDlg,#datesDlg,#gradesDlg)[open]{left:var(--colL,24px)}
+  html:not([dir=rtl]) #pane-msg:not([hidden]),html:not([dir=rtl]) dialog:is(#setDlg,#famDlg,#datesDlg,#gradesDlg)[open]{right:var(--colR,24px)}
+  #pane-msg:not([hidden]){width:460px;max-height:calc(100vh - var(--hdr,120px) - 24px);padding:10px 18px 18px;border:1px solid var(--line)}
+  dialog:is(#setDlg,#famDlg,#datesDlg,#gradesDlg) .p{width:420px;max-height:calc(100vh - var(--hdr,120px) - 24px);border:1px solid var(--line)}
 }
+.hl .gv{font:700 17px var(--ui);color:var(--hi);font-variant-numeric:tabular-nums}.hl .gsum .nm{font-weight:600}
 /* grades sheet: one card per subject, the average big, each grade a small chip */
 #grBody{display:grid;gap:10px}.grsum{display:flex;gap:10px}.grsum div{flex:1;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
 .grsum b{display:block;font:700 26px var(--ui);font-variant-numeric:tabular-nums}.grsum small{color:var(--lo);font-size:14px}
@@ -404,7 +407,7 @@ dialog[open] > .p{animation:dlgIn .26s var(--ease)}dialog[open]::backdrop{animat
 /* family setup and family dates (⚙) */
 :is(#famDlg,#datesDlg,#gradesDlg) .p{max-height:88vh;overflow:hidden auto}
 :is(#famDlg,#datesDlg,#gradesDlg) input:not([type=checkbox]){flex:1 1 100%;font:500 16px var(--ui);padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--hi);min-width:0;width:100%;box-sizing:border-box}
-:is(#famDlg,#datesDlg,#gradesDlg) .row{display:flex;gap:10px}:is(#famDlg,#datesDlg,#gradesDlg) .row button,#dtClose{flex:1;height:48px;border-radius:12px;font-weight:600}
+:is(#famDlg,#datesDlg,#gradesDlg) .row{display:flex;gap:10px}:is(#famDlg,#datesDlg,#gradesDlg) .row button{flex:1;height:48px;border-radius:12px;font-weight:600}
 :is(#famDlg,#datesDlg,#gradesDlg) .sec2{background:var(--surface);border:1px solid var(--line);color:var(--hi)}
 .fnote{margin:0;font-size:14px;color:var(--lo);line-height:1.5}:is(#famDlg) label[hidden],#famAddP[hidden],:is(#setDlg) [hidden]{display:none}
 /* settings grouped by category: a small heading, then one card whose rows share dividers */
@@ -432,7 +435,9 @@ dialog[open] > .p{animation:dlgIn .26s var(--ease)}dialog[open]::backdrop{animat
 .dtf .close{height:48px}.dte{margin:0;padding:12px;text-align:center;color:var(--lo)}
 /* upcoming dates: tests, holidays, birthdays */
 .sec{margin:32px 4px 0;font:700 23px/1.2 var(--ui);display:flex;align-items:center;gap:8px}
-.sec .mini{margin-inline-start:auto}
+.sec .mini{margin-inline-start:auto;flex:none}
+/* short button labels never break into two lines */
+.mini,.ib,.now,.close,.sec2,.seg button,#pvX,.dx{white-space:nowrap}
 .hl{list-style:none;margin:12px 0 0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:16px}
 .hl li{display:flex;align-items:center;gap:12px;padding:14px 16px;font-size:19px;min-height:60px}
 .hl li + li{border-top:1px solid var(--line)}
@@ -493,7 +498,7 @@ dialog[open] > .p{animation:dlgIn .26s var(--ease)}dialog[open]::backdrop{animat
 .msg summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto 20px;gap:2px 10px;padding:14px 16px;align-items:center}
 .msg summary::-webkit-details-marker{display:none}
 .msg summary:hover{background:var(--raised)}
-.msg .fr{font-size:16px;color:var(--lo);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg .fr{margin:0;background:none;border:0;border-radius:0;font-size:16px;color:var(--lo);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msg time{font:400 14px var(--ui);font-variant-numeric:tabular-nums;color:var(--lo)}
 .msg .chev{grid-row:span 2;color:var(--lo);transition:transform .2s var(--ease)}
 .msg[open] .chev{transform:rotate(-90deg)}
@@ -612,7 +617,7 @@ a,.msg *{overflow-wrap:anywhere}
   </section>
 
   <section id="pane-msg" aria-labelledby="msgTitle" hidden>
-    <div class="dh mhd"><h2 id="msgTitle">הודעות</h2><button type="button" class="dx" id="msgX" aria-label="סגירת ההודעות"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <h2 id="msgTitle" class="vh">הודעות</h2>
     <div class="mh" id="todoHead" hidden><h2>לטיפול</h2><span class="c" id="nTodo"></span></div>
     <div class="todo" id="todo" hidden></div>
     <div class="mh"><h2>חדשות</h2><span class="c" id="nNew"></span><button id="readAll" hidden>סמן הכל כנקרא</button></div>
@@ -623,7 +628,7 @@ a,.msg *{overflow-wrap:anywhere}
 </div>
 <dialog id="infoDlg" aria-labelledby="infoT"><div class="p"><div class="ie" id="infoE" aria-hidden="true"></div><h2 id="infoT"></h2><div id="infoB"></div><div class="dots" id="infoDots" aria-hidden="true"></div>
   <div class="row"><button class="sec2" id="infoBack">הקודם</button><button class="close" id="infoNext">הבא</button></div></div></dialog>
-<dialog id="setDlg" aria-labelledby="setTitle"><div class="p"><div class="dh"><h2 id="setTitle">הגדרות</h2><button type="button" class="dx" data-close aria-label="סגירה"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<dialog id="setDlg" aria-labelledby="setTitle"><div class="p"><div class="dh"><h2 id="setTitle">הגדרות</h2></div>
   <h3 class="sgh">משפחה</h3>
   <div class="sg">
     <button class="lkrow" id="setFam"><span class="tx"><b>הורים ומשמורת</b><small id="setFamS"></small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -646,24 +651,22 @@ a,.msg *{overflow-wrap:anywhere}
   <div class="sg" id="setAcct" hidden>
     <button class="lkrow" id="setAdd"><span class="tx"><b>הוספת בית ספר</b><small>לילד שלומד בבית ספר אחר</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
     <button class="lkrow danger" id="setOut"><span class="tx"><b>התנתקות ומחיקה מהטלפון</b><small>פרטי משו״ב, הנתונים וההגדרות</small></span></button>
-  </div>
-  <button class="close" id="setClose">סגירה</button></div></dialog>
-<dialog id="famDlg" aria-labelledby="famTitle"><div class="p"><div class="dh"><h2 id="famTitle">הורים ומשמורת</h2><button type="button" class="dx" data-close aria-label="סגירה"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  </div></div></dialog>
+<dialog id="famDlg" aria-labelledby="famTitle"><div class="p"><div class="dh"><h2 id="famTitle">הורים ומשמורת</h2></div>
   <p class="fnote">השם הוא מה שהילדים רואים. אם יש משמורת משותפת, בוחרים לכל הורה את הימים שלו, והלוח יראה אצל מי הילדים בכל יום.</p>
   <div id="famList" class="pl"></div>
   <button class="sec2 addp" id="famAddP">+ הוספת הורה</button>
   <label class="sel" id="famWkRow" hidden><span class="tx"><b>השבוע הזה הוא</b><small id="famWkS"></small></span><select id="famWk" aria-label="השבוע הזה הוא"><option value="a">שבוע א׳</option><option value="b">שבוע ב׳</option></select></label>
   <p class="fnote" id="famPriv"></p>
   <div class="row"><button class="sec2" id="famCancel">ביטול</button><button class="close" id="famSave">שמירה</button></div></div></dialog>
-<dialog id="datesDlg" aria-labelledby="dtTitle"><div class="p"><div class="dh"><h2 id="dtTitle">תאריכים משפחתיים</h2><button type="button" class="dx" data-close aria-label="סגירה"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<dialog id="datesDlg" aria-labelledby="dtTitle"><div class="p"><div class="dh"><h2 id="dtTitle">תאריכים משפחתיים</h2></div>
   <p class="fnote">ימי הולדת וימים מיוחדים של המשפחה. חגים וחופשות מגיעים ממשו״ב לבד.</p>
   <ul class="dtl" id="dtList"></ul>
   <form class="dtf" id="dtForm"><input id="dtName" maxlength="32" placeholder="שם, למשל סבתא רינה" aria-label="שם" required autocomplete="off">
     <div class="dtw"><select id="dtDay" aria-label="יום"></select><select id="dtMon" aria-label="חודש"></select><select id="dtKind" aria-label="סוג"><option value="b">🎂 יום הולדת</option><option value="s">⭐ יום מיוחד</option></select></div>
     <button class="close" id="dtAdd">הוספה</button></form>
-  <p class="fnote" id="dtPriv"></p>
-  <button class="sec2" id="dtClose">סגירה</button></div></dialog>
-<dialog id="gradesDlg" aria-labelledby="grTitle"><div class="p"><div class="dh"><h2 id="grTitle">ציונים</h2><button type="button" class="dx" data-close aria-label="סגירה"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="fnote" id="dtPriv"></p></div></dialog>
+<dialog id="gradesDlg" aria-labelledby="grTitle"><div class="p"><div class="dh"><h2 id="grTitle">ציונים</h2></div>
   <div class="grk" id="grKids" role="tablist" aria-label="ילד"></div>
   <div id="grBody"></div></div></dialog>
 <dialog id="calDlg" aria-labelledby="calTitle"><div class="p"><h2 id="calTitle">הוספה ליומן גוגל</h2>
@@ -715,7 +718,11 @@ const lessonsOf = (k, iso) => (k.tt?.[String(wd(iso)+1)]||[]).slice().sort((a,b)
 // sealed on the device); children's pages and first opens use what the sync copied into the data.
 const parents = () => OurDaySchool.parentsOf(S.fam, S.snap);
 window.odHomes = () => { const P = parents(); return { labels: OurDaySchool.labelsOf(P), slots: P.list.map(p => p.slot) }; };
-const famDates = () => OurDaySchool.familyDates(S.fam, S.snap?.birthdays || []);
+// Focused view: one child, on that child's own link or when a parent picks the child's tab. It shows what is theirs:
+// their schedule, their tests, school holidays, their own birthday, their grades and behaviour; no family-wide dates.
+const focusKid = () => S.lock || (S.kid !== "*" && allKids().some(k => k.id === S.kid) ? S.kid : null);
+const ownDate = (b, id) => { const first = (allKids().find(k => k.id === id)?.name || "").split(" ")[0]; return !!first && b.kind !== "s" && b.name.split(" ")[0] === first; };
+const famDates = () => { const all = OurDaySchool.familyDates(S.fam, S.snap?.birthdays || []), f = focusKid(); return f ? all.filter(b => ownDate(b, f)) : all; };
 const datesOn = iso => famDates().filter(b => b.date === iso.slice(5));
 const birthdayNames = iso => datesOn(iso).filter(b => b.kind !== "s").map(b => b.name);
 const specialOn = iso => datesOn(iso).filter(b => b.kind === "s").map(b => b.name);
@@ -809,7 +816,7 @@ function renderHead(){
   seg.hidden = !!S.lock || (kids.length < 2 && !msgOn);
   $("#setBtn").hidden = !S.parent;
   document.body.classList.toggle("par", !!S.parent);
-  $("#pane-tt").hidden = false; $("#pane-msg").hidden = S.tab!=="msg"; document.body.classList.toggle("msg-open", S.tab==="msg");
+  $("#pane-tt").hidden = false; $("#pane-msg").hidden = S.tab!=="msg"; document.body.classList.toggle("msg-open", S.tab==="msg"); hdrVar(); syncPanels();
   const st = $("#st"), t = $("#stTxt"), sn = S.snap;
   if (!S.loaded) return;
   const bad = sn && (sn.status === "error" || sn.status === "login");
@@ -939,7 +946,7 @@ function renderTT(){
     return `<article class="sheet kid ${S.enter?"enter":""}" data-k="${esc(k.id)}" data-day="${iso}" style="--i:${i}">
       <div class="kh" data-w="${lookOf(k.id).world}">${deco(k.id)}<span class="em" data-spin aria-hidden="true">${emo(k.id)}</span><span class="who2"><b>${esc(k.name)}</b><span class="hi">${greet(k, iso, lessons)}</span></span>${stars?`<span class="stars" title="חיזוקים חיוביים">⭐ ${stars}</span>`:""}${streakHtml(k)}${end.end?`<span class="end">עד<span>${esc(tm(end))}</span></span>`:""}</div>
       ${rows?`<ol class="rows">${rows}</ol>`:`<div class="off">אין לימודים</div>`}
-      ${packHtml}${hwHtml}${recHtml}${alHtml}${gradesRow(k)}
+      ${packHtml}${hwHtml}${recHtml}${alHtml}${focusKid() ? "" : gradesRow(k)}
     </article>`;
   }).join("");
   renderDates(sn, today);
@@ -999,14 +1006,23 @@ function renderDates(sn, today) {
     { k: "hol", title: "חופשות וחגים", items: d.holidays.map(h => row(h, holEmoji(h.name), true)) },
     { k: "bday", title: d.birthdays.some(h => h.kind === "s") ? "ימי הולדת וימים מיוחדים" : "ימי הולדת", items: d.birthdays.map(h => row(h, h.kind === "s" ? "⭐" : "🎂")) },
   ].filter(x => x.items.length);
-  if (S.parent && !S.preview) {
-    const many = allKids().length > 1;
+  const fk = focusKid();
+  if (fk) {
+    const k = allKids().find(x => x.id === fk);
+    if (k?.grades?.length) {
+      const g = OurDaySchool.gradesSummary(k.grades);
+      secs.push({ k: "grades", title: "ציונים", items: [`<li class="gsum"><span class="he" aria-hidden="true">🏅</span><span class="nm">${g.avg !== null ? `ממוצע ${g.avg}` : "ציונים"}<span class="sub">${g.n} ציונים ב־${g.subjects.length} מקצועות</span></span><button class="mini lnk" data-grades="${esc(k.id)}">לגיליון</button></li>`,
+        ...k.grades.slice(0, 4).map(x => `<li><span class="he" aria-hidden="true">📄</span><span class="nm">${esc(x.subject || "ציון")}<span class="sub">${esc(x.event || "ציון")}</span></span><span class="in"><b class="gv">${esc(x.grade)}</b></span><span class="dr" dir="ltr">${dm(x.date)}</span></li>`)] });
+    }
+  }
+  if (fk || (S.parent && !S.preview)) {
+    const many = !fk && allKids().length > 1;
     const beh = OurDaySchool.behaviorSummary(kidsShown(), today, 14).flatMap(k => k.items.map(it =>
       `<li data-go="${it.last}" ${it.pos?"data-pos":""}><span class="he" aria-hidden="true">${it.pos?"⭐":"⚠️"}</span><span class="nm">${esc(it.text)}<span class="sub">${[many?esc(kidName(k.id)):"", ...it.subjects.slice(0,3).map(esc), `לאחרונה ${dm(it.last)}`].filter(Boolean).join(" · ")}</span></span><span class="in">${it.n>1?`${it.n} פעמים`:"פעם אחת"}</span></li>`));
     if (beh.length) secs.push({ k: "beh", title: "התנהגות בשבועיים האחרונים", items: beh });
   }
   renderAbout(sn);
-  $("#dates").innerHTML = secs.map((x, i) => `<h2 class="sec" id="dates-${x.k}">${x.title}${i === 0 && S.parent ? calBtn() : ""}</h2>
+  $("#dates").innerHTML = secs.map((x, i) => `<h2 class="sec" id="dates-${x.k}">${x.title}${i === 0 && S.parent && !fk ? calBtn() : ""}</h2>
     <ul class="hl" data-k="${x.k}" aria-labelledby="dates-${x.k}">${x.items.join("")}</ul>`).join("");
 }
 
@@ -1357,15 +1373,30 @@ let tt; function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add
 
 // Messages: parents only, and only while the parent setting keeps them in the top menu.
 const showMsg = () => S.parent && !S.lock && ls.get("showMsg", true);
-function setTab(t){ if (t==="msg" && !showMsg()) t = "tt"; S.tab = t; ls.set("tab",t); renderHead(); }
+function setTab(t){ if (t==="msg" && !showMsg()) t = "tt"; if (t==="msg") closePanels(); S.tab = t; ls.set("tab",t); renderHead(); syncPanels(); }
+// Panels open under the top menu and leave it in use, so they are not modal. Opening one closes the others.
+function panels(){ return ["setDlg","famDlg","datesDlg","gradesDlg"].map(id => document.getElementById(id)); }
+function hdrVar(){ const b = document.querySelector("header.bar"); if (!b) return; const r = b.getBoundingClientRect(), st = document.documentElement.style; st.setProperty("--hdr", Math.max(0, Math.round(r.bottom)) + "px"); st.setProperty("--colL", Math.max(12, Math.round(r.left)) + "px"); st.setProperty("--colR", Math.max(12, Math.round(innerWidth - r.right)) + "px"); }
+let panelAt = 0;
+function syncPanels(){ const p = panels().some(d => d.open); document.body.classList.toggle("panel-open", p || S.tab==="msg"); $("#setBtn").setAttribute("aria-expanded", String($("#setDlg").open)); }
+function openPanel(d){ panels().forEach(x => x !== d && x.open && x.close()); if (S.tab==="msg") { S.tab = "tt"; ls.set("tab","tt"); renderHead(); }
+  hdrVar(); if (!d.open) d.show(); d.querySelector(".p").scrollTop = 0; panelAt = performance.now(); syncPanels(); d.querySelector(".p").focus?.({ preventScroll: true }); }
+function closePanels(){ panels().forEach(d => d.open && d.close()); }
+panels().forEach(d => d.addEventListener("close", syncPanels));
+new ResizeObserver(hdrVar).observe($("header.bar")); addEventListener("resize", hdrVar); hdrVar();
+// On a wide screen a click beside the window closes it; the menu itself never does.
+document.addEventListener("click", e => { if (performance.now() - panelAt < 300 || matchMedia("(max-width:719px)").matches) return;
+  const t = e.target; if (!t.isConnected || t.closest("header.bar, dialog[open], #pane-msg, #tour, .toast")) return;
+  if (panels().some(d => d.open)) closePanels(); else if (S.tab === "msg" && !t.closest("[data-msg]")) setTab("tt"); });
 $("#kidSeg").onclick = e => {
-  if (e.target.closest("[data-msg]")) { setTab(S.tab==="msg" ? "tt" : "msg"); return; }
+  const had = panels().some(d => d.open); if (e.target.closest("button")) closePanels();
+  if (e.target.closest("[data-msg]")) { setTab(S.tab==="msg" && !had ? "tt" : "msg"); return; }
   const b = e.target.closest("[data-kid]"); if (!b) return; S.kid = b.dataset.kid; ls.set("kid",S.kid); S.tab = "tt"; ls.set("tab","tt"); render(); };
-$("#setBtn").onclick = () => { if (!S.parent) return; $("#setMsg").checked = ls.get("showMsg", true); $("#setAcct").hidden = $("#setAcctH").hidden = !window.odApp;
+$("#setBtn").onclick = () => { if (!S.parent) return; if ($("#setDlg").open) { closePanels(); return; } $("#setMsg").checked = ls.get("showMsg", true); $("#setAcct").hidden = $("#setAcctH").hidden = !window.odApp;
   const m = pickMode(); $("#setPick").innerHTML = pickOptions().map(([v,t]) => `<option value="${esc(v)}" ${v===m?"selected":""}>${esc(t)}</option>`).join("");
   famSummary();
   $("#setAs").innerHTML = allKids().map(k => `<button data-as="${esc(k.id)}" data-k="${esc(k.id)}">${esc(k.name.split(" ")[0])}</button>`).join("");
-  $("#setDlg").showModal(); };
+  openPanel($("#setDlg")); };
 // View as child: the parent sees exactly the child's page (S.lock), read-only, until "back to parents". Not saved, so a reload is the parent page again.
 function viewAs(kid){
   if (kid) { if (!S.parent || S.preview) return; S.preview = { kid:S.kid, tab:S.tab }; S.parent = false; S.lock = kid; S.tab = "tt"; }
@@ -1410,7 +1441,7 @@ function openFam(){
   famEd = P.list.map(p => ({ name: p.name, mask: p.mask, same: sameWeeks(p.mask) }));
   $("#famWk").value = P.cycle && OurDaySchool.isWeekB(nowIL().iso, P.cycle) ? "b" : "a";
   $("#famPriv").textContent = famPriv(); famDraw();
-  $("#setDlg").close(); $("#famDlg").showModal();
+  openPanel($("#famDlg"));
 }
 $("#famList").oninput = e => { const n = e.target.closest(".pn"); if (n) famEd[+n.dataset.i].name = n.value; };
 $("#famList").onclick = e => {
@@ -1458,7 +1489,7 @@ function drawGrades(){
     + g.subjects.map(sub => `<section class="grs"><div class="sh"><b>${esc(sub.subject)}</b>${sub.avg!==null?`<span class="av" data-lv="${lv(sub.avg)}">${sub.avg}</span>`:""}</div>
       <div class="gch">${sub.items.map(x => `<span><b>${esc(x.grade)}</b>${esc(x.event || "ציון")} · ${dm(x.date)}</span>`).join("")}</div></section>`).join("");
 }
-function openGrades(id){ grKid = id; drawGrades(); if (!$("#gradesDlg").open) $("#gradesDlg").showModal(); }
+function openGrades(id){ grKid = id; drawGrades(); openPanel($("#gradesDlg")); }
 document.addEventListener("click", e => { const b = e.target.closest("[data-grades]"); if (b) openGrades(b.dataset.grades); });
 $("#grKids").onclick = e => { const b = e.target.closest("[data-gk]"); if (b) { grKid = b.dataset.gk; drawGrades(); } };
 $("#gradesDlg").onclick = e => { if (e.target.id === "gradesDlg") $("#gradesDlg").close(); };
@@ -1477,7 +1508,7 @@ function openDates(){
   $("#dtDay").innerHTML = Array.from({length:31}, (_,i) => `<option value="${String(i+1).padStart(2,"0")}">${i+1}</option>`).join("");
   $("#dtMon").innerHTML = MONTHS.map((m,i) => `<option value="${String(i+1).padStart(2,"0")}">${m}</option>`).join("");
   $("#dtForm").reset(); delete $("#dtForm").dataset.id; $("#dtPriv").textContent = famPriv();
-  drawDates(); $("#setDlg").close(); $("#datesDlg").showModal();
+  drawDates(); openPanel($("#datesDlg"));
 }
 $("#dtList").onclick = async e => {
   const del = e.target.closest("[data-del]"), ed = e.target.closest("[data-edit]");
@@ -1498,20 +1529,17 @@ $("#dtForm").onsubmit = async e => {
   const was = !!$("#dtForm").dataset.id; $("#dtForm").reset(); delete $("#dtForm").dataset.id;
   drawDates(); render(); toast(was ? "נשמר" : "נוסף 🎉"); $("#dtName").focus();
 };
-$("#dtClose").onclick = () => $("#datesDlg").close();
 $("#datesDlg").onclick = e => { if (e.target.id === "datesDlg") $("#datesDlg").close(); };
 $("#setFam").onclick = openFam;
 $("#setDates").onclick = openDates;
 $("#setLooks").onclick = () => { $("#setDlg").close(); openLooks(S.kid !== "*" ? S.kid : undefined); };
 $("#setMsg").onchange = e => { ls.set("showMsg", e.target.checked); renderHead(); toast(e.target.checked ? "ההודעות מופיעות בתפריט" : "ההודעות הוסתרו מהתפריט"); };
-$("#setClose").onclick = () => $("#setDlg").close();
 document.addEventListener("click", e => { const x = e.target.closest("[data-close]"); if (x) x.closest("dialog")?.close(); });
-$("#msgX").onclick = () => setTab("tt");
-document.addEventListener("keydown", e => { if (e.key === "Escape" && S.tab === "msg" && !document.querySelector("dialog[open]")) setTab("tt"); });
+document.addEventListener("keydown", e => { if (e.key !== "Escape") return; const top = [...document.querySelectorAll("dialog[open]")].pop();
+  if (top && !panels().includes(top)) return; if (top) { e.preventDefault(); top.close(); return; } if (S.tab === "msg") setTab("tt"); });
 $("#setAdd").onclick = async () => { $("#setDlg").close(); if (await window.odApp?.addSchool()) toast("בית הספר נוסף 🎉"); };
 $("#setPick").onchange = e => { ls.set("pickup", e.target.value); renderTT(); toast(e.target.value === "off" ? "שורת החזרה מבית הספר כבויה" : "מעכשיו רואים את זה בכל יום"); };
 $("#setOut").onclick = () => { if (confirm("למחוק הכל מהטלפון? פרטי משו״ב, הנתונים וההגדרות יימחקו, ואפשר להיכנס שוב מתי שרוצים.")) window.odApp?.signOut(); };
-$("#setDlg").onclick = e => { if (e.target.id === "setDlg") $("#setDlg").close(); };
 function goWeek(n, sel){ S.wk = n; S.sel = sel || null; renderTT(); const k = $("#kids"); k.classList.remove("slide-l","slide-r"); void k.offsetWidth; k.classList.add(n > (goWeek.last??0) ? "slide-l" : "slide-r"); goWeek.last = n; haptic(); }
 $("#wkPrev").onclick = () => goWeek(S.wk-1);
 $("#wkNext").onclick = () => goWeek(S.wk+1);
