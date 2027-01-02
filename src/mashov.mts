@@ -126,15 +126,15 @@ export async function login(cr: Creds, year: number, dev: string, transport?: Tr
   if (r.status !== 200) throw new Fail("error", `התחברות נכשלה (${r.status}).`);
   s.devicePass = "";
   s.csrf = r.headers.get("x-csrf-token") || "";
-  let pass: unknown = devicePass;
+  let pass: unknown = devicePass, got = false;
   const dp = r.headers.get("devicepass");
-  if (dp && dp.length > 4) { try { pass = JSON.parse(dp); } catch {} }
+  if (dp && dp.length > 4) { try { pass = JSON.parse(dp); got = true; } catch {} }
   const j: any = await r.json();
   let kids: Kid[] = (j?.accessToken?.children || []).map((c: any) => ({ guid: c.childGuid, name: c.privateName || "", cls: `${c.classCode ?? ""}${c.classNum ?? ""}` }));
   // A student's own login has no children: the student is the one child (Mashov's own web app reads students/<userId>/…).
   const uid = String(j?.credential?.userId || j?.accessToken?.userId || "");
   if (!kids.length && /^[0-9a-fA-F-]{8,40}$/.test(uid)) kids = [{ guid: uid, name: String(j?.accessToken?.displayName || "").trim() || "אני", cls: "", self: true }];
-  return { s, kids, devicePass: pass };
+  return { s, kids, devicePass: pass, gotDevicePass: got };
 }
 
 export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: st0, kidId, transport }: SyncIn): Promise<SyncOut> {
@@ -151,7 +151,11 @@ export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: 
       if ((await s.req("GET", `students/${kids[0].guid}/timetable`, undefined, 30000)).status !== 200) s = null;
     }
     let devicePass = st.devicePass;
-    if (!s) { const l = await login(cr, year, dev, transport, devicePass); s = l.s; kids = l.kids; devicePass = l.devicePass; res.relogin = true; }
+    if (!s) {
+      const sent = !!devicePass, l = await login(cr, year, dev, transport, devicePass);
+      s = l.s; kids = l.kids; devicePass = l.devicePass; res.relogin = true;
+      res.device = { sent, got: l.gotDevicePass };   // whether Mashov's device key went out and came back (no values), to see why "new device" mails still come
+    }
     const S = s; const K = kids || [];
     // core = timetable, homework, holidays: a server error there keeps yesterday's data instead of publishing an empty day.
     const get = async (p: string, d: any = null, core = false) => {

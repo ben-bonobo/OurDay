@@ -11,7 +11,7 @@ const env = { ALLOWED_ORIGIN: 'https://me.github.io', ACCESS_URL: 'https://pages
 // A fake Mashov mail API: login, inbox/sent lists, conversations, recipients, drafts, uploads and sends.
 function mashov({ loginStatus = 200, failUpload = false } = {}) {
   const calls = [], drafts = new Map(), sent = [];
-  let logins = 0, session = 0, n = 0;
+  let logins = 0, session = 0, n = 0; const passes = [];
   const reply = (body, status = 200, headers = {}) => new Response(body === null ? null : JSON.stringify(body), { status, headers });
   const conv = {
     c1: { conversationId: 'c1', subject: 'סיור', isNew: false, preventReply: false, hasAttachments: true, sendTime: '2026-12-24T08:12:00',
@@ -26,11 +26,11 @@ function mashov({ loginStatus = 200, failUpload = false } = {}) {
     if (url.startsWith(env.ACCESS_URL)) return reply([sha(TOKEN)]);
     const path = url.replace('https://web.mashov.info/api/', '');
     if (path === 'login') {
-      logins++;
+      logins++; passes.push(new Headers(init.headers).get('devicePass'));
       if (loginStatus !== 200) return reply({}, loginStatus);
       assert.equal(JSON.parse(init.body).deviceUuid, 'dev');
       session++;
-      return reply({ credential: { userId: ME } }, 200, { 'x-csrf-token': 'csrf', 'set-cookie': `MashovAuthToken=s${session}; path=/` });
+      return reply({ credential: { userId: ME } }, 200, { 'x-csrf-token': 'csrf', 'set-cookie': `MashovAuthToken=s${session}; path=/`, devicepass: JSON.stringify({ k: 'device-key-1' }) });
     }
     if (!String(init.headers.Cookie || '').includes(`MashovAuthToken=s${session}`)) return reply({}, 401);
     if (path.startsWith('mail/inbox/conversations')) return reply([{ ...conv.c1, isNew: true, messages: [conv.c1.messages[0]] }, { ...conv.c2, sendTime: '2026-12-20T10:00:00' }]);
@@ -57,7 +57,7 @@ function mashov({ loginStatus = 200, failUpload = false } = {}) {
     if ((m = path.match(/^mail\/messages\/(m\d)\/files\/(f\d)\/download\/(.+)$/))) return new Response('PDFDATA', { headers: { 'content-type': 'application/pdf', 'content-length': '7' } });
     throw new Error('unexpected ' + method + ' ' + path);
   };
-  return { fetch, calls, drafts, sent, get logins() { return logins; }, expire() { session++; } };
+  return { fetch, calls, drafts, sent, passes, get logins() { return logins; }, expire() { session++; } };
 }
 function worker(m, opts = {}) {
   const handle = makeHandler({ fetch: m.fetch, ...opts });
@@ -176,6 +176,7 @@ test('an ended session logs in again once; a refused login pauses logins for an 
   m.expire();
   assert.equal((await w.call({ token: TOKEN, op: 'thread', cid: 'c1' })).status, 200);
   assert.equal(m.logins, 2);
+  assert.deepEqual(m.passes, [null, JSON.stringify({ k: 'device-key-1' })]);   // Mashov's device key goes back on the next login
 
   let t = Date.now();
   const bad = mashov({ loginStatus: 401 }), wb = worker(bad, { now: () => t });

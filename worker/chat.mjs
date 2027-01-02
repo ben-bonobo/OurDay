@@ -59,23 +59,24 @@ export function makeHandler({ fetch: f = fetch, now = () => Date.now(), store: g
     return access.set.has(await sha(token));
   }
 
-  // The session sits in the store, sealed with a key made from the Mashov password.
+  // The session and the device key sit in the store, sealed with a key made from the Mashov password.
   async function sealKey(env) { return crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", enc.encode("ourday-chat\n" + env.MASHOV_USER + "\n" + env.MASHOV_PASS)), "AES-GCM", false, ["encrypt", "decrypt"]); }
-  async function loadSession(env, st) {
-    const box = await st.get("session"); if (!box) return null;
+  const loadSession = (env, st) => loadBox(env, st, "session"), saveSession = (env, st, s) => saveBox(env, st, "session", s);
+  async function loadBox(env, st, name) {
+    const box = await st.get(name); if (!box) return null;
     try { const iv = Uint8Array.from(atob(box.iv), c => c.charCodeAt(0)), ct = Uint8Array.from(atob(box.ct), c => c.charCodeAt(0));
       return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await sealKey(env), ct))); } catch { return null; }
   }
-  async function saveSession(env, st, s) {
+  async function saveBox(env, st, name, s) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await sealKey(env), enc.encode(JSON.stringify(s))));
     const b64 = u => btoa(String.fromCharCode(...u));
-    await st.put("session", { iv: b64(iv), ct: b64(ct) });
+    await st.put(name, { iv: b64(iv), ct: b64(ct) });
   }
 
   function client(s) {
     const headers = () => ({ Accept: "application/json", Origin: "https://web.mashov.info", Referer: "https://web.mashov.info/students/main", "User-Agent": UA,
-      ...(Object.keys(s.cookies).length ? { Cookie: Object.entries(s.cookies).map(([k, v]) => `${k}=${v}`).join("; ") } : {}), ...(s.csrf ? { "X-Csrf-Token": s.csrf } : {}) });
+      ...(Object.keys(s.cookies).length ? { Cookie: Object.entries(s.cookies).map(([k, v]) => `${k}=${v}`).join("; ") } : {}), ...(s.csrf ? { "X-Csrf-Token": s.csrf } : {}), ...(s.hdr || {}) });
     return async (method, path, body) => {
       const h = headers(); let payload;
       if (body instanceof FormData) payload = body; else if (body !== undefined) { h["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
@@ -89,16 +90,23 @@ export function makeHandler({ fetch: f = fetch, now = () => Date.now(), store: g
     const lock = await st.get("lock");
     if (lock && lock > now()) throw new Stop(503, "login paused");
     const d = new Date(now()), year = d.getUTCMonth() + 1 >= 9 ? d.getUTCFullYear() + 1 : d.getUTCFullYear();
-    const s = { cookies: {}, csrf: "", year };
+    // The device (its id and Mashov's device key) outlives the session, so Mashov sees one known device, not a new one each login.
+    const dev = (await loadBox(env, st, "device")) || {};
+    const uuid = env.DEVICE_UUID || old?.deviceUuid || dev.uuid || crypto.randomUUID();
+    const s = { cookies: {}, csrf: "", year, deviceUuid: uuid, ...(dev.pass ? { hdr: { devicePass: JSON.stringify(dev.pass) } } : {}) };
     const r = await client(s)("POST", "login", { semel: Number(env.MASHOV_SEMEL), year, username: env.MASHOV_USER, password: env.MASHOV_PASS,
       IsBiometric: false, appName: "info.mashov.students", apiVersion: "4.20250101", appVersion: "4.20250101", appBuild: "4.20250101",
-      deviceUuid: env.DEVICE_UUID || old?.deviceUuid || crypto.randomUUID(), devicePlatform: "chrome", deviceManufacturer: "win", deviceModel: "desktop", deviceVersion: "120" });
+      deviceUuid: uuid, devicePlatform: "chrome", deviceManufacturer: "win", deviceModel: "desktop", deviceVersion: "120" });
+    delete s.hdr;
     if (r.status !== 200) {
       // A refused login waits an hour before the next try, so a wrong password can't lock the Mashov account.
       if (r.status === 401 || r.status === 403 || r.headers.get("reason") === "changepass") await st.put("lock", now() + 3600_000, 3600);
       throw new Stop(502, "mashov login " + r.status);
     }
     s.csrf = r.headers.get("x-csrf-token") || "";
+    let pass = dev.pass; const dp = r.headers.get("devicepass");
+    if (dp && dp.length > 4) { try { pass = JSON.parse(dp); } catch {} }
+    if (uuid !== dev.uuid || JSON.stringify(pass) !== JSON.stringify(dev.pass)) await saveBox(env, st, "device", { uuid, ...(pass ? { pass } : {}) });
     const j = await r.json().catch(() => ({}));
     s.me = j?.credential?.userId || null;
     await saveSession(env, st, s);

@@ -123,3 +123,15 @@ test("a student's own login: the student is the one child", async () => {
     assert.equal(out.snap.kids[0].tt["1"][0].subject, "מתמטיקה");
   } finally { restore(); }
 });
+
+test("the result says whether Mashov's device key went out and came back, never the key itself", async () => {
+  const restore = fakeMashov({ ...base, login: () => json({ accessToken: { children: [{ childGuid: "g1", privateName: "גיל" }] } }, 200, { "x-csrf-token": "t", devicepass: JSON.stringify({ k: "secret-device-key" }) }) });
+  try {
+    const a = await runSync({ creds, snap: null, inbox: null, session: {}, kidId });
+    assert.deepEqual(a.result.device, { sent: false, got: true });
+    assert.deepEqual(a.session.devicePass, { k: "secret-device-key" });
+    assert.ok(!JSON.stringify(a.result).includes("secret-device-key"));
+    const b = await runSync({ creds, snap: a.snap, inbox: a.inbox, session: { ...a.session, cookies: undefined }, kidId });
+    assert.deepEqual(b.result.device, { sent: true, got: true });
+  } finally { restore(); }
+});
