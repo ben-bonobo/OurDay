@@ -51,6 +51,7 @@ jobs:
           git add public/data/ourday.enc state/session.enc 2>/dev/null || git add public/data/ourday.enc
           git add -f state/family-key.json
           if [ -f state/homework.enc ]; then git add state/homework.enc; fi
+          git add -A -- state/birthdays.enc 2>/dev/null || true   # removed once its dates move into the settings menu
           if git diff --cached --quiet; then echo "No changes."; exit 0; fi
           git commit -q -m "Nightly sync"
           git pull -q --rebase -X theirs origin main   # on a clash, keep this run's (newer) data

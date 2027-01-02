@@ -108,19 +108,19 @@ p,.txt{text-wrap:pretty}
 @media (max-width:400px){.seg button{font-size:16px;gap:4px}}
 @media (max-width:340px){.par .top h1 .nm{display:none}}
 /* parent settings */
-#setDlg{border:0;padding:0;border-radius:18px;background:transparent;color:var(--hi)}
-#setDlg::backdrop{background:rgba(0,0,0,.45)}
-#setDlg .p{box-sizing:border-box;width:min(420px,92vw);background:var(--bg);border-radius:18px;padding:20px;display:grid;gap:16px}
-#setDlg h2{margin:0;font:700 22px var(--ui)}
-#setDlg label{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:60px;border-radius:14px;background:var(--surface);border:1px solid var(--line);cursor:pointer}
-#setDlg label .tx{flex:1;display:grid;gap:2px}#setDlg label small{font-size:14px;color:var(--lo)}
-#setDlg input[type=checkbox]{appearance:none;flex:none;width:48px;height:28px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}
-#setDlg input[type=checkbox]::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:inset-inline-start .18s var(--ease)}
-#setDlg input[type=checkbox]:checked{background:var(--accent)}#setDlg input[type=checkbox]:checked::after{inset-inline-start:23px}
-#setDlg .lkrow{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:60px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-align:start;color:var(--hi)}
-#setDlg .lkrow .tx{flex:1;display:grid;gap:2px}#setDlg .lkrow small{font-size:14px;color:var(--lo)}#setDlg .lkrow svg{color:var(--lo)}
-#setDlg .close{height:48px;border-radius:12px;background:var(--accent);color:#fff;font-weight:600}
-#setDlg .sel{cursor:default;flex-wrap:wrap}#setDlg .sel .tx{flex:1 1 100%}#setDlg select{flex:1 1 100%;font:500 16px var(--ui);padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--hi)}
+:is(#setDlg,#famDlg,#datesDlg){border:0;padding:0;border-radius:18px;background:transparent;color:var(--hi)}
+:is(#setDlg,#famDlg,#datesDlg)::backdrop{background:rgba(0,0,0,.45)}
+:is(#setDlg,#famDlg,#datesDlg) .p{box-sizing:border-box;width:min(420px,92vw);background:var(--bg);border-radius:18px;padding:20px;display:grid;gap:16px}
+:is(#setDlg,#famDlg,#datesDlg) h2{margin:0;font:700 22px var(--ui)}
+:is(#setDlg,#famDlg,#datesDlg) label{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:60px;border-radius:14px;background:var(--surface);border:1px solid var(--line);cursor:pointer}
+:is(#setDlg,#famDlg,#datesDlg) label .tx{flex:1;display:grid;gap:2px}:is(#setDlg,#famDlg,#datesDlg) label small{font-size:14px;color:var(--lo)}
+:is(#setDlg,#famDlg,#datesDlg) input[type=checkbox]{appearance:none;flex:none;width:48px;height:28px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}
+:is(#setDlg,#famDlg,#datesDlg) input[type=checkbox]::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:inset-inline-start .18s var(--ease)}
+:is(#setDlg,#famDlg,#datesDlg) input[type=checkbox]:checked{background:var(--accent)}:is(#setDlg,#famDlg,#datesDlg) input[type=checkbox]:checked::after{inset-inline-start:23px}
+:is(#setDlg,#famDlg,#datesDlg) .lkrow{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:60px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-align:start;color:var(--hi)}
+:is(#setDlg,#famDlg,#datesDlg) .lkrow .tx{flex:1;display:grid;gap:2px}:is(#setDlg,#famDlg,#datesDlg) .lkrow small{font-size:14px;color:var(--lo)}:is(#setDlg,#famDlg,#datesDlg) .lkrow svg{color:var(--lo)}
+:is(#setDlg,#famDlg,#datesDlg) .close{height:48px;border-radius:12px;background:var(--accent);color:#fff;font-weight:600}
+:is(#setDlg,#famDlg,#datesDlg) .sel{cursor:default;flex-wrap:wrap}:is(#setDlg,#famDlg,#datesDlg) .sel .tx{flex:1 1 100%}:is(#setDlg,#famDlg,#datesDlg) select{flex:1 1 100%;font:500 16px var(--ui);padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--hi)}
 #infoDlg{border:0;padding:0;border-radius:18px;background:transparent;color:var(--hi)}
 #infoDlg::backdrop{background:rgba(0,0,0,.5)}
 #infoDlg .p{box-sizing:border-box;width:min(420px,92vw);max-height:86vh;overflow:auto;background:var(--bg);border-radius:18px;padding:22px;display:grid;gap:12px}
@@ -371,6 +371,17 @@ dialog[open] > .p{animation:dlgIn .26s var(--ease)}dialog[open]::backdrop{animat
 .whob button span{font-size:44px;line-height:1}
 .whob button:active{transform:scale(.96)}
 
+/* family setup and family dates (⚙) */
+:is(#famDlg,#datesDlg) .p{max-height:88vh;overflow:hidden auto}
+:is(#famDlg,#datesDlg) input:not([type=checkbox]){flex:1 1 100%;font:500 16px var(--ui);padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--hi);min-width:0;width:100%;box-sizing:border-box}
+:is(#famDlg,#datesDlg) .row{display:flex;gap:10px}:is(#famDlg,#datesDlg) .row button,#dtClose{flex:1;height:48px;border-radius:12px;font-weight:600}
+:is(#famDlg,#datesDlg) .sec2{background:var(--surface);border:1px solid var(--line);color:var(--hi)}
+.fnote{margin:0;font-size:14px;color:var(--lo);line-height:1.5}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.two>label{min-width:0}.two[data-n="1"]{grid-template-columns:1fr}.two[hidden],:is(#famDlg) label[hidden]{display:none}
+.dtl{list-style:none;margin:0;padding:0;display:grid;gap:8px}.dtl li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.dtl .nm{flex:1;min-width:0;text-align:start;color:var(--hi);font:500 16px var(--ui);background:none;padding:4px 0}.dtl .dr{color:var(--lo);font-variant-numeric:tabular-nums}
+.dtl .x{width:36px;height:36px;border-radius:10px;color:var(--lo);font-size:18px}.dtl .x:hover{background:var(--raised);color:var(--hi)}.dtl li.ed{border-color:var(--accent)}
+.dtf{display:grid;gap:10px;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}.dtw{display:grid;grid-template-columns:1fr 1.4fr 1.6fr;gap:8px}
+.dtf .close{height:48px}.dte{margin:0;padding:12px;text-align:center;color:var(--lo)}
 /* upcoming dates: tests, holidays, birthdays */
 .sec{margin:32px 4px 0;font:700 23px/1.2 var(--ui);display:flex;align-items:center;gap:8px}
 .sec .mini{margin-inline-start:auto}
@@ -487,8 +498,8 @@ dialog[open] > .p{animation:dlgIn .26s var(--ease)}dialog[open]::backdrop{animat
 .pv span{flex:1;min-width:0}.pv b{color:var(--kc,var(--accent))}
 .pv button{height:40px;padding:0 16px;border-radius:999px;background:var(--kc,var(--accent));color:#fff;font-weight:600;white-space:nowrap;flex:none}
 body.askid #shareBtn{display:none}
-#setDlg .asrow{display:grid;gap:12px}#setDlg .asrow .kb{display:flex;gap:8px}#setDlg .asrow .kb button{flex:1}
-#setDlg .asrow .kb button{height:44px;min-width:72px;padding:0 14px;border-radius:12px;background:var(--ks,var(--raised));color:var(--kc,var(--hi));font-weight:600}
+:is(#setDlg,#famDlg,#datesDlg) .asrow{display:grid;gap:12px}:is(#setDlg,#famDlg,#datesDlg) .asrow .kb{display:flex;gap:8px}:is(#setDlg,#famDlg,#datesDlg) .asrow .kb button{flex:1}
+:is(#setDlg,#famDlg,#datesDlg) .asrow .kb button{height:44px;min-width:72px;padding:0 14px;border-radius:12px;background:var(--ks,var(--raised));color:var(--kc,var(--hi));font-weight:600}
 /* fit: nothing may widen the page; the header shrinks instead of pushing sideways */
 html{overflow-x:hidden}
 @supports (overflow:clip){html{overflow-x:clip}}
@@ -566,6 +577,8 @@ a,.msg *{overflow-wrap:anywhere}
 <dialog id="setDlg" aria-labelledby="setTitle"><div class="p"><h2 id="setTitle">הגדרות</h2>
   <label><span class="tx"><b>הודעות בתפריט</b><small>הודעות ממשו״ב, רק במכשירים של ההורים</small></span><input type="checkbox" id="setMsg"></label>
   <label class="sel"><span class="tx"><b>חזרה מבית הספר</b><small>שעות סיום, ומי אוסף את מי</small></span><select id="setPick" aria-label="חזרה מבית הספר"></select></label>
+  <button class="lkrow" id="setFam"><span class="tx"><b>מבנה המשפחה</b><small id="setFamS">מי ההורים, ואצל מי הילדים בכל יום</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <button class="lkrow" id="setDates"><span class="tx"><b>תאריכים משפחתיים</b><small id="setDatesS">ימי הולדת וימים מיוחדים</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
   <button class="lkrow" id="setLooks"><span class="tx"><b>אייקון, צבע ואפקטים</b><small>לכל אחד במשפחה</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
   <button class="lkrow" data-info="share"><span class="tx"><b>שיתוף עם הורים אחרים</b><small>קישור להתקנה, בלי שום פרט אישי</small></span></button>
   <button class="lkrow" id="setAdd" hidden><span class="tx"><b>הוספת בית ספר נוסף</b><small>לילד שלומד בבית ספר אחר</small></span></button>
@@ -574,6 +587,21 @@ a,.msg *{overflow-wrap:anywhere}
   <button class="lkrow" id="setOut" hidden><span class="tx"><b>התנתקות ומחיקה מהטלפון</b><small>מוחק את פרטי משו״ב, הנתונים וההגדרות</small></span></button>
   <div class="lkrow asrow"><span class="tx"><b>תצוגה כמו אצל הילדים</b><small>בדיוק מה שהקישור של כל אחד מראה, לצפייה בלבד</small></span><span class="kb" id="setAs"></span></div>
   <button class="close" id="setClose">סגירה</button></div></dialog>
+<dialog id="famDlg" aria-labelledby="famTitle"><div class="p"><h2 id="famTitle">מבנה המשפחה</h2>
+  <label class="sel"><span class="tx"><b>מי ההורים</b><small>קובע איך קוראים לכל בית, ואם יש ימים קבועים בכל בית</small></span><select id="famMode" aria-label="מי ההורים"></select></label>
+  <div class="two" id="famNames"><label class="sel" id="famARow"><span class="tx"><b>איך קוראים לו</b></span><input id="famA" maxlength="10" aria-label="שם ההורה הראשון"></label><label class="sel" id="famBRow"><span class="tx"><b>ולשני</b></span><input id="famB" maxlength="10" aria-label="שם ההורה השני"></label></div>
+  <label class="sel" id="famCuRow"><span class="tx"><b>ימים בכל בית</b><small id="famCuS"></small></span><select id="famCu" aria-label="ימים בכל בית"><option value="alt">לפי הסדר הזה, בלוח של כל יום</option><option value="none">בלי ימים בלוח</option></select></label>
+  <label class="sel" id="famWkRow"><span class="tx"><b>סוף השבוע הקרוב אצל</b></span><select id="famWk" aria-label="סוף השבוע הקרוב אצל"></select></label>
+  <p class="fnote" id="famPriv"></p>
+  <div class="row"><button class="sec2" id="famCancel">ביטול</button><button class="close" id="famSave">שמירה</button></div></div></dialog>
+<dialog id="datesDlg" aria-labelledby="dtTitle"><div class="p"><h2 id="dtTitle">תאריכים משפחתיים</h2>
+  <p class="fnote">ימי הולדת וימים מיוחדים של המשפחה. חגים וחופשות מגיעים ממשו״ב לבד.</p>
+  <ul class="dtl" id="dtList"></ul>
+  <form class="dtf" id="dtForm"><input id="dtName" maxlength="32" placeholder="שם, למשל סבתא רינה" aria-label="שם" required autocomplete="off">
+    <div class="dtw"><select id="dtDay" aria-label="יום"></select><select id="dtMon" aria-label="חודש"></select><select id="dtKind" aria-label="סוג"><option value="b">🎂 יום הולדת</option><option value="s">⭐ יום מיוחד</option></select></div>
+    <button class="close" id="dtAdd">הוספה</button></form>
+  <p class="fnote" id="dtPriv"></p>
+  <button class="sec2" id="dtClose">סגירה</button></div></dialog>
 <dialog id="calDlg" aria-labelledby="calTitle"><div class="p"><h2 id="calTitle">הוספה ליומן גוגל</h2>
   <p class="how">כל תאריך נפתח במסך ההוספה של גוגל: בוחרים שם יומן ושומרים.</p>
   <div id="calList"></div>
@@ -599,7 +627,7 @@ const CHEV = `<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill=
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ls = { get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}} };
-const S = { snap:null, loaded:false, kid:ls.get("kid","*"), tab:ls.get("tab","tt"), sel:null, theme:ls.get("theme2","auto"), db:null, owner:false, parent:false, lock:null, wk:0, done:{}, localDone:false, inbox:null, seen:{}, cal:{}, celebrated:{}, lookDocs:{}, preview:null };
+const S = { snap:null, loaded:false, kid:ls.get("kid","*"), tab:ls.get("tab","tt"), sel:null, theme:ls.get("theme2","auto"), db:null, owner:false, parent:false, lock:null, wk:0, done:{}, localDone:false, inbox:null, seen:{}, cal:{}, celebrated:{}, lookDocs:{}, preview:null, fam:{} };
 
 const parts = d => Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d).map(p=>[p.type,p.value]));
 const nowIL = () => { const p = parts(new Date()); return { iso:`${p.year}-${p.month}-${p.day}`, min:+p.hour*60 + +p.minute }; };
@@ -619,7 +647,14 @@ const kidName = id => (allKids().find(k => k.id === id)?.name || "").split(" ")[
 const gw = (id, m, f, n) => ({ m, f })[allKids().find(k => k.id === id)?.g] ?? n;
 const kidsShown = () => allKids().filter(k => S.lock ? k.id===S.lock : (S.kid==="*" || k.id===S.kid));
 const lessonsOf = (k, iso) => (k.tt?.[String(wd(iso)+1)]||[]).slice().sort((a,b)=>a.n-b.n);
-const birthdayNames = iso => (S.snap?.birthdays || []).filter(b => b.date === iso.slice(5)).map(b => b.name);
+// Family setup and family dates: chosen in ⚙ on parent devices (S.fam, encrypted channel or, in the phone version,
+// sealed on the device); children's pages and first opens use what the sync copied into the data.
+const homes = () => OurDaySchool.homesOf(OurDaySchool.parseSetup(S.fam.setup?.value), S.snap);
+window.odHomes = homes;
+const famDates = () => OurDaySchool.familyDates(S.fam, S.snap?.birthdays || []);
+const datesOn = iso => famDates().filter(b => b.date === iso.slice(5));
+const birthdayNames = iso => datesOn(iso).filter(b => b.kind !== "s").map(b => b.name);
+const specialOn = iso => datesOn(iso).filter(b => b.kind === "s").map(b => b.name);
 const holidayOn = iso => (S.snap?.holidays||[]).find(h => h.start <= iso && iso <= (h.end||h.start));
 const hasLessons = iso => allKids().some(k => lessonsOf(k,iso).length);
 const lastEnd = (k, iso) => toMin(bell(lessonsOf(k,iso).at(-1)?.n, k).end);
@@ -633,7 +668,7 @@ function weekStart(){
 }
 function stripDays(){
   const st = add(weekStart(), 7*(S.wk||0));
-  return Array.from({length:6}, (_,i) => { const iso = add(st,i); return { iso, hol:holidayOn(iso), birthdays:birthdayNames(iso), has:hasLessons(iso) }; });
+  return Array.from({length:6}, (_,i) => { const iso = add(st,i); return { iso, hol:holidayOn(iso), birthdays:birthdayNames(iso), special:specialOn(iso), has:hasLessons(iso) }; });
 }
 function selDay(days){
   if (S.sel && days.some(x=>x.iso===S.sel)) return S.sel;
@@ -659,10 +694,10 @@ function applyTheme(){
   b.setAttribute("aria-label", lbl + " · לחיצה להחלפה"); b.title = lbl;
 }
 
-// ---- custody (matches the Shared Parenting calendar): Mon+Wed אבא, Sun+Tue אמא; Thu and Fri–Sat alternate.
-// The anchor Friday comes from the synced data (repo variable CUSTODY_ANCHOR), so every device agrees.
-const custody = iso => S.snap?.custody ? OurDaySchool.custodyOn(iso, S.snap.custody.anchor) : null;   // only with "custody" in family.json
-const CU = { dad:"אבא", mom:"אמא" };
+// ---- custody: Mon+Wed with the first home, Sun+Tue with the second; Thu and Fri–Sat alternate. On only when the
+// family setup (⚙, or family.json) has two homes with this pattern; the anchor Friday is synced, so every device agrees.
+const custody = iso => { const h = homes(); return h.custody ? OurDaySchool.custodyOn(iso, h.custody.anchor) : null; };
+const CU = new Proxy({}, { get: (_, c) => homes().labels[c] });
 function custodyNote(iso){
   const c = custody(iso), n = custody(add(iso,1));
   if (!c) return "";
@@ -787,7 +822,7 @@ function renderTT(){
     ? `<bdi dir="ltr">${d0.getUTCDate()}–${d5.getUTCDate()}</bdi> ב${M[d5.getUTCMonth()]} ${d5.getUTCFullYear()}`
     : `${d0.getUTCDate()} ב${M[d0.getUTCMonth()]} עד ${d5.getUTCDate()} ב${M[d5.getUTCMonth()]}`;
   $("#wkNow").hidden = !S.wk;
-  $("#strip").innerHTML = days.map(x => `<button data-day="${x.iso}" class="${x.hol?"hol":""} ${x.iso<today?"past":""} ${x.iso===today?"tdy":""}" aria-pressed="${x.iso===iso}" ${!x.has&&!x.hol&&!x.birthdays.length?"disabled":""} aria-label="${DAYS[wd(x.iso)]} ${dm(x.iso)}${x.hol?", "+esc(x.hol.name):""}${x.birthdays.length?", יום הולדת ל"+esc(x.birthdays.join(" ול")):""}${custody(x.iso)?", אצל "+CU[custody(x.iso)]:""}"><b>${x.birthdays.length?"🎂":x.hol?"🎉":DL[wd(x.iso)]}</b><time>${dm(x.iso)}</time>${custody(x.iso)?`<span class="cu" data-c="${custody(x.iso)}">${CU[custody(x.iso)]}</span>`:""}</button>`).join("");
+  $("#strip").innerHTML = days.map(x => `<button data-day="${x.iso}" class="${x.hol?"hol":""} ${x.iso<today?"past":""} ${x.iso===today?"tdy":""}" aria-pressed="${x.iso===iso}" ${!x.has&&!x.hol&&!x.birthdays.length&&!x.special.length?"disabled":""} aria-label="${DAYS[wd(x.iso)]} ${dm(x.iso)}${x.hol?", "+esc(x.hol.name):""}${x.birthdays.length?", יום הולדת ל"+esc(x.birthdays.join(" ול")):""}${x.special.length?", "+esc(x.special.join(", ")):""}${custody(x.iso)?", אצל "+CU[custody(x.iso)]:""}"><b>${x.birthdays.length?"🎂":x.special.length?"⭐":x.hol?"🎉":DL[wd(x.iso)]}</b><time>${dm(x.iso)}</time>${custody(x.iso)?`<span class="cu" data-c="${custody(x.iso)}">${CU[custody(x.iso)]}</span>`:""}</button>`).join("");
   const due = new Set([...(S.parent ? openItems().map(x => x.t.due) : []), ...testsAhead().map(t => t.date)]);
   document.querySelectorAll("#strip [data-day]").forEach(b => b.classList.toggle("pin", due.has(b.dataset.day)));
   const n = diff(today,iso), rel = n===0 ? "היום" : n===1 ? "מחר" : n===-1 ? "אתמול" : n>0 ? `בעוד ${n} ימים` : `לפני ${-n} ימים`;
@@ -802,7 +837,8 @@ function renderTT(){
     if (!names.length) return "";
     const greeting = date === today ? "היום יום הולדת ל" : "יום הולדת ל";
     return `<div class="note" data-p="hol"><span class="ic" aria-hidden="true">🎂</span><span class="txt"><b>${greeting}${esc(names.join(" ול"))}!</b>${date===today?" מזל טוב 🥳":""}</span></div>`;
-  }).join("");
+  }).join("") + [...new Set([today,iso])].flatMap(date => specialOn(date).map(n =>
+    `<div class="note" data-p="hol"><span class="ic" aria-hidden="true">⭐</span><span class="txt"><b>${esc(n)}</b>${date===today?" · היום":""}</span></div>`)).join("");
   const testNotes = testsAhead().filter(t => t.date === iso).map(t => `<div class="note" data-p="wait"><span class="ic" aria-hidden="true">📝</span><span class="txt"><b>מבחן${t.subject ? " ב" + esc(t.subject) : ""}</b>${kidsShown().length > 1 ? " · " + esc(t.name) : ""}</span></div>`).join("");
   $("#dayNotes").innerHTML = birthdayNotes + custodyNote(iso) + testNotes + pins + (hol ? `<div class="note" data-p="hol"><span class="ic" aria-hidden="true">🎉</span><span class="txt"><b>${esc(hol.name)}</b> · אין לימודים${hol.end&&hol.end!==hol.start?` עד ${dm(hol.end)}`:""}</span></div>`
     : (skipped ? `<div class="note" data-p="hol"><span class="ic" aria-hidden="true">🎉</span><span class="txt"><b>${esc(skipped.name)}</b> ב־${dm(skipped.start)} · אין לימודים</span></div>` : "") + pickup(iso));
@@ -890,13 +926,13 @@ $("#fresh").onclick = e => {
 // Upcoming dates, each kind in its own section: tests, school holidays, family birthdays.
 const holEmoji = name => /קיץ|סוף/.test(name)?"☀️":/חנוכה/.test(name)?"🕎":/פסח/.test(name)?"🍷":/פורים/.test(name)?"🎭":/בחירות/.test(name)?"🗳️":/סוכות/.test(name)?"🌿":/עצמאות/.test(name)?"🇮🇱":/שבועות/.test(name)?"🌾":"🎉";
 function renderDates(sn, today) {
-  const d = OurDaySchool.upcomingDates(sn, today, testsAhead(), kidsShown().length > 1);
+  const d = OurDaySchool.upcomingDates({ ...sn, birthdays: famDates() }, today, testsAhead(), kidsShown().length > 1);
   const when = (h, ongoing) => { const n = diff(today, h.start); return n > 1 ? `בעוד ${n} ימים` : n === 1 ? "מחר" : ongoing ? "עכשיו" : "היום"; };
   const row = (h, icon, ongoing) => `<li><span class="he" aria-hidden="true">${icon}</span><span class="nm">${esc(h.name)}</span><span class="in">${when(h, ongoing)}</span><span class="dr" dir="ltr">${dm(h.start)}${h.end&&h.end!==h.start?`–${dm(h.end)}`:""}</span></li>`;
   const secs = [
     { k: "test", title: "מבחנים קרובים", items: d.tests.map(h => row(h, "📝")) },
     { k: "hol", title: "חופשות וחגים", items: d.holidays.map(h => row(h, holEmoji(h.name), true)) },
-    { k: "bday", title: "ימי הולדת", items: d.birthdays.map(h => row(h, "🎂")) },
+    { k: "bday", title: d.birthdays.some(h => h.kind === "s") ? "ימי הולדת וימים מיוחדים" : "ימי הולדת", items: d.birthdays.map(h => row(h, h.kind === "s" ? "⭐" : "🎂")) },
   ].filter(x => x.items.length);
   if (S.parent && !S.preview) {
     const many = allKids().length > 1;
@@ -1056,13 +1092,13 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-info
 // Google Calendar, one date at a time: each row opens Google's own add-event screen, where the parent picks the
 // calendar and presses Save. Rows already sent there stay marked (synced between parent devices) so nothing is added twice.
 const calEvents = () => { const sn = S.snap, today = nowIL().iso; return sn ? OurDaySchool.calendarEvents(
-  { holidays: sn.holidays, birthdays: sn.birthdays, tests: OurDaySchool.upcomingTests(allKids(), today, 60) }, today) : []; };
+  { holidays: sn.holidays, birthdays: famDates(), tests: OurDaySchool.upcomingTests(allKids(), today, 60) }, today) : []; };
 function calBtn(){ const n = calEvents().filter(e => !S.cal[e.id]).length;
   return `<button class="mini lnk" id="icsBtn" aria-haspopup="dialog">הוספה ליומן${n?`<span class="n" aria-label="${n} לא נוספו">${n}</span>`:""}</button>`; }
-const CAL_GROUPS = [["test","מבחנים"],["hol","חופשות וחגים"],["bday","ימי הולדת"]];
+const CAL_GROUPS = [["test","מבחנים"],["hol","חופשות וחגים"],["bday","ימי הולדת וימים מיוחדים"]];
 function renderCal(pop){
   const ev = calEvents(), today = nowIL().iso;
-  const icon = e => e.kind==="test" ? "📝" : e.kind==="bday" ? "🎂" : holEmoji(e.title);
+  const icon = e => e.kind==="test" ? "📝" : e.kind==="bday" ? (/^יום הולדת/.test(e.title) ? "🎂" : "⭐") : holEmoji(e.title);
   const when = e => { const n = diff(today, e.start);
     const span = e.kind==="hol" && diff(e.start, e.end) > 1 ? `–${dm(new Date(D(e.end) - 864e5).toISOString().slice(0,10))}` : "";
     return `<span dir="ltr">${dm(e.start)}${span}</span> · ${n>1?`בעוד ${n} ימים`:n===1?"מחר":"היום"}${e.yearly?" · כל שנה":""}`; };
@@ -1091,7 +1127,7 @@ $("#calDlg").onclick = e => { if (e.target.id === "calDlg") $("#calDlg").close()
 async function exportIcs() {
   const sn = S.snap; if (!sn) return;
   const today = nowIL().iso, stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
-  const text = OurDaySchool.toIcs({ holidays: sn.holidays, birthdays: sn.birthdays, tests: OurDaySchool.upcomingTests(allKids(), today, 60) }, today, stamp);
+  const text = OurDaySchool.toIcs({ holidays: sn.holidays, birthdays: famDates(), tests: OurDaySchool.upcomingTests(allKids(), today, 60) }, today, stamp);
   const file = new File([text], "ourday.ics", { type: "text/calendar" });
   if (navigator.canShare?.({ files: [file] }) && matchMedia("(pointer:coarse)").matches) {
     try { await navigator.share({ files: [file], title: "OurDay" }); return; } catch (e) { if (e.name === "AbortError") return; }
@@ -1262,6 +1298,7 @@ $("#kidSeg").onclick = e => {
   const b = e.target.closest("[data-kid]"); if (!b) return; S.kid = b.dataset.kid; ls.set("kid",S.kid); S.tab = "tt"; ls.set("tab","tt"); render(); };
 $("#setBtn").onclick = () => { if (!S.parent) return; $("#setMsg").checked = ls.get("showMsg", true); $("#setOut").hidden = !window.odApp; $("#setAdd").hidden = !window.odApp;
   const m = pickMode(); $("#setPick").innerHTML = pickOptions().map(([v,t]) => `<option value="${esc(v)}" ${v===m?"selected":""}>${esc(t)}</option>`).join("");
+  famSummary();
   $("#setAs").innerHTML = allKids().map(k => `<button data-as="${esc(k.id)}" data-k="${esc(k.id)}">${esc(k.name.split(" ")[0])}</button>`).join("");
   $("#setDlg").showModal(); };
 // View as child: the parent sees exactly the child's page (S.lock), read-only, until "back to parents". Not saved, so a reload is the parent page again.
@@ -1276,6 +1313,91 @@ function viewAs(kid){
 }
 $("#setAs").onclick = e => { const b = e.target.closest("[data-as]"); if (!b) return; $("#setDlg").close(); viewAs(b.dataset.as); };
 $("#pvX").onclick = () => viewAs(null);
+// ---- family setup (⚙ → מבנה המשפחה) and family dates (⚙ → תאריכים משפחתיים). Stored encrypted: in the phone version
+// only on this device; on the family page in the parents' own channel, synced between parent devices. Never in the repo.
+const famPriv = () => window.odApp ? "נשמר מוצפן, רק בטלפון הזה." : "נשמר מוצפן ומסונכרן בין המכשירים של ההורים. לא נכנס לקוד, ואף אחד אחר לא רואה אותו.";
+function famSummary(){
+  const h = homes(), m = OurDaySchool.FAMILY_MODES[h.mode];
+  $("#setFamS").textContent = m ? `${m.t}${h.custody ? ` · ימים קבועים אצל ${h.labels.dad} ואצל ${h.labels.mom}` : ""}` : "מי ההורים, ואצל מי הילדים בכל יום";
+  const n = famDates().length; $("#setDatesS").textContent = n ? `${n} תאריכים` : "ימי הולדת וימים מיוחדים";
+}
+function famForm(){
+  const M = OurDaySchool.FAMILY_MODES, mode = $("#famMode").value, m = M[mode], one = !!m.one;
+  $("#famNames").dataset.n = one ? "1" : "2";
+  $("#famARow").hidden = m.one === "mom"; $("#famBRow").hidden = m.one === "dad";
+  $("#famARow b").textContent = one ? "איך הילדים קוראים לך" : "הורה אחד"; $("#famBRow b").textContent = one ? "איך הילדים קוראים לך" : "הורה שני";
+  $("#famA").placeholder = m.a || ""; $("#famB").placeholder = m.b || "";
+  $("#famCuRow").hidden = $("#famWkRow").hidden = !m.two;
+  const a = $("#famA").value.trim() || m.a, b = $("#famB").value.trim() || m.b;
+  $("#famCuS").textContent = `שני ורביעי אצל ${a}, ראשון ושלישי אצל ${b}, חמישי וסוף שבוע לסירוגין`;
+  const wk = $("#famWk").value; $("#famWk").innerHTML = `<option value="dad">${esc(a)}</option><option value="mom">${esc(b)}</option>`; if (wk) $("#famWk").value = wk;
+  $("#famWkRow").hidden = !m.two || $("#famCu").value !== "alt";
+}
+function openFam(){
+  const h = homes(), M = OurDaySchool.FAMILY_MODES, cur = OurDaySchool.parseSetup(S.fam.setup?.value) || OurDaySchool.parseSetup(S.snap?.homes);
+  const mode = h.mode || "mf";
+  $("#famMode").innerHTML = Object.entries(M).map(([k, m]) => `<option value="${k}" ${k===mode?"selected":""}>${esc(m.t)}</option>`).join("");
+  const std = M[mode];
+  $("#famA").value = cur && cur.a !== std.a ? cur.a : ""; $("#famB").value = cur && cur.b !== std.b ? cur.b : "";
+  $("#famCu").value = cur ? cur.custody : (h.custody ? "alt" : "none");
+  $("#famWk").innerHTML = ""; famForm();
+  const today = nowIL().iso, fri = OurDaySchool.anchorFor(today, "dad");
+  $("#famWk").value = h.custody ? OurDaySchool.custodyOn(fri, h.custody.anchor) : "dad";
+  $("#famPriv").textContent = famPriv();
+  $("#setDlg").close(); $("#famDlg").showModal();
+}
+$("#famMode").onchange = () => { $("#famA").value = ""; $("#famB").value = ""; famForm(); };
+$("#famA").oninput = $("#famB").oninput = $("#famCu").onchange = famForm;
+$("#famCancel").onclick = () => $("#famDlg").close();
+$("#famSave").onclick = async () => {
+  const mode = $("#famMode").value, m = OurDaySchool.FAMILY_MODES[mode], cu = m.two ? $("#famCu").value : "none";
+  const anchor = OurDaySchool.anchorFor(nowIL().iso, $("#famWk").value || "dad");
+  const value = OurDaySchool.formatSetup({ mode, custody: cu, anchor, a: m.one === "mom" ? "" : $("#famA").value, b: m.one === "dad" ? "" : $("#famB").value });
+  S.fam = { ...S.fam, setup: { value } };
+  await S.db.collection("family").doc("setup").set({ value });
+  $("#famDlg").close(); render(); applyLooks?.(); toast("מבנה המשפחה נשמר");
+};
+$("#famDlg").onclick = e => { if (e.target.id === "famDlg") $("#famDlg").close(); };
+
+const MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+const newDateId = () => "d" + Array.from(crypto.getRandomValues(new Uint8Array(8)), b => (b % 36).toString(36)).join("");
+function drawDates(){
+  const own = OurDaySchool.familyDates(S.fam), legacy = own.length ? [] : (S.snap?.birthdays || []), edit = $("#dtForm").dataset.id || "";
+  const row = (b, btns) => `<li ${b.id===edit?'class="ed"':""}><span aria-hidden="true">${b.kind==="s"?"⭐":"🎂"}</span>${btns ? `<button class="nm" data-edit="${esc(b.id)}">${esc(b.name)}</button>` : `<span class="nm">${esc(b.name)}</span>`}<span class="dr" dir="ltr">${+b.date.slice(3)}.${+b.date.slice(0,2)}</span>${btns ? `<button class="x" data-del="${esc(b.id)}" aria-label="מחיקה של ${esc(b.name)}">✕</button>` : ""}</li>`;
+  $("#dtList").innerHTML = own.map(b => row(b, true)).join("") + legacy.map(b => row(b, false)).join("")
+    + (legacy.length ? `<li class="dte">התאריכים האלה עוברים לכאן בסנכרון הקרוב, ואז אפשר לערוך אותם.</li>` : "")
+    + (!own.length && !legacy.length ? `<li class="dte">עוד אין תאריכים. מוסיפים למטה.</li>` : "");
+  $("#dtAdd").textContent = edit ? "שמירה" : "הוספה";
+}
+function openDates(){
+  $("#dtDay").innerHTML = Array.from({length:31}, (_,i) => `<option value="${String(i+1).padStart(2,"0")}">${i+1}</option>`).join("");
+  $("#dtMon").innerHTML = MONTHS.map((m,i) => `<option value="${String(i+1).padStart(2,"0")}">${m}</option>`).join("");
+  $("#dtForm").reset(); delete $("#dtForm").dataset.id; $("#dtPriv").textContent = famPriv();
+  drawDates(); $("#setDlg").close(); $("#datesDlg").showModal();
+}
+$("#dtList").onclick = async e => {
+  const del = e.target.closest("[data-del]"), ed = e.target.closest("[data-edit]");
+  if (del) { const id = del.dataset.del, n = { ...S.fam }; delete n[id]; S.fam = n; await S.db.collection("family").doc(id).delete();
+    if ($("#dtForm").dataset.id === id) { $("#dtForm").reset(); delete $("#dtForm").dataset.id; } drawDates(); render(); toast("נמחק"); return; }
+  if (ed) { const b = OurDaySchool.familyDates(S.fam).find(x => x.id === ed.dataset.edit); if (!b) return;
+    $("#dtForm").dataset.id = b.id; $("#dtName").value = b.name; $("#dtDay").value = b.date.slice(3); $("#dtMon").value = b.date.slice(0,2); $("#dtKind").value = b.kind === "s" ? "s" : "b";
+    drawDates(); $("#dtName").focus(); }
+};
+$("#dtForm").onsubmit = async e => {
+  e.preventDefault();
+  const name = $("#dtName").value.trim(), date = `${$("#dtMon").value}-${$("#dtDay").value}`, kind = $("#dtKind").value;
+  if (!name) return;
+  if (!OurDaySchool.parseDate(`${date}|b|x`)) { toast("אין תאריך כזה"); return; }
+  const id = $("#dtForm").dataset.id || newDateId(), value = OurDaySchool.formatDate({ name, date, kind });
+  S.fam = { ...S.fam, [id]: { value } };
+  await S.db.collection("family").doc(id).set({ value });
+  const was = !!$("#dtForm").dataset.id; $("#dtForm").reset(); delete $("#dtForm").dataset.id;
+  drawDates(); render(); toast(was ? "נשמר" : "נוסף 🎉"); $("#dtName").focus();
+};
+$("#dtClose").onclick = () => $("#datesDlg").close();
+$("#datesDlg").onclick = e => { if (e.target.id === "datesDlg") $("#datesDlg").close(); };
+$("#setFam").onclick = openFam;
+$("#setDates").onclick = openDates;
 $("#setLooks").onclick = () => { $("#setDlg").close(); openLooks(S.kid !== "*" ? S.kid : undefined); };
 $("#setMsg").onchange = e => { ls.set("showMsg", e.target.checked); renderHead(); toast(e.target.checked ? "ההודעות מופיעות בתפריט" : "ההודעות הוסתרו מהתפריט"); };
 $("#setClose").onclick = () => $("#setDlg").close();
@@ -1337,6 +1459,7 @@ applyTheme(); renderHead();
       if (S.snap) renderDates(S.snap, nowIL().iso); if ($("#calDlg").open) renderCal(); }, () => {});
   }
   // personal looks: icon, colour, world, celebration, sounds (synced per person through the ticks Worker)
+  db.collection("family").onSnapshot(qs => { const n = {}; qs.docs.forEach(d => n[d.id] = d.data()); S.fam = n; if (S.loaded) render(); }, () => {});
   db.collection("looks").onSnapshot(qs => { const n = {}; qs.docs.forEach(d => n[d.id] = d.data()); S.lookDocs = n; if (applyLooks()) render(); }, () => {});
   $("#lookBtn").hidden = S.parent || !editableLooks().length;
   render();
