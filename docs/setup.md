@@ -25,6 +25,7 @@
 ```
 
 - `kids[].id`: short, lowercase English letters and digits; it is the end of the child's link (`#gil`) and names their look channel, so don't change it once links are out. `match`: part of the child's name in Mashov (a `|` between options). `gender`: `m` or `f`, for wording like *אוסף* / *אוספת*. `look`: the starting icon, colour and card background, from the catalog in `public/looks.js`; the child can change it.
+- Family setup and family dates are chosen in the app (⚙ → *מבנה המשפחה*, *תאריכים משפחתיים*), not here. Once the family setup is saved there, it replaces `custody` below and `CUSTODY_ANCHOR`. Never put birthdays or other family dates in this file: it is public.
 - `custody`: turns on the custody days (Mon+Wed Dad, Sun+Tue Mom, Thursday and the weekend alternate; the only pattern so far). `anchor` is a Friday whose weekend is with Dad.
 - `pickup`: the pickup line for two children: who walks to collect the other when finishing first.
 - Each sync makes a home-screen app file per child (`manifest-<id>.webmanifest`) for that run's Pages upload; they aren't committed.

@@ -4,11 +4,12 @@
 //   state/session.enc       Mashov session (cookies, device id), locked with the Mashov login
 //   state/homework.enc      copy of the homework ticks, locked with the dashboard password
 import { createHash } from "node:crypto";
-import { readFile, writeFile, mkdir, appendFile } from "node:fs/promises";
+import { readFile, writeFile, mkdir, appendFile, rm } from "node:fs/promises";
 import { runSync, type Creds } from "../src/mashov.mts";
 import { seal, open, type Box } from "../src/crypto.mts";
 import { createKeys, readBirthdays } from "../src/birthdays.mts";
-import { sealFamily, rotateInvites } from "../src/family.mts";
+import { sealFamily, rotateInvites, familyChannel } from "../src/family.mts";
+import { importDates } from "../src/dates.mts";
 import { backupTicks, readBackup, sealBackup, backupChanged, type Backup } from "../src/homework.mts";
 import "../public/looks.js";
 import "../public/school.js";
@@ -100,7 +101,7 @@ const chatUrl = (env("CHAT_URL") || (await readFile(CHAT_URL, "utf8").catch(() =
 if (/^https:\/\/[^\s]+$/.test(chatUrl)) bundle.meta.chatUrl = chatUrl; else delete bundle.meta.chatUrl;
 // Fold every child's live channel into the git copy, and put back ticks the service lost.
 // Uses the access already published on Pages (this run's new links go live only after the deploy).
-let lookStates: Backup["kids"] | null = null;
+let lookStates: Backup["kids"] | null = null, familyState: Backup["kids"][string] | null = null;
 if (!bundle.meta.tasksUrl) console.log("Homework ticks: no ticks service yet (see docs/setup.md#homework-ticks)");
 else {
   const box: Box | null = await readJson(TICKS);
@@ -112,17 +113,47 @@ else {
     const messages: any[] = bundle.docs["inbox/current"]?.messages ?? [];
     // The inbox channel also keeps "cal:<event id>" marks for dates added to Google Calendar; those never expire.
     const valid = (kid: string, id: string) => kid === "inbox" ? id.startsWith("cal:") || messages.some(m => m.key === id)
+      : kid === "family" ? id === "setup" || School.isDateId(id)
       : kid.startsWith("look-") ? Looks.validId(kid, id)
       : !!kids.find((k: any) => k.id === kid)?.dated?.some((t: any) => t.kind === "hw" && t.key === id);
     const owner = (env("GITHUB_REPOSITORY_OWNER") || "ben-bonobo").toLowerCase();
     // Personal looks ride the same Worker and the same git copy, as "look-<child id>" and "look-parents".
     const lookChannels = Object.fromEntries(Object.entries(bundle.meta.looks ?? {}).map(([who, a]) => [who === "parents" ? "look-parents" : "look-" + who, a]));
-    const { backup, results, reasons } = await backupTicks({ backup: stored, tasks: { ...bundle.meta.tasks, ...(bundle.meta.inbox ? { inbox: bundle.meta.inbox } : {}), ...lookChannels }, valid, url: bundle.meta.tasksUrl, origin: `https://${owner}.github.io` });
+    // Family settings (family setup, family dates): parents only. Dates still in the old state/birthdays.enc move
+    // into this channel once, so the parents edit them in ⚙; the old file is then removed.
+    const familyAccess = familyChannel(bundle.meta);
+    let seeded = stored, moved = 0;
+    if (dates && keys) {
+      try {
+        const list = await readBirthdays(keys, dashPw, dates);
+        seeded = { ...stored, kids: { ...stored.kids, family: importDates(stored.kids.family ?? {}, list) } };
+        moved = list.length;
+      } catch { /* warned above */ }
+    }
+    const { backup, results, reasons } = await backupTicks({ backup: seeded, tasks: { ...bundle.meta.tasks, ...(bundle.meta.inbox ? { inbox: bundle.meta.inbox } : {}), ...lookChannels, family: familyAccess }, valid, url: bundle.meta.tasksUrl, origin: `https://${owner}.github.io` });
     if (!box || backupChanged(stored, backup)) await save(TICKS, await sealBackup(backup, dashPw));
+    if (moved) { await rm("state/birthdays.enc", { force: true }); console.log(`Family dates: moved ${moved} into the settings menu`); }
     lookStates = backup.kids;
+    familyState = backup.kids.family ?? null;
     // Only a word per child, never the ticks themselves (Actions logs are public).
     console.log("Homework ticks: " + (Object.entries(results).map(([k, v]) => k + " " + v).join(", ") || "no child links yet"));
     if (Object.values(results).includes("error")) console.warn("::warning::Could not read homework ticks from the ticks Worker for: " + Object.keys(reasons).map(k => `${k} (${reasons[k]})`).join(", "));
+  }
+}
+// Family settings chosen in ⚙ (kept in homework.enc and the family channel) override family.json and the old dates file,
+// so every device, a child's phone too, shows the same family setup and dates.
+if (familyState && bundle.docs["snap/current"]) {
+  const snapF = bundle.docs["snap/current"], col = Object.fromEntries(Object.entries(familyState).filter(([, e]) => e.done && typeof e.value === "string").map(([id, e]) => [id, { value: e.value }]));
+  const setup = School.parseSetup(col.setup?.value);
+  if (setup) {
+    snapF.homes = School.formatSetup(setup);
+    const h = School.homesOf(setup);
+    if (h.custody) snapF.custody = h.custody; else delete snapF.custody;
+  }
+  if (Object.keys(familyState).some(id => School.isDateId(id))) {       // once any date was saved in ⚙, the menu decides
+    const list = School.familyDates(col);
+    if (list.length) snapF.birthdays = list.map(({ name, date, kind }: any) => ({ name, date, ...(kind ? { kind } : {}) }));
+    else delete snapF.birthdays;
   }
 }
 // Copy everyone's look into the data, so a new device (and a child's phone, for the parents' icons) starts with it.
@@ -139,7 +170,7 @@ bundle.meta = { ...bundle.meta, configured: !!creds, lastResult: { ...out.result
 await save(BUNDLE, await sealFamily(bundle, dashPw, salt));
 // Only publish token digests. The per-child credentials remain in the encrypted boxes.
 const accessList = [...Object.values(bundle.meta.tasks as Record<string,{token:string}>), ...(bundle.meta.inbox ? [bundle.meta.inbox] : []),
-  ...Object.values((bundle.meta.looks ?? {}) as Record<string,{token:string}>)]
+  ...Object.values((bundle.meta.looks ?? {}) as Record<string,{token:string}>), ...(bundle.meta.family ? [bundle.meta.family] : [])]
   .map(a => createHash("sha256").update(a.token).digest("hex"));
 await writeFile("public/data/task-access.json", JSON.stringify(accessList));
 await writeFile("public/data/chat-access.json", JSON.stringify(bundle.meta.chat ? [createHash("sha256").update(bundle.meta.chat.token).digest("hex")] : []));

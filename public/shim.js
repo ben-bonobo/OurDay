@@ -117,7 +117,7 @@
           if (!out.result.ok && result.ok) result = out.result;
         }
       }
-      app = { accounts: accts, at: Date.now() };
+      app = { ...(app || {}), accounts: accts, at: Date.now() };   // keeps the family settings (app.family)
       try { await appSave(); } catch { result.note ||= "לא הצלחנו לשמור במכשיר, אז בפעם הבאה תצטרכו להיכנס שוב."; }
       if (aesKey) { bundle = appBundle(); emitAll(); }
       return result;
@@ -257,6 +257,7 @@
     return { exists: false };
   }
   function readCol(name) {
+    if (APP && name === "family") return { ...(app?.family || {}) };     // phone version: sealed with the rest, on this device only
     const out = { ...((bundle.collections || {})[name] || {}) };
     for (const [id, v] of Object.entries(local.cols[name] || {})) { if (v === null) delete out[id]; else out[id] = v; }
     return out;
@@ -349,6 +350,19 @@
       taskClients.set("inbox",{client,valid,col:"inboxRead"});
       client.sync();
     }
+    // Family setup and family dates (⚙): parent devices only, in their own encrypted channel.
+    const fam=bundle.meta.family;
+    if(fam && !kidView){
+      const S=globalThis.OurDaySchool, valid=id=>id==="setup"||!!S?.isDateId(id);
+      const client=startTaskSync({url,kid:"family",access:fam,storage:localStorage,legacy:{},valid,status:s=>reportTasks("family",s),
+        apply:state=>{
+          const col=local.cols.family ||= {};
+          for(const [id,v] of Object.entries(state)) if(valid(id)) col[id]=v.done&&typeof v.value==="string"?{value:v.value}:null;
+          saveLocal(); emitAll();
+        }});
+      taskClients.set("family",{client,valid,col:"family"});
+      client.sync();
+    }
     // Personal looks: a child's page holds only its own channel; the parent page holds all three.
     const L=globalThis.OurDayLooks;
     for(const [who,access] of Object.entries(bundle.meta.looks||{})){
@@ -380,10 +394,17 @@
     get: async () => snapOf(readDoc(p)),
     set: async data => { if (MASHOV.test(p)) return; local.docs[p] = data; saveLocal(); emitAll(); },
   });
-  const COLLS = ["done", "inboxRead", "calAdded", "looks"];
+  const COLLS = ["done", "inboxRead", "calAdded", "looks", "family"];
+  // Phone version: family setup and family dates live in the sealed app state (IndexedDB), never in plain localStorage.
+  const appFamily = (id, data) => { if (!app) return; const f = app.family ||= {}; if (data) f[id] = data; else delete f[id];
+    appSave().catch(() => {}); emitAll(); };
   const collection = name => ({
     onSnapshot: cb => listen("col", name, cb),
-    doc: id => COLLS.includes(name) ? {
+    doc: id => APP && name === "family" ? {
+      set: async data => appFamily(id, { value: String(data?.value ?? "").slice(0, 40) }),
+      delete: async () => appFamily(id, null),
+      get: async () => { const c = readCol(name); return snapOf({ exists: id in c, data: c[id] }); },
+    } : COLLS.includes(name) ? {
       set: async data => { (local.cols[name] ||= {})[id] = data; saveLocal(); emitAll(); if(COLLS.includes(name)) taskChange(name,id,true,typeof data?.value==="string"?data.value:undefined); },
       delete: async () => { (local.cols[name] ||= {})[id] = null; saveLocal(); emitAll(); if(COLLS.includes(name)) taskChange(name,id,false); },
       get: async () => { const c = readCol(name); return snapOf({ exists: id in c, data: c[id] }); },

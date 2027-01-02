@@ -4,7 +4,9 @@
 // the parent page changes the parents' looks and, for setting up or undoing, each child's too.
 const LK = window.OurDayLooks;
 // Names and boy/girl wording come from the data (first name; "g" from family.json), never from the code.
-const LK_PARENT = { dad: "אבא", mom: "אמא" };
+// The parents' names follow the family setup (⚙ → מבנה המשפחה): "אבא" and "אמא" unless the family chose otherwise.
+const LK_PARENT = new Proxy({}, { get: (_, w) => (window.odHomes?.().labels || { dad: "אבא", mom: "אמא" })[w] });
+const lkParents = () => LK.PARENTS.filter(p => (window.odHomes?.().slots || LK.PARENTS).includes(p));
 const lkKid = w => allKids().find(k => k.id === w);
 const lkName = w => LK_PARENT[w] || (lkKid(w)?.name || "").split(" ")[0];
 const lkSelf = w => ({ m: ["יכול", "שלו", "אתה יכול"], f: ["יכולה", "שלה", "את יכולה"] })[lkKid(w)?.g] || ["יכול/ה", "שלו/שלה", "את/ה יכול/ה"];
@@ -95,7 +97,7 @@ function lookParty(kid, { preview = false, canvas = null } = {}) {
 }
 
 // ---- the picker ----
-const editableLooks = () => S.parent ? [...LK.KIDS.filter(w => allKids().some(k => k.id === w)), ...LK.PARENTS] : S.lock ? [S.lock] : [];
+const editableLooks = () => S.parent ? [...LK.KIDS.filter(w => allKids().some(k => k.id === w)), ...lkParents()] : S.lock ? [S.lock] : [];
 function setLook(who, field, value) {
   const id = who + "." + field;
   S.lookDocs = { ...(S.lookDocs || {}), [id]: { value } };   // show it now; the shim syncs it

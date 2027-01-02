@@ -17,6 +17,60 @@
     return w === 4 ? (dadWeekend ? "mom" : "dad") : (dadWeekend ? "dad" : "mom");
   }
 
+  // ---- family setup and family dates (parents choose them in ⚙; stored encrypted, never in the repo) ----
+  // Setup value (≤ 40 chars, one sync mark): "<mode>|<custody>|<anchor>|<label A>|<label B>".
+  //   mode: mf mom and dad · ff two moms · mm two dads · f only mom · m only dad · tog two parents, one home
+  //   custody: alt (Mon+Wed with A, Sun+Tue with B, Thursday and weekends alternate) or none
+  //   anchor: a Friday whose weekend is with A. A and B fill the two home slots the page already has ("dad", "mom").
+  const FAMILY_MODES = {
+    mf: { t: "אמא ואבא", two: true, a: "אבא", b: "אמא" },
+    ff: { t: "שתי אמהות", two: true, a: "אמא", b: "אמא" },
+    mm: { t: "שני אבות", two: true, a: "אבא", b: "אבא" },
+    f: { t: "רק אמא", one: "mom", b: "אמא" },
+    m: { t: "רק אבא", one: "dad", a: "אבא" },
+    tog: { t: "שני הורים, בית אחד", a: "אבא", b: "אמא" },
+  };
+  const cleanLabel = s => String(s ?? "").replace(/[|\n\r]/g, " ").trim().slice(0, 10);
+  function parseSetup(value) {
+    const [mode, cu, anchor, a, b] = String(value ?? "").split("|");
+    const m = FAMILY_MODES[mode]; if (!m) return null;
+    const anchorOk = /^\d{4}-\d{2}-\d{2}$/.test(anchor || "") && wd(anchor) === 5;
+    return { mode, custody: m.two && cu === "alt" ? "alt" : "none", anchor: anchorOk ? anchor : DEFAULT_ANCHOR,
+      a: cleanLabel(a) || m.a || "", b: cleanLabel(b) || m.b || "" };
+  }
+  const formatSetup = s => [s.mode, s.custody === "alt" ? "alt" : "none", s.anchor || DEFAULT_ANCHOR, cleanLabel(s.a), cleanLabel(s.b)].join("|");
+  // What the page shows: which home slots exist, their names, and custody days. Without a saved setup, the
+  // data decides (custody from family.json means mom and dad with the fixed pattern).
+  function homesOf(setup, snap) {
+    const s = setup || (snap?.homes ? parseSetup(snap.homes) : null);
+    if (!s) return { mode: null, slots: ["dad", "mom"], labels: { dad: "אבא", mom: "אמא" }, custody: snap?.custody ? { anchor: snap.custody.anchor } : null };
+    const m = FAMILY_MODES[s.mode];
+    const slots = m.one ? [m.one] : ["dad", "mom"];
+    return { mode: s.mode, slots, labels: { dad: s.a || m.a || "אבא", mom: s.b || m.b || "אמא" }, custody: m.two && s.custody === "alt" ? { anchor: s.anchor } : null };
+  }
+  // The Friday to use as anchor so that the coming weekend is with `slot` (today Fri/Sat: this weekend).
+  function anchorFor(today, slot) {
+    const w = wd(today), fri = w === 5 ? today : w === 6 ? add(today, -1) : add(today, 5 - w);
+    return slot === "dad" ? fri : add(fri, 7);
+  }
+  // Family dates: "d<id>" marks with value "MM-DD|<kind>|<name>"; kind b birthday, s any other yearly day.
+  const validMD = md => /^\d\d-\d\d$/.test(md || "") && new Date("2000-" + md + "T00:00:00Z").toISOString().slice(5, 10) === md;
+  function parseDate(value) {
+    const s = String(value ?? ""), i = s.indexOf("|", 6);
+    const date = s.slice(0, 5), kind = s.slice(6, 7), name = s.slice(8).trim();
+    if (!validMD(date) || s[5] !== "|" || i !== 7 || !["b", "s"].includes(kind) || !name || name.length > 32) return null;
+    return { name, date, ...(kind === "s" ? { kind: "s" } : {}) };
+  }
+  const formatDate = d => `${d.date}|${d.kind === "s" ? "s" : "b"}|${String(d.name).replace(/[\n\r]/g, " ").trim().slice(0, 32)}`;
+  const isDateId = id => /^d[a-z0-9]{4,16}$/.test(id);
+  // Dates from the family marks ({id: {value}}), sorted by day of the year; none saved yet → the fallback list.
+  function familyDates(col, fallback = []) {
+    const out = [];
+    for (const [id, v] of Object.entries(col || {})) { const d = isDateId(id) && v && parseDate(v.value); if (d) out.push({ id, ...d }); }
+    return out.length ? out.sort((x, y) => x.date.localeCompare(y.date) || x.name.localeCompare(y.name)) : (fallback || []);
+  }
+  const dateTitle = b => b.kind === "s" ? b.name : "יום הולדת ל" + b.name;
+
   // First d.m or d/m(/y) date in a text, resolved against ref (a date more than 60 days back means next year).
   function findDate(txt, ref) {
     const m = /(?:^|[^\d.])(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?(?![\d:])/.exec(txt || ""); if (!m || !ref) return null;
@@ -69,7 +123,7 @@
       tests: tests.slice(0, 6).map(t => ({ start: t.date, kid: t.kid, name: `מבחן${t.subject ? " ב" + t.subject : ""}${many ? " · " + t.name : ""}` })),
       holidays: holidays.filter(h => h.start && (h.end || h.start) >= today).sort((a, b) => a.start.localeCompare(b.start)).slice(0, 4)
         .map(h => ({ start: h.start, end: h.end, name: h.name })),
-      birthdays: birthdays.map(b => ({ start: nextBirthday(b.date, today), name: "יום הולדת ל" + b.name }))
+      birthdays: birthdays.map(b => ({ start: nextBirthday(b.date, today), name: dateTitle(b), ...(b.kind === "s" ? { kind: "s" } : {}) }))
         .sort((a, b) => a.start.localeCompare(b.start)),
     };
   }
@@ -95,7 +149,7 @@
       out.push({ id: `hol-${compact(h.start)}`, kind: "hol", title: h.name, start: h.start, end: add(h.end || h.start, 1) });
     for (const b of birthdays) {
       const start = nextBirthday(b.date, today);
-      out.push({ id: `bday-${b.date}-${tag(b.name)}`, kind: "bday", title: "יום הולדת ל" + b.name, start, end: add(start, 1), yearly: true });
+      out.push({ id: `bday-${b.date}-${tag(b.name)}`, kind: "bday", title: dateTitle(b), start, end: add(start, 1), yearly: true });
     }
     for (const t of tests)
       out.push({ id: `test-${t.kid}-${compact(t.date)}-${tag(t.subject).slice(0, 40)}`, kind: "test", title: `מבחן${t.subject ? " ב" + t.subject : ""} · ${t.name}`,
@@ -184,7 +238,7 @@
     const bell = n => (snap.bells || []).find(b => b.n === n) || {};
     const kids = snap.kids.filter(k => lessonsOf(k).length);
     if (!kids.length) return null;
-    const lines = [head, ...(snap.custody ? [`אצל ${custodyOn(day, snap.custody.anchor) === "dad" ? "אבא" : "אמא"}`] : [])];
+    const lines = [head, ...((h => h.custody ? [`אצל ${h.labels[custodyOn(day, h.custody.anchor)]}`] : [])(homesOf(null, snap)))];
     for (const k of kids) {
       const items = (k.dated || []).filter(x => x.date === day), ls = lessonsOf(k);
       const hw = items.filter(x => x.kind === "hw" && hwType(x.text) !== "info").length;
@@ -193,8 +247,9 @@
       lines.push(`${k.name.split(" ")[0]}: ${end ? "עד " + end : ls.length + " שיעורים"}${hw ? ` · שיעורי בית ${hw}` : ""}${pack.length ? ` · לתיק: ${pack.join(", ")}` : ""}`);
     }
     for (const t of upcomingTests(kids, day, 3)) lines.push(`מבחן${t.subject ? " ב" + t.subject : ""} (${t.name.split(" ")[0]}) ${t.date === day ? rel : "ב־" + dm(t.date)}`);
-    const bd = (snap.birthdays || []).filter(b => b.date === day.slice(5)).map(b => b.name);
-    if (bd.length) lines.push(`יום הולדת ל${bd.join(" ול")} 🎂`);
+    const bd = (snap.birthdays || []).filter(b => b.date === day.slice(5));
+    if (bd.some(b => b.kind !== "s")) lines.push(`יום הולדת ל${bd.filter(b => b.kind !== "s").map(b => b.name).join(" ול")} 🎂`);
+    for (const b of bd.filter(b => b.kind === "s")) lines.push(`${b.name} ⭐`);
     return lines.join("\n");
   }
 
@@ -256,5 +311,6 @@
     return hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, limit).map(h => h[2]);
   }
 
-  root.OurDaySchool = { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs, calendarEvents, googleCalendarUrl, packFor, hwType, buildDigest, whatsNew, freshKeys, familyOf, kidId, schoolSearch, behaviorSummary, mergeAccounts, accountKidId, DEFAULT_ANCHOR };
+  root.OurDaySchool = { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs, calendarEvents, googleCalendarUrl, packFor, hwType, buildDigest, whatsNew, freshKeys, familyOf, kidId, schoolSearch, behaviorSummary, mergeAccounts, accountKidId, DEFAULT_ANCHOR,
+    FAMILY_MODES, parseSetup, formatSetup, homesOf, anchorFor, parseDate, formatDate, isDateId, familyDates, dateTitle };
 })(typeof window !== "undefined" ? window : globalThis);
