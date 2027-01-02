@@ -147,3 +147,44 @@ test("sign-in sends the device name Mashov's own site sends, not a random id, so
     assert.equal(out.session?.deviceUuid, "chrome");
   } finally { globalThis.fetch = real; restore(); }
 });
+
+test("a temporary password: Mashov asks for a new one, and with it the sign-in goes on and says so", async () => {
+  let changed: any = null;
+  const real = globalThis.fetch;
+  const restore = fakeMashov({ ...base, login: () => json({}, 403, { reason: "ChangePass" }), "user/password": () => login() });
+  const fake = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init?: any) => { if (String(url).endsWith("/user/password")) changed = JSON.parse(init.body); return (fake as any)(url, init); }) as any;
+  try {
+    const ask = await runSync({ creds, snap: null, inbox: null, session: {}, kidId });
+    assert.equal(ask.result.status, "changepass");
+    assert.equal(changed, null);                                    // nothing changes without a new password
+    const out = await runSync({ creds: { ...creds, newPassword: "NewPass-2027" }, snap: null, inbox: null, session: {}, kidId });
+    assert.equal(out.result.ok, true);
+    assert.equal(out.result.passwordChanged, true);
+    assert.equal(changed.newPassword, "NewPass-2027");
+    assert.equal(changed.password, creds.password);
+    assert.equal(out.snap.kids.length, 1);
+  } finally { globalThis.fetch = real; restore(); }
+});
+
+test("a new password Mashov refuses stays a change-password answer, with a hint", async () => {
+  const restore = fakeMashov({ ...base, login: () => json({}, 403, { reason: "changepass" }), "user/password": () => json({}, 400) });
+  try {
+    const out = await runSync({ creds: { ...creds, newPassword: "x" }, snap: null, inbox: null, session: {}, kidId });
+    assert.equal(out.result.status, "changepass");
+    assert.match(String(out.result.note), /לא קיבל/);
+  } finally { restore(); }
+});
+
+test("the grades sheet keeps the whole year, newest first", async () => {
+  const restore = fakeMashov({ ...base, "students/g1/grades": () => json([
+    { eventDate: "2026-09-10T00:00:00", subjectName: "מתמטיקה", gradingEvent: "בוחן", grade: 80, id: 1 },
+    { eventDate: "2026-12-01T00:00:00", subjectName: "מתמטיקה", gradingEvent: "מבחן", grade: 95, id: 2 },
+    { eventDate: "2026-11-01T00:00:00", subjectName: "אנגלית", gradingEvent: "עבודה", grade: "עבר", id: 3 },
+    { eventDate: "2026-11-02T00:00:00", subjectName: "אנגלית", grade: null, id: 4 }]) });
+  try {
+    const out = await runSync({ creds, snap: null, inbox: null, session: {}, kidId });
+    assert.deepEqual(out.snap.kids[0].grades.map((g: any) => g.date), ["2026-12-01", "2026-11-01", "2026-09-10"]);
+    assert.deepEqual(out.snap.kids[0].grades[0], { date: "2026-12-01", subject: "מתמטיקה", event: "מבחן", grade: "95" });
+  } finally { restore(); }
+});

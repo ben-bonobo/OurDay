@@ -33,6 +33,9 @@ const call = (relay: any, body: unknown, origin = ORIGIN, method = "POST") =>
 
 test("relay: only the paths the sync reads, read-only except the login", () => {
   assert.ok(allowedPath("POST", "login"));
+  assert.ok(allowedPath("POST", "user/password"));
+  assert.ok(!allowedPath("GET", "user/password"));
+  assert.ok(!allowedPath("POST", "user/email"));
   assert.ok(allowedPath("GET", `students/${G}/grades`));
   assert.ok(allowedPath("GET", `students/${G}/groups`));
   assert.ok(allowedPath("GET", "mail/inbox/conversations?skip=0&take=30"));

@@ -73,6 +73,17 @@
   const cycleFor = (today, isB) => add(sundayOf(today), isB ? -7 : 0);
   const isWeekB = (today, cycle) => weekB(today, cycle) === 1;
   const labelsOf = P => Object.fromEntries(P.list.map(p => [p.slot, p.name]));
+  // A child's grades sheet: by subject (newest first inside each), with the average of the numeric grades (text grades
+  // such as "עבר" are listed but not averaged). Subjects in Hebrew order.
+  function gradesSummary(grades = []) {
+    const num = g => { const n = Number(String(g.grade).replace(",", ".")); return Number.isFinite(n) && n >= 0 && n <= 100 ? n : null; };
+    const avg = xs => { const v = xs.map(num).filter(n => n !== null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
+    const by = new Map();
+    for (const g of grades) { const k = g.subject || "אחר"; if (!by.has(k)) by.set(k, []); by.get(k).push(g); }
+    const subjects = [...by].map(([subject, items]) => ({ subject, avg: avg(items), items: items.slice().sort((a, b) => b.date.localeCompare(a.date)) }))
+      .sort((a, b) => a.subject.localeCompare(b.subject, "he"));
+    return { avg: avg(grades), n: grades.length, subjects };
+  }
   // Family dates: "d<id>" marks with value "MM-DD|<kind>|<name>"; kind b birthday, s any other yearly day.
   const validMD = md => /^\d\d-\d\d$/.test(md || "") && new Date("2000-" + md + "T00:00:00Z").toISOString().slice(5, 10) === md;
   function parseDate(value) {
@@ -333,5 +344,5 @@
   }
 
   root.OurDaySchool = { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs, calendarEvents, googleCalendarUrl, packFor, hwType, buildDigest, whatsNew, freshKeys, familyOf, kidId, schoolSearch, behaviorSummary, mergeAccounts, accountKidId, DEFAULT_ANCHOR,
-    SLOTS, ALL, MAXP, maskOf, parseParent, formatParent, parentsOf, whoOn, hasCustody, cycleFor, isWeekB, labelsOf, parseDate, formatDate, isDateId, familyDates, dateTitle };
+    SLOTS, ALL, MAXP, maskOf, parseParent, formatParent, parentsOf, whoOn, hasCustody, cycleFor, isWeekB, labelsOf, parseDate, formatDate, isDateId, familyDates, dateTitle, gradesSummary };
 })(typeof window !== "undefined" ? window : globalThis);

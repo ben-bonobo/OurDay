@@ -1,7 +1,7 @@
 // OurDay Mashov relay: lets the phone version talk to Mashov from a browser, which can't send Mashov's cookies,
 // Origin or Referer itself. It forwards one request, returns the answer and keeps nothing: no storage, no logs of
 // bodies, logins or cookies. The Mashov session (cookies, CSRF token) lives on the parent's phone and comes with
-// every request. Read-only except the login: only the paths the sync reads are allowed.
+// every request. Read-only except the sign-in (and the new password Mashov asks for after a temporary one): only the paths the sync reads are allowed.
 //
 // POST / with JSON { method, path, body?, cookies?, csrf?, devicePass? }   (devicePass: the login only, as Mashov's app sends it)
 //   -> { status, headers: { "x-csrf-token"?, reason?, "content-type"?, devicepass? }, body (text), cookies: { name: value } }
@@ -13,6 +13,7 @@ const GUID = "[0-9a-fA-F-]{8,40}";
 // Exactly what src/mashov.mts reads. Anything else is refused.
 const ALLOW = [
   ["POST", /^login$/],
+  ["POST", /^user\/password$/],   // a new password after a temporary one, only when Mashov asks for it at sign-in
   ["GET", /^(holidays|bells)$/],
   ["GET", new RegExp(`^students/${GUID}/(timetable|homework|behave|grades|groups|lessons/plans|messageBoard)$`)],
   ["GET", /^mail\/inbox\/conversations\?skip=\d{1,4}&take=\d{1,3}$/],

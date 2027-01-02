@@ -9,7 +9,8 @@ const B = "https://web.mashov.info/api/";
 const PAST = 14, AHEAD = 30;
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120 Safari/537.36";
 
-                                                                          
+// newPassword: only while Mashov asks to replace a temporary password ("ChangePass"); the next sign-in uses it as the password.
+                                                                                                
                                                                        
 // devicePass: the device key Mashov returns on login (header "devicePass"). Sent back on the next login, as Mashov's own
 // app does, so Mashov knows the device (and, we expect, sends no new-device email).
@@ -120,10 +121,18 @@ export const DEVICE_NAME = "chrome";
 export async function login(cr       , year        , dev        , transport            , devicePass          ) {
   const s = new Client(undefined, undefined, transport);
   if (devicePass) s.devicePass = JSON.stringify(devicePass);
-  const r = await s.req("POST", "login", { semel: Number(cr.semel), year, username: cr.username, password: cr.password,
+  const body = { semel: Number(cr.semel), year, username: cr.username, password: cr.password,
     IsBiometric: false, appName: "info.mashov.students", apiVersion: "4.20250101", appVersion: "4.20250101", appBuild: "4.20250101",
-    deviceUuid: dev, devicePlatform: "chrome", deviceManufacturer: "win", deviceModel: "desktop", deviceVersion: "120" }, 30000);
-  if (r.headers.get("reason") === "changepass") throw new Fail("login", "משו״ב דורש החלפת סיסמה.");
+    deviceUuid: dev, devicePlatform: "chrome", deviceManufacturer: "win", deviceModel: "desktop", deviceVersion: "120" };
+  let r = await s.req("POST", "login", body, 30000), changed = false;
+  // A temporary password (after "forgot password"): Mashov answers 403 with Reason "ChangePass" and wants a new one,
+  // sent to user/password with the same details, as its own site does. That answer is a sign-in like any other.
+  if (r.status === 403 && /^changepass$/i.test(r.headers.get("reason") || "")) {
+    if (!cr.newPassword) throw new Fail("changepass", "משו״ב מבקש לבחור סיסמה חדשה (אחרי סיסמה זמנית).");
+    r = await s.req("POST", "user/password", { ...body, newPassword: cr.newPassword, newPassword2: cr.newPassword }, 30000);
+    if ([400, 403, 404].includes(r.status)) throw new Fail("changepass", "משו״ב לא קיבל את הסיסמה החדשה. אפשר לנסות סיסמה ארוכה יותר, בלי שם המשתמש בתוכה.");
+    changed = r.status === 200;
+  }
   if (r.status === 401 || r.status === 403) throw new Fail("login", `פרטי ההתחברות נדחו (${r.status}).`);
   if (r.status !== 200) throw new Fail("error", `התחברות נכשלה (${r.status}).`);
   s.devicePass = "";
@@ -136,7 +145,7 @@ export async function login(cr       , year        , dev        , transport     
   // A student's own login has no children: the student is the one child (Mashov's own web app reads students/<userId>/…).
   const uid = String(j?.credential?.userId || j?.accessToken?.userId || "");
   if (!kids.length && /^[0-9a-fA-F-]{8,40}$/.test(uid)) kids = [{ guid: uid, name: String(j?.accessToken?.displayName || "").trim() || "אני", cls: "", self: true }];
-  return { s, kids, devicePass: pass, gotDevicePass: got };
+  return { s, kids, devicePass: pass, gotDevicePass: got, changed };
 }
 
 export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: st0, kidId, transport }        )                   {
@@ -158,6 +167,7 @@ export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: 
     if (!s) {
       const sent = !!devicePass, l = await login(cr, year, dev, transport, devicePass);
       s = l.s; kids = l.kids; devicePass = l.devicePass; res.relogin = true;
+      if (l.changed) res.passwordChanged = true;        // the caller keeps newPassword as the password from now on
       res.device = { sent, got: l.gotDevicePass };   // whether Mashov's device key went out and came back (no values), to see why "new device" mails still come
     }
     const S = s; const K = kids || [];
@@ -219,8 +229,12 @@ export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: 
         add("event", day(b.lessonDate), String(b.subject || "").trim(), name, { tone: name.startsWith("חיזוק חיובי") ? "pos" : "neg",
           raw: ["b", b.lessonId, b.eventCode, b.timestamp, b.groupId] });
       }
+      // Grades: the recent ones also show as news (dated), and the whole year goes into the child's grades sheet.
+      const grades                                                                    = [];
       for (const g of (await get(G + "grades", [])) || []) {
         if (g.grade === null || g.grade === undefined) continue;
+        const gd = day(g.eventDate);
+        if (gd) grades.push({ date: gd, subject: String(g.subjectName || "").trim(), event: String(g.gradingEvent || g.gradeType || "").trim(), grade: String(g.grade).trim().slice(0, 12) });
         add("grade", day(g.eventDate), String(g.subjectName || "").trim(), `${String(g.gradingEvent || g.gradeType || "").trim()} · ${g.grade}`,
           { tone: "info", raw: ["g", g.id, g.gradingEventId, g.groupId] });
       }
@@ -241,7 +255,8 @@ export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: 
       teachers.sort((a, b) => a.subject.localeCompare(b.subject, "he"));
       const kindOrd = (a     , b     ) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0;
       dated.sort(kindOrd);
-      outKids.push({ id: kid, name: k.name, cls: k.cls, tt, dated, ...(teachers.length ? { teachers } : {}), ...(k.self ? { self: true } : {}), _guid: k.guid });
+      grades.sort((a, b) => b.date.localeCompare(a.date));
+      outKids.push({ id: kid, name: k.name, cls: k.cls, tt, dated, ...(grades.length ? { grades: grades.slice(0, 300) } : {}), ...(teachers.length ? { teachers } : {}), ...(k.self ? { self: true } : {}), _guid: k.guid });
     }
 
     // inbox: fetch the body of every new or uncached conversation, so each message opens in OurDay.
