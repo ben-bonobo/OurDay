@@ -94,3 +94,10 @@ test("the family channel is for parents only; a child's view gets the setup, not
   assert.equal(child.meta.family, undefined);
   assert.equal(JSON.stringify(child.meta).includes(parent.meta.family.token), false);
 });
+
+test("grades sheet: by subject, averages of numeric grades only", () => {
+  const g = S.gradesSummary([{ date: "2026-12-01", subject: "מתמטיקה", event: "מבחן", grade: "95" }, { date: "2026-09-10", subject: "מתמטיקה", event: "בוחן", grade: "80" },
+    { date: "2026-11-01", subject: "אנגלית", event: "עבודה", grade: "עבר" }]);
+  assert.equal(g.avg, 88); assert.equal(g.n, 3);
+  assert.deepEqual(j(g.subjects.map((s: any) => [s.subject, s.avg, s.items[0].grade])), [["אנגלית", null, "עבר"], ["מתמטיקה", 88, "95"]]);
+});

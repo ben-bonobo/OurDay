@@ -104,17 +104,19 @@
       const m = await import("./mashov.js"), S = window.OurDaySchool, accts = accountsOf(app).map(a => ({ ...a }));
       const one = (a, i) => m.runSync({ creds: a.creds, snap: a.snap ?? null, inbox: a.inbox ?? null, session: a.session ?? {},
         kidId: (_name, n) => S.accountKidId(i, n), transport: m.relayTransport(url) });
+      // After a temporary password: the new one replaces it once Mashov took it; a pending new one is never kept.
+      const settle = (creds, out) => { const { newPassword, ...c } = creds; return out.result.passwordChanged && newPassword ? { ...c, password: newPassword } : c; };
       let result = { ok: true };
       if (add) {
         if (accts.some(a => a.creds.semel === add.semel && a.creds.username.toLowerCase() === add.username.toLowerCase())) return { ok: false, note: "בית הספר הזה כבר מחובר." };
         const out = await one({ creds: add }, accts.length);
         if (!out.result.ok) return out.result;                     // a failed sign-in keeps nothing of it
-        accts.push({ creds: add, snap: out.snap, inbox: out.inbox, session: out.session }); result = out.result;
+        accts.push({ creds: settle(add, out), snap: out.snap, inbox: out.inbox, session: out.session }); result = out.result;
       } else {
         for (const [i, a] of accts.entries()) {
           const out = await one(a, i);
-          Object.assign(a, { snap: out.snap ?? a.snap, inbox: out.inbox ?? a.inbox, session: out.session ?? a.session });
-          if (!out.result.ok && result.ok) result = out.result;
+          Object.assign(a, { creds: settle(a.creds, out), snap: out.snap ?? a.snap, inbox: out.inbox ?? a.inbox, session: out.session ?? a.session });
+          if (!out.result.ok && result.ok) result = { ...out.result, i };
         }
       }
       app = { ...(app || {}), accounts: accts, at: Date.now() };   // keeps the family settings (app.family)
@@ -135,7 +137,7 @@
         <input name="user" autocomplete="username" placeholder="שם משתמש" aria-label="שם משתמש" required dir="ltr" value="${esc(last.username)}">
         <input name="pass" type="password" autocomplete="current-password" placeholder="סיסמה" aria-label="סיסמה" required>
         <p class="g-e" role="alert"${error ? "" : " hidden"}>${esc(error)}</p><button>כניסה</button>
-        <p class="g-s">מקלידים שם של בית ספר, עיר או סמל, ובוחרים מהרשימה.</p>${more ? `<button type="button" class="g-l" data-cancel>ביטול</button>` : `<button type="button" class="g-l" data-priv>מה קורה עם הפרטים שלי?</button>`}`);
+        <p class="g-s">מקלידים שם של בית ספר, עיר או סמל, ובוחרים מהרשימה.</p>${more ? `<button type="button" class="g-l" data-cancel>ביטול</button>` : `<button type="button" class="g-l" data-forgot>שכחתם את הסיסמה?</button><button type="button" class="g-l" data-priv>מה קורה עם הפרטים שלי?</button>`}`);
       const f = d.querySelector("form"), box = f.elements.school, code = f.elements.semel, list = f.querySelector("#gSchList"), err = f.querySelector(".g-e");
       let shown = [];
       const pick = s => { box.value = s[1]; code.value = s[0]; close(); err.hidden = true; (f.elements.user.value ? f.elements.pass : f.elements.user).focus(); };
@@ -150,6 +152,8 @@
       };
       box.oninput = draw;
       const pv = f.querySelector("[data-priv]"); if (pv) pv.onclick = () => window.odInfo?.("priv");
+      const fg = f.querySelector("[data-forgot]"); if (fg) fg.onclick = () => { err.textContent = "במשו״ב עצמו, \"שכחתי סיסמה\" שולח סיסמה זמנית ב-SMS או במייל. נכנסים כאן איתה, בוחרים סיסמה חדשה פעם אחת, והטלפון הזה זוכר אותה."; err.hidden = false; err.classList.add("g-tip");
+        if (!f.querySelector(".g-mv")) err.insertAdjacentHTML("afterend", `<a class="g-l g-mv" href="https://web.mashov.info/students/login" target="_blank" rel="noopener noreferrer">לאיפוס הסיסמה במשו״ב</a>`); };
       const cx = f.querySelector("[data-cancel]"); if (cx) cx.onclick = () => { d.remove(); res(null); };
       list.onclick = e => { const b = e.target.closest("button[data-i]"); if (b) pick(shown[+b.dataset.i]); };
       if (code.value) loadSchools().then(all => { const s = all.find(x => x[0] === +code.value); box.value = s ? s[1] : code.value; });
@@ -167,25 +171,70 @@
       };
     });
   }
+  // Mashov asks for a new password after a temporary one. Chosen once here; OurDay then keeps it on this device only.
+  function askNewPassword(creds, error) {
+    return new Promise(res => {
+      const esc = t => String(t ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+      const d = gate(`<p>נכנסתם עם סיסמה זמנית, אז משו״ב מבקש לבחור סיסמה חדשה. בוחרים פעם אחת, והטלפון הזה זוכר אותה.</p>
+        <input type="text" name="user" autocomplete="username" value="${esc(creds.username)}" hidden>
+        <input name="p1" type="password" autocomplete="new-password" placeholder="סיסמה חדשה" aria-label="סיסמה חדשה" required minlength="6">
+        <input name="p2" type="password" autocomplete="new-password" placeholder="שוב, לאישור" aria-label="אישור הסיסמה החדשה" required>
+        <p class="g-e" role="alert"${error ? "" : " hidden"}>${esc(error)}</p><button>שמירה וכניסה</button>
+        <p class="g-s">לפחות 6 תווים, ובלי שם המשתמש בתוכה. כדאי לשמור אותה גם בטלפון, אם הוא מציע.</p><button type="button" class="g-l" data-cancel>ביטול</button>`);
+      const f = d.querySelector("form"), err = f.querySelector(".g-e"); f.elements.p1.focus();
+      f.querySelector("[data-cancel]").onclick = () => { d.remove(); res(null); };
+      f.onsubmit = e => {
+        e.preventDefault();
+        const a = f.elements.p1.value, b = f.elements.p2.value;
+        const bad = a.length < 6 ? "צריך לפחות 6 תווים." : a !== b ? "שתי הסיסמאות לא זהות." : a.toLowerCase().includes(String(creds.username).toLowerCase()) ? "בלי שם המשתמש בתוך הסיסמה." : "";
+        if (bad) { err.textContent = bad; err.hidden = false; return; }
+        d.remove(); res(a);
+      };
+    });
+  }
+  // A background sync that met Mashov's "choose a new password": ask once, then sync again with it.
+  async function appSyncUI() {
+    const r = await appSync();
+    if (r?.status !== "changepass" || r.i === undefined || !accountsOf(app)[r.i]) return r;
+    let error = "";
+    for (;;) {
+      const creds = accountsOf(app)[r.i].creds, pw = await askNewPassword(creds, error); if (!pw) return r;
+      creds.newPassword = pw;
+      const wait = gate("<p>שומרים את הסיסמה החדשה במשו״ב…</p>");
+      const again = await appSync(); wait.remove();
+      if (again?.status !== "changepass") return again;
+      error = again.note || "משו״ב לא קיבל את הסיסמה. ננסה אחרת?";
+    }
+  }
   async function appReady() {
     app = await appLoad();
     let error = "", creds = {};
     while (!accountsOf(app).length) {
       creds = await askLogin(error, creds);
       const wait = gate("<p>רגע, מביאים ממשו״ב את היום של הילדים…</p>");
-      const r = await appSync(creds); wait.remove();
-      if (!accountsOf(app).length) error = r?.status === "login" ? "משו״ב לא הכיר את הפרטים. שווה לבדוק את בית הספר, שם המשתמש והסיסמה." : r?.note || "לא הצלחנו להתחבר. ננסה שוב?";
+      let r = await appSync(creds); wait.remove();
+      while (r?.status === "changepass") {                       // temporary password: choose a new one, then sign in with it
+        const pw = await askNewPassword(creds, r.note?.startsWith("משו״ב לא קיבל") ? r.note : ""); if (!pw) break;
+        const w2 = gate("<p>שומרים את הסיסמה החדשה במשו״ב…</p>");
+        r = await appSync({ ...creds, newPassword: pw }); w2.remove();
+      }
+      if (!accountsOf(app).length) error = r?.status === "login" ? "משו״ב לא הכיר את הפרטים. שווה לבדוק את בית הספר, שם המשתמש והסיסמה." : r?.status === "changepass" ? "כדי להיכנס צריך לבחור סיסמה חדשה." : r?.note || "לא הצלחנו להתחבר. ננסה שוב?";
     }
     bundle = appBundle(); aesKey = "app"; boxRaw = "app";
     // every open: show the saved day at once, then fetch the fresh one (not right after a sign-in, which just did)
-    if (Date.now() - (app.at || 0) > 60e3) setTimeout(() => appSync(), 300);
+    if (Date.now() - (app.at || 0) > 60e3) setTimeout(() => appSyncUI(), 300);
   }
   async function addSchool() {
     let error = "", creds = {};
     for (;;) {
       creds = await askLogin(error, creds, true); if (!creds) return false;
       const wait = gate("<p>רגע, מביאים את בית הספר הנוסף…</p>");
-      const r = await appSync(creds); wait.remove();
+      let r = await appSync(creds); wait.remove();
+      while (r?.status === "changepass") {
+        const pw = await askNewPassword(creds, r.note?.startsWith("משו״ב לא קיבל") ? r.note : ""); if (!pw) break;
+        const w2 = gate("<p>שומרים את הסיסמה החדשה במשו״ב…</p>");
+        r = await appSync({ ...creds, newPassword: pw }); w2.remove();
+      }
       if (r?.ok) return true;
       error = r?.status === "login" ? "משו״ב לא הכיר את הפרטים. שווה לבדוק את בית הספר, שם המשתמש והסיסמה." : r?.note || "לא הצלחנו להתחבר. ננסה שוב?";
     }
@@ -271,7 +320,7 @@
   }
   const emitAll = () => subs.forEach(s => { try { emit(s); } catch {} });
   async function refresh() {
-    if (APP) return Date.now() - (app?.at || 0) > 5 * 60e3 ? appSync() : undefined;    // on return to the app, at most every 5 minutes
+    if (APP) return Date.now() - (app?.at || 0) > 5 * 60e3 ? appSyncUI() : undefined;    // on return to the app, at most every 5 minutes
     try { const got = await fetchBox(); if (!got || got.raw === boxRaw) return;
       if (!aesKey) return;
       const k = aesKey;
