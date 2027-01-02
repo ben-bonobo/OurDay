@@ -29,3 +29,18 @@ test("a child's view leaves out family-wide dates", () => {
   assert.match(html, /const focusKid = \(\)/);
   assert.match(html, /f \? all\.filter\(b => ownDate\(b, f\)\) : all/);
 });
+
+test("the first five messages show, the rest fold under הודעות נוספות", () => {
+  assert.match(html, /const FIRST_MSGS = 5/);
+  assert.match(html, /<span>הודעות נוספות<\/span>/);
+  assert.match(html, /fresh\.slice\(0, FIRST_MSGS\)/);
+});
+
+test("teacher chat opens under the top menu, and the back button closes one layer at a time", () => {
+  const chat = readFileSync(new URL("../public/chat.js", import.meta.url), "utf8");
+  assert.match(chat, /#chat\{position:fixed;inset:var\(--hdr,0px\) 0 0 0;z-index:61;/);
+  assert.doesNotMatch(chat, /chatDim/);
+  assert.match(chat, /window\.odChatClose = close/);
+  assert.match(html, /addEventListener\("popstate"/);
+  assert.match(html, /function closePanels\(\)\{ panels\(\)\.forEach\(d => d\.open && d\.close\(\)\); window\.odChatClose\?\.\(\); \}/);
+});

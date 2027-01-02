@@ -27,7 +27,7 @@
 #chatEntry .oc-cn{margin-inline-start:auto;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--accent);color:#fff;font:600 14px/24px var(--ui);text-align:center}
 #chatEntry .oc-chev{color:var(--lo);display:grid}
 #chat [hidden]{display:none!important}
-#chat{position:fixed;inset:0;z-index:45;background:var(--bg);color:var(--hi);display:flex;flex-direction:column;font:400 18px/1.45 var(--ui);direction:rtl;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);animation:chIn .26s cubic-bezier(.16,1,.3,1)}
+#chat{position:fixed;inset:var(--hdr,0px) 0 0 0;z-index:61;background:var(--bg);color:var(--hi);display:flex;flex-direction:column;font:400 18px/1.45 var(--ui);direction:rtl;padding-bottom:env(safe-area-inset-bottom,0px);animation:chIn .26s cubic-bezier(.16,1,.3,1)}
 @keyframes chIn{from{transform:translateY(16px);opacity:0}}
 #chat .oc-ch{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);min-height:64px}
 #chat .oc-ch .oc-tt{flex:1;min-width:0}#chat .oc-ch b{display:block;font:600 19px/1.25 var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -75,15 +75,12 @@
 #chat .oc-sk{height:72px;border-radius:14px;background:var(--surface);margin-bottom:8px;animation:chPulse 1.2s ease-in-out infinite alternate}
 @keyframes chPulse{to{opacity:.5}}
 #chat .oc-tx{-webkit-user-select:text;user-select:text}
-#chatDim{position:fixed;inset:0;z-index:44;background:rgba(0,0,0,.35);animation:chFade .2s ease-out}
-@keyframes chFade{from{opacity:0}}
-@media (max-width:719px){#chatDim{display:none}}
 @media (min-width:720px){
-#chat{inset:auto;inset-block-end:24px;inset-inline-end:24px;width:420px;height:min(720px,calc(100dvh - 48px));padding:0;font-size:17px;border:1px solid var(--line);border-radius:16px;overflow:hidden;
-  box-shadow:0 16px 48px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04);transform-origin:bottom left;animation:chPop .24s cubic-bezier(.16,1,.3,1)}
+#chat{inset:auto;top:calc(var(--hdr,72px) + 8px);left:var(--colL,24px);width:460px;height:calc(100dvh - var(--hdr,72px) - 24px);padding:0;font-size:17px;border:1px solid var(--line);border-radius:16px;overflow:hidden;
+  box-shadow:0 16px 48px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04);transform-origin:top left;animation:chPop .24s cubic-bezier(.16,1,.3,1)}
 @keyframes chPop{from{transform:translateY(12px) scale(.98);opacity:0}}
 #chat .oc-ch{min-height:60px;padding:8px 10px}#chat .oc-row{min-height:64px}}
-@media (prefers-reduced-motion:reduce){#chat,#chat .oc-row,#chatDim{animation:none}}`;
+@media (prefers-reduced-motion:reduce){#chat,#chat .oc-row{animation:none}}`;
 
   let cfg = null, view = null, threads = [], more = false, next = { inbox: 0, sent: 0 }, teachers = null, poll = 0;
   const $ = s => document.querySelector(s);
@@ -131,14 +128,16 @@
     if (undoTimer) { clearTimeout(undoTimer); undoTimer = 0; }   // leaving a composer cancels its queued send
     let el = $("#chat");
     if (!el) {
-      const dim = document.createElement("div"); dim.id = "chatDim"; dim.addEventListener("click", () => close()); document.body.appendChild(dim);   // desktop: a click outside the window closes it
-      el = document.createElement("div"); el.id = "chat"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "שיחות עם מורים");
-      document.body.appendChild(el); document.documentElement.style.overflow = "hidden";
+      el = document.createElement("div"); el.id = "chat"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "false"); el.setAttribute("aria-label", "שיחות עם מורים");
+      document.body.appendChild(el); document.documentElement.style.overflow = "hidden"; state();
     }
     el.innerHTML = `<div class="oc-ch">${head}</div><div class="oc-cb">${body}</div>${foot ? `<div class="oc-ft">${foot}</div>` : ""}`;
     return el;
   }
-  function close() { clearInterval(poll); if (undoTimer) { clearTimeout(undoTimer); undoTimer = 0; } $("#chat")?.remove(); $("#chatDim")?.remove(); document.documentElement.style.overflow = ""; view = null; $("#chatEntry")?.focus(); }
+  function close() { clearInterval(poll); if (undoTimer) { clearTimeout(undoTimer); undoTimer = 0; } const was = !!$("#chat"); $("#chat")?.remove(); document.documentElement.style.overflow = ""; view = null; if (was) state(); }
+  // The page keeps its top menu, its back button and Android's back button in step with the chat.
+  function state() { window.dispatchEvent(new Event("odchatstate")); }
+  window.odChatClose = close; window.odChatOpen = () => !!$("#chat");
 
   async function open() { view = "list"; renderList(true); await loadThreads(); }
   async function loadThreads(append) {
@@ -157,7 +156,7 @@
     const body = loading ? '<div class="oc-sk"></div><div class="oc-sk"></div><div class="oc-sk"></div>'
       : err ? `<p class="oc-err" role="alert">${esc(err)}</p><button class="oc-more" data-retry>נסו שוב</button>`
       : (rows || '<p class="oc-muted">אין עדיין שיחות.</p>') + (more ? '<button class="oc-more" data-more>עוד שיחות</button>' : "");
-    const el = shell(`<div class="oc-tt"><b>שיחות עם מורים</b><small>נשלח ממשו״ב בשמך · רק בתצוגת הורה</small></div><button class="oc-ib" data-close aria-label="סגירה">${I.close}</button>`,
+    const el = shell(`<button class="oc-ib" data-close aria-label="חזרה להודעות">${I.back}</button><div class="oc-tt"><b>שיחות עם מורים</b><small>נשלח ממשו״ב בשמך · רק בתצוגת הורה</small></div>`,
       body, `<button class="oc-pri" data-new>${I.plus}הודעה חדשה</button>`);
     el.querySelector(".oc-cb").addEventListener("click", e => {
       const row = e.target.closest("[data-cid]"); if (row) return openThread(row.dataset.cid);
@@ -181,7 +180,7 @@
     await load();
     poll = setInterval(() => { if (!document.hidden && view === cid && !$("#chat textarea")?.value && !pending.length && !undoTimer) load(); }, 60_000);
   }
-  const head = (name, sub) => `<button class="oc-ib" data-back aria-label="חזרה">${I.back}</button><div class="oc-tt"><b>${esc(name)}</b><small>${esc(sub)}</small></div><button class="oc-ib" data-close aria-label="סגירה">${I.close}</button>`;
+  const head = (name, sub) => `<button class="oc-ib" data-back aria-label="חזרה">${I.back}</button><div class="oc-tt"><b>${esc(name)}</b><small>${esc(sub)}</small></div>`;
 
   function bubble(m) {
     const files = m.files.map(f => `<button class="oc-file" data-mid="${esc(m.mid)}" data-fid="${esc(f.fid)}" data-name="${esc(f.name)}">${I.down}<span>${esc(f.name)}</span></button>`).join("");
@@ -308,7 +307,7 @@
   function alertLine(t) { const cb = $("#chat .oc-cb"); if (cb) cb.insertAdjacentHTML("afterbegin", `<p class="oc-err" role="alert">${esc(t)}</p>`); }
 
   document.addEventListener("click", e => {
-    if (!e.target.closest("#chat")) return;
+    if (!e.target.closest("#chat")) { if ($("#chat") && e.target.isConnected && matchMedia("(min-width:720px)").matches && !e.target.closest("header.bar, #chatEntry, dialog[open]")) close(); return; }
     if (e.target.closest("[data-close]")) close();
     else if (e.target.closest("[data-back]")) { clearInterval(poll); view = "list"; renderList(!threads.length); if (!threads.length) loadThreads(); }
     else if (e.target.closest("[data-new]")) newMessage();
