@@ -92,7 +92,8 @@ export function makeHandler({ fetch: f = fetch, now = () => Date.now(), store: g
     const d = new Date(now()), year = d.getUTCMonth() + 1 >= 9 ? d.getUTCFullYear() + 1 : d.getUTCFullYear();
     // The device (its id and Mashov's device key) outlives the session, so Mashov sees one known device, not a new one each login.
     const dev = (await loadBox(env, st, "device")) || {};
-    const uuid = env.DEVICE_UUID || old?.deviceUuid || dev.uuid || crypto.randomUUID();
+    // "chrome", as Mashov's own website sends from Chrome; a random id reads as a new device (and a mail) each sign-in.
+    const uuid = env.DEVICE_UUID || "chrome";
     const s = { cookies: {}, csrf: "", year, deviceUuid: uuid, ...(dev.pass ? { hdr: { devicePass: JSON.stringify(dev.pass) } } : {}) };
     const r = await client(s)("POST", "login", { semel: Number(env.MASHOV_SEMEL), year, username: env.MASHOV_USER, password: env.MASHOV_PASS,
       IsBiometric: false, appName: "info.mashov.students", apiVersion: "4.20250101", appVersion: "4.20250101", appBuild: "4.20250101",
