@@ -520,6 +520,11 @@ dialog:is(#setDlg,#famDlg,#datesDlg,#gradesDlg) .dh{position:sticky;top:-20px;z-
 .mact button{height:48px;padding:0 14px;border-radius:10px;background:var(--raised);font-size:15px;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:transform .12s var(--ease)}
 .mact button:active{transform:scale(.97)}
 .inbox.read .msg .sb{color:var(--mid);font-weight:400}
+.inbox .more{border-top:1px solid var(--line)}
+.inbox .more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:56px;padding:0 16px;font:600 17px var(--ui);color:var(--accent);white-space:nowrap}
+.inbox .more>summary::-webkit-details-marker{display:none}
+.inbox .more>summary .c{color:var(--lo);font-weight:500}.inbox .more>summary .chev{margin-inline-start:auto;color:var(--lo);transform:rotate(-90deg);transition:transform .2s var(--ease)}
+.inbox .more[open]>summary .chev{transform:rotate(90deg)}.inbox .more[open]>summary{border-bottom:1px solid var(--line)}
 .msg.out{animation:out .3s var(--ease) forwards}
 @keyframes out{to{opacity:0;transform:translateX(-24px)}}
 
@@ -1229,6 +1234,10 @@ function msgHtml(m, read){
       <div class="mact"><button data-seen="${esc(m.key)}" data-to="${read?0:1}">${read?"↩ החזר לחדשות":"✓ סמן כנקרא"}</button><a class="op" href="${mashovUrl(m)}" target="_blank" rel="noopener">פתיחה במשו״ב</a></div>
     </details>`;
 }
+// The first five messages show; the rest fold under "הודעות נוספות", which stays open or shut across refreshes.
+const FIRST_MSGS = 5, moreOpen = {};
+const moreMsgs = (k, rest, read) => rest.length ? `<details class="more" data-more="${k}" ${moreOpen[k] ? "open" : ""}><summary><span>הודעות נוספות</span><span class="c">${rest.length}</span>${CHEV}</summary>${rest.map(m => msgHtml(m, read)).join("")}</details>` : "";
+document.addEventListener("toggle", e => { const d = e.target; if (d.matches?.("details.more")) moreOpen[d.dataset.more] = d.open; }, true);
 function renderInbox(){
   const host = $("#inbox"); if (!S.loaded || S.inbox===null) return;
   const all = S.inbox.slice().sort((a,b) => (b.board?-1:0)-(a.board?-1:0) || (b.date||"").localeCompare(a.date||""));
@@ -1240,10 +1249,10 @@ function renderInbox(){
     return `<button data-open="${esc(m.key)}"><span class="dd ${t.due?(n<=2?"soon":""):"no"}">${t.due?dm(t.due):"פתוח"}</span><span class="g" dir="auto">${esc(t.gist || m.subject)}<small>${t.act?esc(t.act):esc(m.from)}${t.due?` · ${n===0?"היום":n===1?"מחר":`בעוד ${n} ימים`}`:""}</small></span>${kn?`<span class="kd" ${t.kid!=="both"?`data-k="${esc(t.kid)}"`:""}>${esc(kn)}</span>`:"<span></span>"}</button>`; }).join("");
   $("#nNew").textContent = fresh.length || "";
   $("#readAll").hidden = fresh.length < 2;
-  host.innerHTML = fresh.length ? fresh.map(m => msgHtml(m,false)).join("") : `<div class="empty">✨ אין הודעות חדשות</div>`;
+  host.innerHTML = fresh.length ? fresh.slice(0, FIRST_MSGS).map(m => msgHtml(m,false)).join("") + moreMsgs("new", fresh.slice(FIRST_MSGS), false) : `<div class="empty">✨ אין הודעות חדשות</div>`;
   $("#readHead").hidden = $("#inboxRead").hidden = !read.length;
   $("#nRead").textContent = read.length;
-  $("#inboxRead").innerHTML = read.map(m => msgHtml(m,true)).join("");
+  $("#inboxRead").innerHTML = read.slice(0, FIRST_MSGS).map(m => msgHtml(m,true)).join("") + moreMsgs("read", read.slice(FIRST_MSGS), true);
 }
 async function setSeen(keys, on){
   keys.forEach(k => on ? (S.seen[k] = { at:new Date().toISOString() }) : delete S.seen[k]);
@@ -1261,6 +1270,7 @@ $("#pane-msg").addEventListener("click", e => {
 function openMsg(key){
   setTab("msg");
   const d = [...document.querySelectorAll(".msg")].find(x => x.dataset.mkey === key); if (!d) return;
+  const more = d.closest("details.more"); if (more) more.open = true;
   d.open = true; d.scrollIntoView({ block:"center", behavior: reduceMotion() ? "auto" : "smooth" });
   d.classList.remove("hit"); void d.offsetWidth; d.classList.add("hit");
 }
@@ -1378,18 +1388,28 @@ function setTab(t){ if (t==="msg" && !showMsg()) t = "tt"; if (t==="msg") closeP
 function panels(){ return ["setDlg","famDlg","datesDlg","gradesDlg"].map(id => document.getElementById(id)); }
 function hdrVar(){ const b = document.querySelector("header.bar"); if (!b) return; const r = b.getBoundingClientRect(), st = document.documentElement.style; st.setProperty("--hdr", Math.max(0, Math.round(r.bottom)) + "px"); st.setProperty("--colL", Math.max(12, Math.round(r.left)) + "px"); st.setProperty("--colR", Math.max(12, Math.round(innerWidth - r.right)) + "px"); }
 let panelAt = 0;
-function syncPanels(){ const p = panels().some(d => d.open); document.body.classList.toggle("panel-open", p || S.tab==="msg"); $("#setBtn").setAttribute("aria-expanded", String($("#setDlg").open)); }
-function openPanel(d){ panels().forEach(x => x !== d && x.open && x.close()); if (S.tab==="msg") { S.tab = "tt"; ls.set("tab","tt"); renderHead(); }
+function syncPanels(){ const p = panels().some(d => d.open); layerSync(); document.body.classList.toggle("panel-open", p || S.tab==="msg"); $("#setBtn").setAttribute("aria-expanded", String($("#setDlg").open)); }
+function openPanel(d){ panels().forEach(x => x !== d && x.open && x.close()); window.odChatClose?.(); if (S.tab==="msg") { S.tab = "tt"; ls.set("tab","tt"); renderHead(); }
   hdrVar(); if (!d.open) d.show(); d.querySelector(".p").scrollTop = 0; panelAt = performance.now(); syncPanels(); d.querySelector(".p").focus?.({ preventScroll: true }); }
-function closePanels(){ panels().forEach(d => d.open && d.close()); }
+function closePanels(){ panels().forEach(d => d.open && d.close()); window.odChatClose?.(); }
+// Android's back button (and the browser's) closes what is open, one layer at a time: the teacher chat, a panel,
+// the messages. Opening a layer adds one history entry; closing it from the page takes that entry back.
+let layerPushed = false;
+function layerOpen(){ return !!window.odChatOpen?.() || panels().some(d => d.open) || S.tab === "msg"; }
+function layerSync(){ if (layerOpen()) { if (!layerPushed) { history.pushState({ odLayer: 1 }, ""); layerPushed = true; } }
+  else if (layerPushed) { layerPushed = false; if (history.state?.odLayer) history.back(); } }
+addEventListener("popstate", () => { if (!layerPushed) return; layerPushed = false;
+  if (window.odChatOpen?.()) window.odChatClose(); else if (panels().some(d => d.open)) closePanels(); else if (S.tab === "msg") setTab("tt");
+  syncPanels(); });
+addEventListener("odchatstate", () => syncPanels());
 panels().forEach(d => d.addEventListener("close", syncPanels));
 new ResizeObserver(hdrVar).observe($("header.bar")); addEventListener("resize", hdrVar); hdrVar();
 // On a wide screen a click beside the window closes it; the menu itself never does.
 document.addEventListener("click", e => { if (performance.now() - panelAt < 300 || matchMedia("(max-width:719px)").matches) return;
-  const t = e.target; if (!t.isConnected || t.closest("header.bar, dialog[open], #pane-msg, #tour, .toast")) return;
+  const t = e.target; if (!t.isConnected || t.closest("header.bar, dialog[open], #pane-msg, #chat, #tour, .toast")) return;
   if (panels().some(d => d.open)) closePanels(); else if (S.tab === "msg" && !t.closest("[data-msg]")) setTab("tt"); });
 $("#kidSeg").onclick = e => {
-  const had = panels().some(d => d.open); if (e.target.closest("button")) closePanels();
+  const had = panels().some(d => d.open) || !!window.odChatOpen?.(); if (e.target.closest("button")) closePanels();
   if (e.target.closest("[data-msg]")) { setTab(S.tab==="msg" && !had ? "tt" : "msg"); return; }
   const b = e.target.closest("[data-kid]"); if (!b) return; S.kid = b.dataset.kid; ls.set("kid",S.kid); S.tab = "tt"; ls.set("tab","tt"); render(); };
 $("#setBtn").onclick = () => { if (!S.parent) return; if ($("#setDlg").open) { closePanels(); return; } $("#setMsg").checked = ls.get("showMsg", true); $("#setAcct").hidden = $("#setAcctH").hidden = !window.odApp;
