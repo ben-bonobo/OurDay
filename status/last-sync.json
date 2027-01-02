@@ -1,8 +1,8 @@
 {
-  "time": "2027-01-02T03:32:11.853Z",
-  "event": "push",
-  "run_id": "53242450926",
-  "run_url": "https://github.com/ben-bonobo/OurDay/actions/runs/53242450926",
+  "time": "2027-01-02T03:33:42.534Z",
+  "event": "workflow_dispatch",
+  "run_id": "53242567979",
+  "run_url": "https://github.com/ben-bonobo/OurDay/actions/runs/53242567979",
   "sync": "success",
   "mashov": "ok",
   "deploy": "success",
