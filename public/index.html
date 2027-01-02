@@ -391,6 +391,7 @@ dialog[open] > .p{animation:dlgIn .26s var(--ease)}dialog[open]::backdrop{animat
   dialog:is(#setDlg,#famDlg,#datesDlg,#gradesDlg) .p{width:420px;max-height:calc(100vh - 96px);overflow:hidden auto;grid-auto-rows:max-content;border:1px solid var(--line)}
   #pane-msg:not([hidden]){top:72px;inset-inline-end:24px;width:460px;max-height:calc(100vh - 96px);padding:6px 18px 18px;border-radius:18px;border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.12)}
 }
+.hl .gv{font:700 17px var(--ui);color:var(--hi);font-variant-numeric:tabular-nums}.hl .gsum .nm{font-weight:600}
 /* grades sheet: one card per subject, the average big, each grade a small chip */
 #grBody{display:grid;gap:10px}.grsum{display:flex;gap:10px}.grsum div{flex:1;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
 .grsum b{display:block;font:700 26px var(--ui);font-variant-numeric:tabular-nums}.grsum small{color:var(--lo);font-size:14px}
@@ -715,7 +716,11 @@ const lessonsOf = (k, iso) => (k.tt?.[String(wd(iso)+1)]||[]).slice().sort((a,b)
 // sealed on the device); children's pages and first opens use what the sync copied into the data.
 const parents = () => OurDaySchool.parentsOf(S.fam, S.snap);
 window.odHomes = () => { const P = parents(); return { labels: OurDaySchool.labelsOf(P), slots: P.list.map(p => p.slot) }; };
-const famDates = () => OurDaySchool.familyDates(S.fam, S.snap?.birthdays || []);
+// Focused view: one child, on that child's own link or when a parent picks the child's tab. It shows what is theirs:
+// their schedule, their tests, school holidays, their own birthday, their grades and behaviour; no family-wide dates.
+const focusKid = () => S.lock || (S.kid !== "*" && allKids().some(k => k.id === S.kid) ? S.kid : null);
+const ownDate = (b, id) => { const first = (allKids().find(k => k.id === id)?.name || "").split(" ")[0]; return !!first && b.kind !== "s" && b.name.split(" ")[0] === first; };
+const famDates = () => { const all = OurDaySchool.familyDates(S.fam, S.snap?.birthdays || []), f = focusKid(); return f ? all.filter(b => ownDate(b, f)) : all; };
 const datesOn = iso => famDates().filter(b => b.date === iso.slice(5));
 const birthdayNames = iso => datesOn(iso).filter(b => b.kind !== "s").map(b => b.name);
 const specialOn = iso => datesOn(iso).filter(b => b.kind === "s").map(b => b.name);
@@ -939,7 +944,7 @@ function renderTT(){
     return `<article class="sheet kid ${S.enter?"enter":""}" data-k="${esc(k.id)}" data-day="${iso}" style="--i:${i}">
       <div class="kh" data-w="${lookOf(k.id).world}">${deco(k.id)}<span class="em" data-spin aria-hidden="true">${emo(k.id)}</span><span class="who2"><b>${esc(k.name)}</b><span class="hi">${greet(k, iso, lessons)}</span></span>${stars?`<span class="stars" title="חיזוקים חיוביים">⭐ ${stars}</span>`:""}${streakHtml(k)}${end.end?`<span class="end">עד<span>${esc(tm(end))}</span></span>`:""}</div>
       ${rows?`<ol class="rows">${rows}</ol>`:`<div class="off">אין לימודים</div>`}
-      ${packHtml}${hwHtml}${recHtml}${alHtml}${gradesRow(k)}
+      ${packHtml}${hwHtml}${recHtml}${alHtml}${focusKid() ? "" : gradesRow(k)}
     </article>`;
   }).join("");
   renderDates(sn, today);
@@ -999,14 +1004,23 @@ function renderDates(sn, today) {
     { k: "hol", title: "חופשות וחגים", items: d.holidays.map(h => row(h, holEmoji(h.name), true)) },
     { k: "bday", title: d.birthdays.some(h => h.kind === "s") ? "ימי הולדת וימים מיוחדים" : "ימי הולדת", items: d.birthdays.map(h => row(h, h.kind === "s" ? "⭐" : "🎂")) },
   ].filter(x => x.items.length);
-  if (S.parent && !S.preview) {
-    const many = allKids().length > 1;
+  const fk = focusKid();
+  if (fk) {
+    const k = allKids().find(x => x.id === fk);
+    if (k?.grades?.length) {
+      const g = OurDaySchool.gradesSummary(k.grades);
+      secs.push({ k: "grades", title: "ציונים", items: [`<li class="gsum"><span class="he" aria-hidden="true">🏅</span><span class="nm">${g.avg !== null ? `ממוצע ${g.avg}` : "ציונים"}<span class="sub">${g.n} ציונים ב־${g.subjects.length} מקצועות</span></span><button class="mini lnk" data-grades="${esc(k.id)}">לגיליון</button></li>`,
+        ...k.grades.slice(0, 4).map(x => `<li><span class="he" aria-hidden="true">📄</span><span class="nm">${esc(x.subject || "ציון")}<span class="sub">${esc(x.event || "ציון")}</span></span><span class="in"><b class="gv">${esc(x.grade)}</b></span><span class="dr" dir="ltr">${dm(x.date)}</span></li>`)] });
+    }
+  }
+  if (fk || (S.parent && !S.preview)) {
+    const many = !fk && allKids().length > 1;
     const beh = OurDaySchool.behaviorSummary(kidsShown(), today, 14).flatMap(k => k.items.map(it =>
       `<li data-go="${it.last}" ${it.pos?"data-pos":""}><span class="he" aria-hidden="true">${it.pos?"⭐":"⚠️"}</span><span class="nm">${esc(it.text)}<span class="sub">${[many?esc(kidName(k.id)):"", ...it.subjects.slice(0,3).map(esc), `לאחרונה ${dm(it.last)}`].filter(Boolean).join(" · ")}</span></span><span class="in">${it.n>1?`${it.n} פעמים`:"פעם אחת"}</span></li>`));
     if (beh.length) secs.push({ k: "beh", title: "התנהגות בשבועיים האחרונים", items: beh });
   }
   renderAbout(sn);
-  $("#dates").innerHTML = secs.map((x, i) => `<h2 class="sec" id="dates-${x.k}">${x.title}${i === 0 && S.parent ? calBtn() : ""}</h2>
+  $("#dates").innerHTML = secs.map((x, i) => `<h2 class="sec" id="dates-${x.k}">${x.title}${i === 0 && S.parent && !fk ? calBtn() : ""}</h2>
     <ul class="hl" data-k="${x.k}" aria-labelledby="dates-${x.k}">${x.items.join("")}</ul>`).join("");
 }
 
