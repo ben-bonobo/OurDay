@@ -135,3 +135,15 @@ test("the result says whether Mashov's device key went out and came back, never 
     assert.deepEqual(b.result.device, { sent: true, got: true });
   } finally { restore(); }
 });
+
+test("sign-in sends the device name Mashov's own site sends, not a random id, so it reads as one known device", async () => {
+  const real = globalThis.fetch; const bodies: any[] = [];
+  const restore = fakeMashov(base);
+  const fake = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init?: any) => { if (String(url).endsWith("/login")) bodies.push(JSON.parse(init.body)); return (fake as any)(url, init); }) as any;
+  try {
+    const out = await runSync({ creds, snap: null, inbox: null, session: { deviceUuid: "0f0e0d0c-random-old-id" }, kidId });
+    assert.equal(bodies[0].deviceUuid, "chrome");
+    assert.equal(out.session?.deviceUuid, "chrome");
+  } finally { globalThis.fetch = real; restore(); }
+});

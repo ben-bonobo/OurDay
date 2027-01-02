@@ -115,6 +115,7 @@ export function relayTransport(url: string, f: typeof fetch = fetch): Transport 
   };
 }
 
+export const DEVICE_NAME = "chrome";
 export async function login(cr: Creds, year: number, dev: string, transport?: Transport, devicePass?: unknown) {
   const s = new Client(undefined, undefined, transport);
   if (devicePass) s.devicePass = JSON.stringify(devicePass);
@@ -141,7 +142,9 @@ export async function runSync({ creds: cr, snap: old0, inbox: oldbox0, session: 
   const old = old0 || {}, oldbox = oldbox0 || {}, st = st0 || {};
   const now = ilNow(); const today = isoDay(now);
   const year = now.getUTCMonth() + 1 >= 9 ? now.getUTCFullYear() + 1 : now.getUTCFullYear();
-  const dev = st.deviceUuid || globalThis.crypto.randomUUID();
+  // The device name Mashov's own website sends from Chrome ("chrome"), not a random id: a random id reads as a new
+  // device on every sign-in, and Mashov mails a "new device" notice each time.
+  const dev = DEVICE_NAME;
   const res: Record<string, unknown> = { relogin: false };
   try {
     if (!cr || !cr.username || !cr.password) throw new Fail("login", "חסרים פרטי משו״ב.");
