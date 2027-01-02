@@ -148,7 +148,7 @@ if (out.session && creds) await save(SESSION, await seal(out.session, sessPw));
 const r = out.result as Record<string, unknown>;
 const why = r.ok ? null : !creds ? "login details missing" : String(r.note ?? r.status).slice(0, 120);
 // Only yes/no for each setting, never the values.
-console.log(JSON.stringify({ ok: r.ok ?? r.status === "ok", status: r.status ?? null, why, relogin: !!r.relogin, have: { MASHOV_USER: !!user, MASHOV_PASS: !!pass, MASHOV_SEMEL: !!semel }, at }));
+console.log(JSON.stringify({ ok: r.ok ?? r.status === "ok", status: r.status ?? null, why, relogin: !!r.relogin, device: r.device ?? null, have: { MASHOV_USER: !!user, MASHOV_PASS: !!pass, MASHOV_SEMEL: !!semel }, at }));
 // Tell the workflow how Mashov went, so a rejected login or a Mashov outage raises the failure alert
 // even though this step itself succeeds (it still saves the last good data). Only a short status word.
 const mashov = !creds ? "missing-login" : r.ok ? "ok" : String(r.status || "error").replace(/[^a-z-]/g, "") || "error";
