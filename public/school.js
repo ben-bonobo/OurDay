@@ -17,42 +17,62 @@
     return w === 4 ? (dadWeekend ? "mom" : "dad") : (dadWeekend ? "dad" : "mom");
   }
 
-  // ---- family setup and family dates (parents choose them in ⚙; stored encrypted, never in the repo) ----
-  // Setup value (≤ 40 chars, one sync mark): "<mode>|<custody>|<anchor>|<label A>|<label B>".
-  //   mode: mf mom and dad · ff two moms · mm two dads · f only mom · m only dad · tog two parents, one home
-  //   custody: alt (Mon+Wed with A, Sun+Tue with B, Thursday and weekends alternate) or none
-  //   anchor: a Friday whose weekend is with A. A and B fill the two home slots the page already has ("dad", "mom").
-  const FAMILY_MODES = {
-    mf: { t: "אמא ואבא", two: true, a: "אבא", b: "אמא" },
-    ff: { t: "שתי אמהות", two: true, a: "אמא", b: "אמא" },
-    mm: { t: "שני אבות", two: true, a: "אבא", b: "אבא" },
-    f: { t: "רק אמא", one: "mom", b: "אמא" },
-    m: { t: "רק אבא", one: "dad", a: "אבא" },
-    tog: { t: "שני הורים, בית אחד", a: "אבא", b: "אמא" },
-  };
-  const cleanLabel = s => String(s ?? "").replace(/[|\n\r]/g, " ").trim().slice(0, 10);
-  function parseSetup(value) {
-    const [mode, cu, anchor, a, b] = String(value ?? "").split("|");
-    const m = FAMILY_MODES[mode]; if (!m) return null;
-    const anchorOk = /^\d{4}-\d{2}-\d{2}$/.test(anchor || "") && wd(anchor) === 5;
-    return { mode, custody: m.two && cu === "alt" ? "alt" : "none", anchor: anchorOk ? anchor : DEFAULT_ANCHOR,
-      a: cleanLabel(a) || m.a || "", b: cleanLabel(b) || m.b || "" };
+  // ---- parents and custody, and family dates (parents choose them in ⚙; stored encrypted, never in the repo) ----
+  // Each parent is one sync mark "p1".."p4" with value "<name>|<days>": days "all" (full custody) or four hex digits,
+  // a 14-bit mask over a two-week cycle (bit week*7 + weekday, Sunday = 0). "cycle" holds the Sunday that starts week A.
+  // With no saved parents the data decides; with nothing at all there is one parent, "הורה", with full custody.
+  const SLOTS = ["dad", "mom", "p3", "p4"], ALL = 0x3fff, MAXP = 4;
+  const maskOf = (weekA, weekB) => [...weekA].reduce((m, d) => m | 1 << d, 0) | [...weekB].reduce((m, d) => m | 1 << (7 + d), 0);
+  const cleanName = s => String(s ?? "").replace(/[|\n\r]/g, " ").trim().slice(0, 20);
+  function parseParent(value) {
+    const s = String(value ?? ""), i = s.lastIndexOf("|"); if (i < 0) return null;
+    const days = s.slice(i + 1), mask = days === "all" ? ALL : /^[0-9a-f]{4}$/.test(days) ? parseInt(days, 16) & ALL : null;
+    return mask === null ? null : { name: cleanName(s.slice(0, i)), mask };
   }
-  const formatSetup = s => [s.mode, s.custody === "alt" ? "alt" : "none", s.anchor || DEFAULT_ANCHOR, cleanLabel(s.a), cleanLabel(s.b)].join("|");
-  // What the page shows: which home slots exist, their names, and custody days. Without a saved setup, the
-  // data decides (custody from family.json means mom and dad with the fixed pattern).
-  function homesOf(setup, snap) {
-    const s = setup || (snap?.homes ? parseSetup(snap.homes) : null);
-    if (!s) return { mode: null, slots: ["dad", "mom"], labels: { dad: "אבא", mom: "אמא" }, custody: snap?.custody ? { anchor: snap.custody.anchor } : null };
-    const m = FAMILY_MODES[s.mode];
-    const slots = m.one ? [m.one] : ["dad", "mom"];
-    return { mode: s.mode, slots, labels: { dad: s.a || m.a || "אבא", mom: s.b || m.b || "אמא" }, custody: m.two && s.custody === "alt" ? { anchor: s.anchor } : null };
+  const formatParent = p => `${cleanName(p.name)}|${(p.mask & ALL) === ALL ? "all" : (p.mask & ALL).toString(16).padStart(4, "0")}`;
+  const sundayOf = iso => add(iso, -wd(iso));
+  const validSunday = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || "") && wd(iso) === 0;
+  // The fixed pattern the family used so far (Mon+Wed first parent, Sun+Tue second, Thu and weekends alternate),
+  // from a Friday whose weekend is with the first parent.
+  function legacyPair(anchor, a = "אבא", b = "אמא") {
+    const fri = /^\d{4}-\d{2}-\d{2}$/.test(anchor || "") && wd(anchor) === 5 ? anchor : DEFAULT_ANCHOR;
+    return { list: [{ name: a, mask: maskOf([1, 3, 5, 6], [1, 3, 4]) }, { name: b, mask: maskOf([0, 2, 4], [0, 2, 5, 6]) }], cycle: add(fri, -5) };
   }
-  // The Friday to use as anchor so that the coming weekend is with `slot` (today Fri/Sat: this weekend).
-  function anchorFor(today, slot) {
-    const w = wd(today), fri = w === 5 ? today : w === 6 ? add(today, -1) : add(today, 5 - w);
-    return slot === "dad" ? fri : add(fri, 7);
+  // The family setup that PR #39 saved ("<mode>|<custody>|<anchor>|<A>|<B>"), read once into parents.
+  function fromSetup(value) {
+    const [mode, cu, anchor, a0, b0] = String(value ?? "").split("|"), a = cleanName(a0), b = cleanName(b0);
+    const two = { mf: ["אבא", "אמא"], ff: ["אמא", "אמא"], mm: ["אבא", "אבא"], tog: ["אבא", "אמא"] }[mode];
+    if (mode === "f" || mode === "m") return { list: [{ name: (mode === "f" ? b : a) || (mode === "f" ? "אמא" : "אבא"), mask: ALL }], cycle: null };
+    if (!two) return null;
+    if (mode !== "tog" && cu === "alt") return legacyPair(anchor, a || two[0], b || two[1]);
+    return { list: [{ name: a || two[0], mask: ALL }, { name: b || two[1], mask: ALL }], cycle: null };
   }
+  // Parents as the page shows them: [{ slot, name, mask }] and the cycle start. col = the family marks ({id: {value}}).
+  function parentsOf(col, snap) {
+    const marks = Object.keys(col || {}).filter(k => /^p[1-4]$/.test(k) && col[k]).sort();
+    let out = null;
+    if (marks.length) out = { list: marks.map(k => parseParent(col[k].value)).filter(Boolean), cycle: col.cycle?.value };
+    else if (col?.setup) out = fromSetup(col.setup.value);
+    else if (Array.isArray(snap?.parents) && snap.parents.length) out = { list: snap.parents.map(p => ({ name: cleanName(p.name), mask: p.mask & ALL })), cycle: snap.cycle };
+    else if (snap?.homes) out = fromSetup(snap.homes);
+    else if (snap?.custody) out = legacyPair(snap.custody.anchor);
+    if (!out || !out.list.length) out = { list: [{ name: "הורה", mask: ALL }], cycle: null };
+    return { list: out.list.slice(0, MAXP).map((p, i) => ({ slot: SLOTS[i], name: p.name || "הורה", mask: p.mask })),
+      cycle: validSunday(out.cycle) ? out.cycle : null };
+  }
+  // Whose day it is: the one parent whose days include it, when there are two parents or more; else null (no label).
+  const weekB = (iso, cycle) => (((Math.round(diff(cycle || "2026-11-22", sundayOf(iso)) / 7)) % 2) + 2) % 2;
+  function whoOn(iso, P) {
+    if (!P || P.list.length < 2) return null;
+    const bit = 1 << (weekB(iso, P.cycle) * 7 + wd(iso));
+    const here = P.list.filter(p => p.mask & bit);
+    return here.length === 1 ? here[0].slot : null;
+  }
+  const hasCustody = P => P.list.length > 1 && P.list.some(p => (p.mask & ALL) !== ALL);
+  // The cycle start that makes today's week "A" (or "B").
+  const cycleFor = (today, isB) => add(sundayOf(today), isB ? -7 : 0);
+  const isWeekB = (today, cycle) => weekB(today, cycle) === 1;
+  const labelsOf = P => Object.fromEntries(P.list.map(p => [p.slot, p.name]));
   // Family dates: "d<id>" marks with value "MM-DD|<kind>|<name>"; kind b birthday, s any other yearly day.
   const validMD = md => /^\d\d-\d\d$/.test(md || "") && new Date("2000-" + md + "T00:00:00Z").toISOString().slice(5, 10) === md;
   function parseDate(value) {
@@ -238,7 +258,8 @@
     const bell = n => (snap.bells || []).find(b => b.n === n) || {};
     const kids = snap.kids.filter(k => lessonsOf(k).length);
     if (!kids.length) return null;
-    const lines = [head, ...((h => h.custody ? [`אצל ${h.labels[custodyOn(day, h.custody.anchor)]}`] : [])(homesOf(null, snap)))];
+    const P = parentsOf(null, snap), who = whoOn(day, P);
+    const lines = [head, ...(who ? [`אצל ${labelsOf(P)[who]}`] : [])];
     for (const k of kids) {
       const items = (k.dated || []).filter(x => x.date === day), ls = lessonsOf(k);
       const hw = items.filter(x => x.kind === "hw" && hwType(x.text) !== "info").length;
@@ -312,5 +333,5 @@
   }
 
   root.OurDaySchool = { custodyOn, findDate, upcomingTests, upcomingDates, streak, toIcs, calendarEvents, googleCalendarUrl, packFor, hwType, buildDigest, whatsNew, freshKeys, familyOf, kidId, schoolSearch, behaviorSummary, mergeAccounts, accountKidId, DEFAULT_ANCHOR,
-    FAMILY_MODES, parseSetup, formatSetup, homesOf, anchorFor, parseDate, formatDate, isDateId, familyDates, dateTitle };
+    SLOTS, ALL, MAXP, maskOf, parseParent, formatParent, parentsOf, whoOn, hasCustody, cycleFor, isWeekB, labelsOf, parseDate, formatDate, isDateId, familyDates, dateTitle };
 })(typeof window !== "undefined" ? window : globalThis);

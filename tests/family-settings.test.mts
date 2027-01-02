@@ -11,38 +11,51 @@ runInNewContext(readFileSync("public/school.js", "utf8"), ctx);
 const S = ctx.OurDaySchool;
 const j = (x: unknown) => JSON.parse(JSON.stringify(x));    // objects from the vm context compare by value
 
-test("family setup: every mode round-trips, labels and custody follow the choice", () => {
-  for (const mode of Object.keys(S.FAMILY_MODES)) {
-    const v = S.formatSetup({ mode, custody: "alt", anchor: "2027-01-08", a: "אמא מיכל", b: "אמא דנה" });
-    assert.ok(v.length <= 40, v);
-    const again = S.formatSetup(S.parseSetup(v));
-    assert.equal(S.formatSetup(S.parseSetup(again)), again);
-    if (S.FAMILY_MODES[mode].two) assert.equal(again, v);
+test("parents: one mark each, name and days; round-trip and limits", () => {
+  for (const p of [{ name: "הורה", mask: S.ALL }, { name: "אמא של דני", mask: 0x0155 }, { name: "x".repeat(30), mask: 0 }]) {
+    const v = S.formatParent(p); assert.ok(v.length <= 40, v);
+    assert.deepEqual(j(S.parseParent(v)), { name: p.name.slice(0, 20), mask: p.mask });
   }
-  const two = S.homesOf(S.parseSetup("ff|alt|2027-01-08|מיכל|דנה"));
-  assert.deepEqual(j([two.slots, two.labels, two.custody]), [["dad", "mom"], { dad: "מיכל", mom: "דנה" }, { anchor: "2027-01-08" }]);
-  assert.deepEqual(j(S.homesOf(S.parseSetup("mm|none|2027-01-08||")).labels), { dad: "אבא", mom: "אבא" });
-  assert.equal(S.homesOf(S.parseSetup("mm|none|2027-01-08||")).custody, null);
-  const mom = S.homesOf(S.parseSetup("f|alt|2027-01-08||"));          // one parent: no custody days, one home
-  assert.deepEqual(j([mom.slots, mom.labels.mom, mom.custody]), [["mom"], "אמא", null]);
-  assert.equal(S.homesOf(S.parseSetup("tog|alt|2027-01-08||")).custody, null);
-  assert.equal(S.parseSetup("xx|alt|2027-01-08||"), null);
-  assert.equal(S.parseSetup("mf|alt|2027-01-09||").anchor, S.DEFAULT_ANCHOR);   // not a Friday
-  assert.equal(S.parseSetup("mf|alt|2027-01-08|a|b|c").b, "b");
-  assert.equal(S.formatSetup({ mode: "mf", custody: "alt", anchor: "2027-01-08", a: "א|ב", b: "x".repeat(20) }).split("|").length, 5);
+  assert.equal(S.formatParent({ name: "א|ב", mask: S.ALL }), "א ב|all");
+  for (const bad of ["הורה", "הורה|xyz", "הורה|12345"]) assert.equal(S.parseParent(bad), null, bad);
 });
 
-test("without a saved setup the data decides: custody from family.json means mom and dad", () => {
-  assert.deepEqual(j(S.homesOf(null, { custody: { anchor: "2026-11-27" } }).custody), { anchor: "2026-11-27" });
-  assert.equal(S.homesOf(null, {}).custody, null);
-  assert.equal(S.homesOf(null, { homes: "ff|alt|2027-01-08|מיכל|דנה" }).labels.dad, "מיכל");
+test("nothing saved: one parent, 'הורה', full custody, no custody labels", () => {
+  const P = S.parentsOf({}, {});
+  assert.deepEqual(j(P.list), [{ slot: "dad", name: "הורה", mask: S.ALL }]);
+  assert.equal(S.whoOn("2027-01-05", P), null);
+  assert.equal(S.hasCustody(P), false);
 });
 
-test("anchorFor makes the coming weekend the chosen home's", () => {
-  for (const today of ["2027-01-03", "2027-01-07", "2027-01-08", "2027-01-09"]) {
-    const fri = today === "2027-01-09" ? "2027-01-08" : today <= "2027-01-08" ? "2027-01-08" : "";
-    for (const slot of ["dad", "mom"]) assert.equal(S.custodyOn(fri, S.anchorFor(today, slot)), slot, today + slot);
+test("family.json custody converts to two parents with exactly the old day pattern", () => {
+  for (const anchor of ["2026-11-27", "2027-01-08"]) {
+    const P = S.parentsOf({}, { custody: { anchor } });
+    assert.deepEqual(j(P.list.map((p: any) => p.name)), ["אבא", "אמא"]);
+    for (let i = 0; i < 70; i++) { const d = new Date(Date.UTC(2026, 10, 20 + i)).toISOString().slice(0, 10); assert.equal(S.whoOn(d, P), S.custodyOn(d, anchor), d); }
   }
+});
+
+test("the older saved family setup (PR #39) reads into parents", () => {
+  const two = S.parentsOf({ setup: { value: "ff|alt|2027-01-08|מיכל|דנה" } });
+  assert.deepEqual(j(two.list.map((p: any) => p.name)), ["מיכל", "דנה"]);
+  assert.equal(S.whoOn("2027-01-09", two), S.custodyOn("2027-01-09", "2027-01-08") === "dad" ? "dad" : "mom");
+  assert.deepEqual(j(S.parentsOf({ setup: { value: "f|none|2027-01-08||" } }).list), [{ slot: "dad", name: "אמא", mask: S.ALL }]);
+  assert.equal(S.hasCustody(S.parentsOf({ setup: { value: "tog|alt|2027-01-08||" } })), false);
+});
+
+test("saved parents win; a day shows a name only when exactly one parent holds it", () => {
+  const even = S.maskOf([0, 1, 2], [3, 4, 5, 6]), odd = S.maskOf([3, 4, 5, 6], [0, 1, 2]);
+  const col = { p1: { value: S.formatParent({ name: "נועה", mask: even }) }, p2: { value: S.formatParent({ name: "רון", mask: odd }) },
+    p3: { value: S.formatParent({ name: "סבתא", mask: S.maskOf([6], [6]) }) }, cycle: { value: "2027-01-03" } };
+  const P = S.parentsOf(col, { custody: { anchor: "2026-11-27" } });
+  assert.deepEqual(j(P.list.map((p: any) => p.slot)), ["dad", "mom", "p3"]);
+  assert.equal(S.whoOn("2027-01-03", P), "dad");             // Sunday, week A
+  assert.equal(S.whoOn("2027-01-10", P), "mom");             // Sunday, week B
+  assert.equal(S.whoOn("2027-01-09", P), null);              // Saturday: two parents hold it
+  assert.equal(S.whoOn("2027-01-17", P), "dad");             // week A again
+  assert.ok(S.hasCustody(P));
+  assert.equal(S.isWeekB("2027-01-12", S.cycleFor("2027-01-12", true)), true);
+  assert.equal(S.isWeekB("2027-01-12", S.cycleFor("2027-01-12", false)), false);
 });
 
 test("family dates: parse, format, sort, fall back to the data until one is saved", () => {
@@ -70,13 +83,14 @@ test("old encrypted dates move into the family channel once, with stable ids", (
 
 test("the family channel is for parents only; a child's view gets the setup, not the channel", async () => {
   const kids = [{ id: "kid1", name: "דני", dated: [], tt: {} }];
-  const docs = { "snap/current": { kids, status: "ok", homes: "ff|alt|2027-01-08|מיכל|דנה", birthdays: [{ name: "x", date: "01-01" }] } };
+  const docs = { "snap/current": { kids, status: "ok", parents: [{ name: "נועה", mask: 5 }], cycle: "2027-01-03", birthdays: [{ name: "x", date: "01-01" }] } };
   const box = await sealFamily({ docs, meta: {} }, "pw");
   const parent = await open(box, "pw");
   assert.match(parent.meta.family.token, /^[0-9a-f]{64}$/);
   assert.deepEqual(familyChannel({ inboxSecret: parent.meta.inboxSecret }), parent.meta.family);   // same secret, same channel
   const child = await open(box.views.kid1, parent.meta.invites.kid1.secret);
-  assert.equal(child.docs["snap/current"].homes, "ff|alt|2027-01-08|מיכל|דנה");
+  assert.deepEqual(child.docs["snap/current"].parents, [{ name: "נועה", mask: 5 }]);
+  assert.equal(child.docs["snap/current"].cycle, "2027-01-03");
   assert.equal(child.meta.family, undefined);
   assert.equal(JSON.stringify(child.meta).includes(parent.meta.family.token), false);
 });
