@@ -113,7 +113,7 @@ else {
     const messages: any[] = bundle.docs["inbox/current"]?.messages ?? [];
     // The inbox channel also keeps "cal:<event id>" marks for dates added to Google Calendar; those never expire.
     const valid = (kid: string, id: string) => kid === "inbox" ? id.startsWith("cal:") || messages.some(m => m.key === id)
-      : kid === "family" ? id === "setup" || School.isDateId(id)
+      : kid === "family" ? /^(setup|cycle|p[1-4])$/.test(id) || School.isDateId(id)
       : kid.startsWith("look-") ? Looks.validId(kid, id)
       : !!kids.find((k: any) => k.id === kid)?.dated?.some((t: any) => t.kind === "hw" && t.key === id);
     const owner = (env("GITHUB_REPOSITORY_OWNER") || "ben-bonobo").toLowerCase();
@@ -144,11 +144,12 @@ else {
 // so every device, a child's phone too, shows the same family setup and dates.
 if (familyState && bundle.docs["snap/current"]) {
   const snapF = bundle.docs["snap/current"], col = Object.fromEntries(Object.entries(familyState).filter(([, e]) => e.done && typeof e.value === "string").map(([id, e]) => [id, { value: e.value }]));
-  const setup = School.parseSetup(col.setup?.value);
-  if (setup) {
-    snapF.homes = School.formatSetup(setup);
-    const h = School.homesOf(setup);
-    if (h.custody) snapF.custody = h.custody; else delete snapF.custody;
+  // Parents and custody: once any parent was saved in ⚙ (or the older family setup), the menu decides.
+  if (Object.keys(col).some(id => /^p[1-4]$/.test(id) || id === "setup")) {
+    const P = School.parentsOf(col, null);
+    snapF.parents = P.list.map(({ name, mask }: any) => ({ name, mask }));
+    if (P.cycle) snapF.cycle = P.cycle; else delete snapF.cycle;
+    delete snapF.custody; delete snapF.homes;
   }
   if (Object.keys(familyState).some(id => School.isDateId(id))) {       // once any date was saved in ⚙, the menu decides
     const list = School.familyDates(col);

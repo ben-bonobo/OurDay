@@ -39,11 +39,11 @@ export async function sealFamily(bundle: { docs: Record<string, any>; meta: Reco
   for (const id of Object.keys(invites)) if (!ids.includes(id)) delete invites[id];
   for (const id of ids) {
     const kid = snap.kids.find((k: any) => k.id === id);
-    const { v, source, status, updatedAt, bells, holidays, custody, homes } = snap;
+    const { v, source, status, updatedAt, bells, holidays, custody, parents, cycle } = snap;
     const { name, cls, tt, dated, g } = kid;
     // The child sees the parents' icons and colours (copied at each sync) and its own look, never the sibling's.
     const shown = snap.looks ? { dad: snap.looks.dad, mom: snap.looks.mom, [id]: snap.looks[id] } : undefined;
-    const child = { v, source, status, updatedAt, bells, holidays, custody, ...(homes ? { homes } : {}), birthdays: snap.birthdays, ...(shown ? { looks: shown } : {}), kids: [{ id, name, cls, tt, dated, ...(g ? { g } : {}) }], ...(snap.family ? { family: { kids: (snap.family.kids ?? []).filter((k: any) => k.id === id) } } : {}) };
+    const child = { v, source, status, updatedAt, bells, holidays, custody, ...(parents ? { parents } : {}), ...(cycle ? { cycle } : {}), birthdays: snap.birthdays, ...(shown ? { looks: shown } : {}), kids: [{ id, name, cls, tt, dated, ...(g ? { g } : {}) }], ...(snap.family ? { family: { kids: (snap.family.kids ?? []).filter((k: any) => k.id === id) } } : {}) };
     const secret = invites[id]?.secret ?? randomBytes(32).toString("base64url");
     const access = tasks[id] = {
       token: createHmac("sha256", secret).update("ourday/task-auth/v1").digest("hex"),

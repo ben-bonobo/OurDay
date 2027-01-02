@@ -353,7 +353,7 @@
     // Family setup and family dates (⚙): parent devices only, in their own encrypted channel.
     const fam=bundle.meta.family;
     if(fam && !kidView){
-      const S=globalThis.OurDaySchool, valid=id=>id==="setup"||!!S?.isDateId(id);
+      const S=globalThis.OurDaySchool, valid=id=>/^(setup|cycle|p[1-4])$/.test(id)||!!S?.isDateId(id);
       const client=startTaskSync({url,kid:"family",access:fam,storage:localStorage,legacy:{},valid,status:s=>reportTasks("family",s),
         apply:state=>{
           const col=local.cols.family ||= {};
