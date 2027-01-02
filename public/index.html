@@ -371,6 +371,26 @@ dialog[open] > .p{animation:dlgIn .26s var(--ease)}dialog[open]::backdrop{animat
 .whob button span{font-size:44px;line-height:1}
 .whob button:active{transform:scale(.96)}
 
+/* panels: settings and messages open full screen on a phone, as a floating window on a wider screen */
+.dh{display:flex;align-items:center;gap:8px}.dh h2{flex:1;margin:0}
+.dx{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--lo);background:transparent}.dx:hover{background:var(--raised);color:var(--hi)}
+#pane-msg:not([hidden]){position:fixed;z-index:60;background:var(--bg);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;animation:dlgIn .26s var(--ease)}
+#pane-msg .mhd{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 0 8px;margin:0 0 4px}
+#pane-msg .mhd h2{font:700 22px var(--ui)}
+@media (max-width:719px){
+  :is(#setDlg,#famDlg,#datesDlg){width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0}
+  dialog:is(#setDlg,#famDlg,#datesDlg) .p{width:100vw;height:100dvh;max-height:none;border-radius:0;align-content:start;grid-auto-rows:max-content;overflow:hidden auto;padding:max(14px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))}
+  dialog:is(#setDlg,#famDlg,#datesDlg) .dh{position:sticky;top:calc(-1 * max(14px,env(safe-area-inset-top)));z-index:2;background:var(--bg);margin:0 -18px;padding:6px 18px 8px}
+  #pane-msg:not([hidden]){inset:0;padding:max(6px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+  body.msg-open{overflow:hidden}
+}
+@media (min-width:720px){
+  :is(#setDlg,#famDlg,#datesDlg){position:fixed;inset:72px 24px auto auto;margin:0;max-width:none;max-height:none;box-shadow:0 18px 50px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.12);border-radius:18px}
+  [dir=rtl] :is(#setDlg,#famDlg,#datesDlg){inset:72px auto auto 24px}
+  :is(#setDlg,#famDlg,#datesDlg)::backdrop{background:rgba(0,0,0,.16)}
+  dialog:is(#setDlg,#famDlg,#datesDlg) .p{width:420px;max-height:calc(100vh - 96px);overflow:hidden auto;grid-auto-rows:max-content;border:1px solid var(--line)}
+  #pane-msg:not([hidden]){top:72px;inset-inline-end:24px;width:460px;max-height:calc(100vh - 96px);padding:6px 18px 18px;border-radius:18px;border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.12)}
+}
 /* family setup and family dates (⚙) */
 :is(#famDlg,#datesDlg) .p{max-height:88vh;overflow:hidden auto}
 :is(#famDlg,#datesDlg) input:not([type=checkbox]){flex:1 1 100%;font:500 16px var(--ui);padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--hi);min-width:0;width:100%;box-sizing:border-box}
@@ -382,7 +402,7 @@ dialog[open] > .p{animation:dlgIn .26s var(--ease)}dialog[open]::backdrop{animat
 .sgh{margin:12px 4px 0;font:600 13px var(--ui);color:var(--lo);letter-spacing:.02em}
 .sg{display:grid;border-radius:14px;background:var(--surface);border:1px solid var(--line);overflow:hidden}
 #setDlg .sg>:is(label,.lkrow){border:0;border-radius:0;background:transparent;min-height:56px}
-#setDlg .sg>*+*{border-top:1px solid var(--line)}
+#setDlg .sg>:is(label,.lkrow)+:is(label,.lkrow){border-top:1px solid var(--line)}
 #setDlg .lkrow.danger b{color:var(--bad,#d33)}#setDlg .close{margin-top:12px}
 /* parents: one card per parent, name field, custody days as chips */
 .pl{display:grid;gap:10px}.pc{display:grid;gap:10px;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
@@ -581,7 +601,8 @@ a,.msg *{overflow-wrap:anywhere}
     <footer id="about"></footer>
   </section>
 
-  <section id="pane-msg" aria-label="הודעות" hidden>
+  <section id="pane-msg" aria-labelledby="msgTitle" hidden>
+    <div class="dh mhd"><h2 id="msgTitle">הודעות</h2><button type="button" class="dx" id="msgX" aria-label="סגירת ההודעות"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="mh" id="todoHead" hidden><h2>לטיפול</h2><span class="c" id="nTodo"></span></div>
     <div class="todo" id="todo" hidden></div>
     <div class="mh"><h2>חדשות</h2><span class="c" id="nNew"></span><button id="readAll" hidden>סמן הכל כנקרא</button></div>
@@ -592,7 +613,7 @@ a,.msg *{overflow-wrap:anywhere}
 </div>
 <dialog id="infoDlg" aria-labelledby="infoT"><div class="p"><div class="ie" id="infoE" aria-hidden="true"></div><h2 id="infoT"></h2><div id="infoB"></div><div class="dots" id="infoDots" aria-hidden="true"></div>
   <div class="row"><button class="sec2" id="infoBack">הקודם</button><button class="close" id="infoNext">הבא</button></div></div></dialog>
-<dialog id="setDlg" aria-labelledby="setTitle"><div class="p"><h2 id="setTitle">הגדרות</h2>
+<dialog id="setDlg" aria-labelledby="setTitle"><div class="p"><div class="dh"><h2 id="setTitle">הגדרות</h2><button type="button" class="dx" data-close aria-label="סגירה"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <h3 class="sgh">משפחה</h3>
   <div class="sg">
     <button class="lkrow" id="setFam"><span class="tx"><b>הורים ומשמורת</b><small id="setFamS"></small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -617,14 +638,14 @@ a,.msg *{overflow-wrap:anywhere}
     <button class="lkrow danger" id="setOut"><span class="tx"><b>התנתקות ומחיקה מהטלפון</b><small>פרטי משו״ב, הנתונים וההגדרות</small></span></button>
   </div>
   <button class="close" id="setClose">סגירה</button></div></dialog>
-<dialog id="famDlg" aria-labelledby="famTitle"><div class="p"><h2 id="famTitle">הורים ומשמורת</h2>
+<dialog id="famDlg" aria-labelledby="famTitle"><div class="p"><div class="dh"><h2 id="famTitle">הורים ומשמורת</h2><button type="button" class="dx" data-close aria-label="סגירה"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p class="fnote">השם הוא מה שהילדים רואים. אם יש משמורת משותפת, בוחרים לכל הורה את הימים שלו, והלוח יראה אצל מי הילדים בכל יום.</p>
   <div id="famList" class="pl"></div>
   <button class="sec2 addp" id="famAddP">+ הוספת הורה</button>
   <label class="sel" id="famWkRow" hidden><span class="tx"><b>השבוע הזה הוא</b><small id="famWkS"></small></span><select id="famWk" aria-label="השבוע הזה הוא"><option value="a">שבוע א׳</option><option value="b">שבוע ב׳</option></select></label>
   <p class="fnote" id="famPriv"></p>
   <div class="row"><button class="sec2" id="famCancel">ביטול</button><button class="close" id="famSave">שמירה</button></div></div></dialog>
-<dialog id="datesDlg" aria-labelledby="dtTitle"><div class="p"><h2 id="dtTitle">תאריכים משפחתיים</h2>
+<dialog id="datesDlg" aria-labelledby="dtTitle"><div class="p"><div class="dh"><h2 id="dtTitle">תאריכים משפחתיים</h2><button type="button" class="dx" data-close aria-label="סגירה"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p class="fnote">ימי הולדת וימים מיוחדים של המשפחה. חגים וחופשות מגיעים ממשו״ב לבד.</p>
   <ul class="dtl" id="dtList"></ul>
   <form class="dtf" id="dtForm"><input id="dtName" maxlength="32" placeholder="שם, למשל סבתא רינה" aria-label="שם" required autocomplete="off">
@@ -775,7 +796,7 @@ function renderHead(){
   seg.hidden = !!S.lock || (kids.length < 2 && !msgOn);
   $("#setBtn").hidden = !S.parent;
   document.body.classList.toggle("par", !!S.parent);
-  $("#pane-tt").hidden = S.tab!=="tt"; $("#pane-msg").hidden = S.tab!=="msg";
+  $("#pane-tt").hidden = false; $("#pane-msg").hidden = S.tab!=="msg"; document.body.classList.toggle("msg-open", S.tab==="msg");
   const st = $("#st"), t = $("#stTxt"), sn = S.snap;
   if (!S.loaded) return;
   const bad = sn && (sn.status === "error" || sn.status === "login");
@@ -1324,7 +1345,7 @@ let tt; function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add
 const showMsg = () => S.parent && !S.lock && ls.get("showMsg", true);
 function setTab(t){ if (t==="msg" && !showMsg()) t = "tt"; S.tab = t; ls.set("tab",t); renderHead(); }
 $("#kidSeg").onclick = e => {
-  if (e.target.closest("[data-msg]")) { setTab("msg"); return; }
+  if (e.target.closest("[data-msg]")) { setTab(S.tab==="msg" ? "tt" : "msg"); return; }
   const b = e.target.closest("[data-kid]"); if (!b) return; S.kid = b.dataset.kid; ls.set("kid",S.kid); S.tab = "tt"; ls.set("tab","tt"); render(); };
 $("#setBtn").onclick = () => { if (!S.parent) return; $("#setMsg").checked = ls.get("showMsg", true); $("#setAcct").hidden = $("#setAcctH").hidden = !window.odApp;
   const m = pickMode(); $("#setPick").innerHTML = pickOptions().map(([v,t]) => `<option value="${esc(v)}" ${v===m?"selected":""}>${esc(t)}</option>`).join("");
@@ -1448,6 +1469,9 @@ $("#setDates").onclick = openDates;
 $("#setLooks").onclick = () => { $("#setDlg").close(); openLooks(S.kid !== "*" ? S.kid : undefined); };
 $("#setMsg").onchange = e => { ls.set("showMsg", e.target.checked); renderHead(); toast(e.target.checked ? "ההודעות מופיעות בתפריט" : "ההודעות הוסתרו מהתפריט"); };
 $("#setClose").onclick = () => $("#setDlg").close();
+document.addEventListener("click", e => { const x = e.target.closest("[data-close]"); if (x) x.closest("dialog")?.close(); });
+$("#msgX").onclick = () => setTab("tt");
+document.addEventListener("keydown", e => { if (e.key === "Escape" && S.tab === "msg" && !document.querySelector("dialog[open]")) setTab("tt"); });
 $("#setAdd").onclick = async () => { $("#setDlg").close(); if (await window.odApp?.addSchool()) toast("בית הספר נוסף 🎉"); };
 $("#setPick").onchange = e => { ls.set("pickup", e.target.value); renderTT(); toast(e.target.value === "off" ? "שורת החזרה מבית הספר כבויה" : "מעכשיו רואים את זה בכל יום"); };
 $("#setOut").onclick = () => { if (confirm("למחוק הכל מהטלפון? פרטי משו״ב, הנתונים וההגדרות יימחקו, ואפשר להיכנס שוב מתי שרוצים.")) window.odApp?.signOut(); };
